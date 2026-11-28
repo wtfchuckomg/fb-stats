@@ -5888,7 +5888,7 @@ function scoreCard(x){
   // Friday is game night; a final from any other day says which one: "Final - Thurs."
   const dayName = ['Sun.', 'Mon.', 'Tues.', 'Wed.', 'Thurs.', 'Fri.', 'Sat.'][gameDay(x).getDay()];
   const status = m.fin && gameDay(x).getDay() !== 5 ? `${m.status} - ${dayName}` : m.status;
-  const inner = `<div class="sc-st">${esc(status)}${m.men && m.men !== 11 ? `<span class="sc-8">${menLabel(m.men)}</span>` : ''}</div>${row('A')}${row('H')}`;
+  const inner = `<div class="sc-st">${esc(status)}</div>${row('A')}${row('H')}`;
   const cls = `sc-game${m.quick ? ' qs' : ''}${cur ? ' cur' : ''}${m.live ? ' live' : ''}`;
   // A game opens once stats are being kept on it; the scorer can always open their own.
   if (!m.quick){
@@ -6499,7 +6499,7 @@ function boardGame(x){
         <div class="bt-name"><span>${sd ? `<b class="bt-seed">${sd}</b>` : ''}<a class="tlink" href="?team=${encodeURIComponent(schoolName(T[s].name))}">${esc(schoolName(T[s].name))}</a></span>${m.poss === s ? '<i class="sc-ball" title="Has the ball"></i>' : ''}</div><div class="bt-sub${rec ? ' rec' : ''}">${esc(sub)}</div></div></div>
       <div class="bt-q">${cells((i, n) => m.lines[s][i] == null ? (noQuarters(m) ? '' : 'X') : m.typed ? m.lines[s][i] : (i < 4 && m.fin && i >= (m.qPlayed || 0)) ? 'X' : n < played ? m.lines[s][i] : '')}</div>${tCell(s)}<i class="sc-win"></i></div>`;
   };
-  const status = `${esc(m.status)}${m.men !== 11 ? ` <span class="sc-8">${menLabel(m.men)}</span>` : ''}`;
+  const status = esc(m.status);   // no 11-man/8-man tag (Chuck, 2026-11-28: "we dont need the 11-man, 8-man stuff")
   // No click-through until stats are being kept (live or entered afterward): schedule entries and quick scores never.
   const acts = m.pre ? `<a class="bbtn" href="?preview=${id}">Preview</a>` : m.quick || !hasStats(x) ? '' : x.box ? `<a class="bbtn" href="?game=${id}&amp;tab=box">Box Score</a>` : `<a class="bbtn" href="?game=${id}">Gamecast</a><a class="bbtn box" href="?game=${id}&amp;tab=box">Box Score</a><a class="bbtn box" href="?game=${id}&amp;tab=pbp">Play-By-Play</a>`;
   const typeActs = typing ? `<label class="b-ot"><input type="checkbox" id="bs-ot"${board.edit.ot ? ' checked' : ''}> OT/F</label>
@@ -12733,11 +12733,15 @@ const BK_ROUND_DAYS = ['2026-10-30', '2026-11-06', '2026-11-13', '2026-11-20', '
 const BK_STATE_FRI = new Set(['1A', '2A', '4A']);
 const bkRoundDay = (cls, r) => r === 4 && !BK_STATE_FRI.has(cls) ? '2026-11-28' : BK_ROUND_DAYS[r];
 // Title-game kickoffs (2026). Replaced each year; a class not listed shows its day only.
-// A title game's kickoff, whoever made the game (Chuck, 2026-11-28: Carroll's was typed in as a plain score, with no time).
+// A title game's kickoff, whoever made the game (Chuck, 2026-11-28: Carroll's was typed in as a plain score, with no
+// time). The year's nine title games by their two schools; the bracket's own pairings come and go as it loads.
+const BK_STATE_PAIRS = {2026:{'derby|mill-valley':'6A', 'bishop-carroll|blue-valley':'5A', 'bishop-miege|buhler':'4A',
+  'andale|jefferson-west':'3A', 'marysville|silver-lake':'2A', 'rossville|sterling':'1A', 'lincoln|oswego':'8M-I',
+  'hanover|little-river':'8M-II', 'tescott|weskan':'6M'}};
 function titleTime(x){
-  if (!x || !x.teams || !x.teams.A || !x.teams.H || !bkSched.info || gameDay(x) <= fromYmd(BK_WEEK8_END)) return '';
-  const i = bkSched.info.get([canonSchool(x.teams.A.name), canonSchool(x.teams.H.name)].sort().join('|'));
-  return i && i.r === 4 ? BK_STATE_TIME[i.cls] || '' : '';
+  if (!x || !x.teams || !x.teams.A || !x.teams.H || weekLabel(gameWeek(x)) !== 'State Championship') return '';
+  const cls = (BK_STATE_PAIRS[gameDay(x).getFullYear()] || {})[[canonSchool(x.teams.A.name), canonSchool(x.teams.H.name)].sort().join('|')];
+  return cls ? BK_STATE_TIME[cls] || '' : '';
 }
 const BK_STATE_TIME = {'6A':'1:00 PM', '5A':'6:00 PM', '3A':'12:00 PM', '8M-I':'7:00 PM', '8M-II':'11:00 AM', '6M':'3:00 PM'};
 // Week 9 games on Thursday the 29th, by a school in them: KPreps' "Thursday Games" list, checked 2026-10-29 (52 games),
