@@ -191,6 +191,9 @@ function playsList(oldFirst = false){
       // An end of quarter logged while a kickoff was due is still the end of the quarter, not a kick.
       const kick = e.t === 'ko' || (e.phase === 'kick' && !['endq', 'final', 'to', 'note'].includes(e.t));
       k = kick ? (next >= 0 ? next : null) : prev >= 0 ? prev : next >= 0 ? next : null;
+      // A flag on the team that just got the ball (Chuck, 2026-11-28: Derby's holding after the interception sat in
+      // Mill Valley's drive) goes with that team's drive, or stands on its own until its first snap.
+      if (!kick && k === prev && e.poss && D[prev].team !== e.poss) k = next >= 0 && D[next].team === e.poss ? next : null;
       if (k === prev && next < 0 && !['try', 'endq', 'final', 'to', 'pen', 'note'].includes(e.t) && e.phase !== 'try') k = null;
       if (kick) kicked = k;
     }
