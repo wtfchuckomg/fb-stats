@@ -52,7 +52,7 @@ function avRecord(name, peer){
     const us = f.score[row.side], them = f.score[row.opp];
     const i = us > them ? 'w' : us < them ? 'l' : 't';
     r.gp++; r.pf += us; r.pa += them; r[i]++;
-    r[(row.side === 'H' ? 'h' : 'a') + i]++;
+    if (!neutralGame(row.x)) r[(row.side === 'H' ? 'h' : 'a') + i]++;
     if (same(row.x.teams[row.opp].name)){
       r.dgp++; r.dpf += us; r.dpa += them; r['d' + i]++;
       const o = canonSchool(row.x.teams[row.opp].name);

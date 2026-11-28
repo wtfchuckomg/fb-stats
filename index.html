@@ -2726,7 +2726,7 @@ function renderBoard(){
     const has = !st.final && st.poss === s && st.phase !== 'kick';
     return `<div class="st-side ${s === 'H' ? 'home' : 'away'}${won && won !== s ? ' lose' : ''}" style="--tc:${esc(T[s].color)}">
       <div class="st-logo">${teamMark(s, 64)}</div>
-      <div class="st-id"><div class="st-name">${ui.viewer ? `<a class="tlink" href="?team=${encodeURIComponent(schoolName(T[s].name))}">${fullName(T[s])}</a>` : fullName(T[s])}</div><div class="st-rec">${esc(recordText(T[s], s, !st.final, gameWeek(g), st.score) || (s === 'A' ? 'Away' : 'Home'))}</div></div>
+      <div class="st-id"><div class="st-name">${ui.viewer ? `<a class="tlink" href="?team=${encodeURIComponent(schoolName(T[s].name))}">${fullName(T[s])}</a>` : fullName(T[s])}</div><div class="st-rec">${esc(recordText(T[s], s, !st.final, gameWeek(g), st.score) || (neutralGame(g) ? '' : s === 'A' ? 'Away' : 'Home'))}</div></div>
       <div class="st-scorebox"><div class="st-score"><span>${st.score[s]}</span>${has ? '<span class="st-poss" title="Has the ball"></span>' : ''}${won === s ? '<i class="st-win" title="Won"></i>' : ''}</div>
         ${st.final ? '' : `<div class="st-tos" title="${st.to[s]} timeout${st.to[s] === 1 ? '' : 's'} left">${dots(s)}</div>`}</div></div>`;
   };
@@ -4661,7 +4661,7 @@ function avRecord(name, peer){
     const us = f.score[row.side], them = f.score[row.opp];
     const i = us > them ? 'w' : us < them ? 'l' : 't';
     r.gp++; r.pf += us; r.pa += them; r[i]++;
-    r[(row.side === 'H' ? 'h' : 'a') + i]++;
+    if (!neutralGame(row.x)) r[(row.side === 'H' ? 'h' : 'a') + i]++;
     if (same(row.x.teams[row.opp].name)){
       r.dgp++; r.dpf += us; r.dpa += them; r['d' + i]++;
       const o = canonSchool(row.x.teams[row.opp].name);
@@ -5725,6 +5725,9 @@ function weekOptions(cur){
 /* ---------- team records, typed in by the scorer ---------- */
 // ESPN style, "1-2, 0-1 Away": the season record, then the road or home record. Empty until one is entered.
 // A game still to come (current) with no record typed in shows the team's record from its team page.
+// State title games are played at neutral sites (Chuck, 2026-11-28): they count in a record, but not as home or away.
+function neutralWeek(wk){ return !!wk && weekLabel(wk) === 'State Championship'; }
+function neutralGame(x){ return neutralWeek(gameWeek(x)); }
 function recordText(t, s, current, thru, score){
   let rec = t && t.rec, hrec = t && t.hrec;
   // A record typed into the game is the one going in. Once the game is final it counts this game too.
@@ -5736,7 +5739,7 @@ function recordText(t, s, current, thru, score){
   // Nothing typed into the game itself: fall back to the tally — as it stands for a game to come, as it stood
   // that week for one already played.
   if (t && !rec && !hrec){ const r = shownRecord(t.name, current ? null : thru); if (r){ rec = r.rec || ''; hrec = (s === 'A' ? r.away : r.home) || ''; } }
-  const where = s === 'A' ? 'Away' : 'Home', ha = hrec ? `${hrec} ${where}` : '';
+  const where = s === 'A' ? 'Away' : 'Home', ha = hrec && !neutralWeek(thru) ? `${hrec} ${where}` : '';
   return rec || ha ? [rec, ha].filter(Boolean).join(', ') : '';
 }
 // Records used to be typed in here. They are worked out now from the season's own results, so there is
@@ -6439,7 +6442,7 @@ function boardGame(x){
   const team = s => {
     const cls = m.fin && lead ? (lead === s ? ' won' : ' lose') : '', sd = po && po.seed(T[s].name);
     // The record as entered, ESPN style "(1-2, 0-1 Away)"; until then the mascot and Away or Home.
-    const rec = recordText(T[s], s, !m.fin, gameWeek(x), m.score), sub = rec ? `(${rec})` : [T[s].mascot || listMascot(T[s].name), s === 'A' ? 'Away' : 'Home'].filter(Boolean).join(' · ');
+    const rec = recordText(T[s], s, !m.fin, gameWeek(x), m.score), sub = rec ? `(${rec})` : [T[s].mascot || listMascot(T[s].name), neutralGame(x) ? '' : s === 'A' ? 'Away' : 'Home'].filter(Boolean).join(' · ');
     return `<div class="bt${cls}"><div class="bt-team">${markFor(T[s], 32)}<div class="bt-id">
         <div class="bt-name"><span>${sd ? `<b class="bt-seed">${sd}</b>` : ''}<a class="tlink" href="?team=${encodeURIComponent(schoolName(T[s].name))}">${esc(schoolName(T[s].name))}</a></span>${m.poss === s ? '<i class="sc-ball" title="Has the ball"></i>' : ''}</div><div class="bt-sub${rec ? ' rec' : ''}">${esc(sub)}</div></div></div>
       <div class="bt-q">${cells((i, n) => m.lines[s][i] == null ? (noQuarters(m) ? '' : 'X') : m.typed ? m.lines[s][i] : (i < 4 && m.fin && i >= (m.qPlayed || 0)) ? 'X' : n < played ? m.lines[s][i] : '')}</div>${tCell(s)}<i class="sc-win"></i></div>`;
@@ -8975,7 +8978,7 @@ function shownRecord(name, thru){
         if (seen.has(r.key) || gameDay(r.x) < from || !upTo(r)) return;
         const f = finalOf(r.x); if (!f.fin) return;
         const a = f.score[r.side], b = f.score[r.opp], i = a > b ? 0 : a < b ? 1 : 2;
-        [P.rec, r.side === 'H' ? P.home : P.away].forEach(p => { if (p) p[i]++; });
+        [P.rec, neutralGame(r.x) ? null : r.side === 'H' ? P.home : P.away].forEach(p => { if (p) p[i]++; });
       });
       ['rec', 'home', 'away'].forEach(kk => { if (P[kk]) out[kk] = fmtRec(P[kk]); });
     }
@@ -8987,7 +8990,7 @@ function shownRecord(name, thru){
     schoolRows(name).forEach(r => {
       const f = finalOf(r.x); if (!f.fin || !upTo(r)) return;
       const a = f.score[r.side], b = f.score[r.opp], i = a > b ? 0 : a < b ? 1 : 2;
-      T.rec[i]++; (r.side === 'H' ? T.home : T.away)[i]++; n++;
+      T.rec[i]++; if (!neutralGame(r.x)) (r.side === 'H' ? T.home : T.away)[i]++; n++;
     });
     if (n) out = {rec:fmtRec(T.rec), home:fmtRec(T.home), away:fmtRec(T.away)};
   }
@@ -9194,7 +9197,7 @@ function teamPageHtml(nameIn){
   rows.forEach(({x, side, opp}) => {
     const f = finalOf(x); if (!f.fin) return;
     const a = f.score[side], b = f.score[opp], res = a > b ? 'w' : a < b ? 'l' : 't';
-    c[res]++; if (res !== 't') c[(side === 'H' ? 'h' : 'a') + res]++;
+    c[res]++; if (res !== 't' && !neutralGame(x)) c[(side === 'H' ? 'h' : 'a') + res]++;
     c.pf = (c.pf || 0) + +a; c.pa = (c.pa || 0) + +b;
   });
   const f2 = (w, l, t) => `${w}-${l}${t ? '-' + t : ''}`;
@@ -9235,7 +9238,7 @@ function teamPageHtml(nameIn){
     const runNow = m.fin ? `${now.w}-${now.l}${now.t ? '-' + now.t : ''}`
       : !m.live && !stats ? `<a class="tp-go" href="?preview=${encodeURIComponent(x.id)}">Preview</a>` : '';
     const rnd = roundOf(gameDay(x), name);
-    return `<tr><td class="wk">${esc(weekLabel(wk))}</td><td class="opp"><em>${side === 'A' ? 'at' : 'vs'}</em><a href="?team=${encodeURIComponent(schoolName(o.name))}">${markFor(o, 24)}${esc(schoolName(o.name))}</a>${roundTag(rnd)}</td>
+    return `<tr><td class="wk">${esc(weekLabel(wk))}</td><td class="opp"><em>${side === 'A' && !neutralWeek(wk) ? 'at' : 'vs'}</em><a href="?team=${encodeURIComponent(schoolName(o.name))}">${markFor(o, 24)}${esc(schoolName(o.name))}</a>${roundTag(rnd)}</td>
       <td class="res">${cell}</td><td class="tp-run">${runNow}</td><td class="lnk">${go}</td></tr>${form}`;
   }).join('');
   // Earlier seasons, from KPreps: a year to pick, and that year's games in place of this season's.

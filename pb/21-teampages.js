@@ -179,7 +179,7 @@ function shownRecord(name, thru){
         if (seen.has(r.key) || gameDay(r.x) < from || !upTo(r)) return;
         const f = finalOf(r.x); if (!f.fin) return;
         const a = f.score[r.side], b = f.score[r.opp], i = a > b ? 0 : a < b ? 1 : 2;
-        [P.rec, r.side === 'H' ? P.home : P.away].forEach(p => { if (p) p[i]++; });
+        [P.rec, neutralGame(r.x) ? null : r.side === 'H' ? P.home : P.away].forEach(p => { if (p) p[i]++; });
       });
       ['rec', 'home', 'away'].forEach(kk => { if (P[kk]) out[kk] = fmtRec(P[kk]); });
     }
@@ -191,7 +191,7 @@ function shownRecord(name, thru){
     schoolRows(name).forEach(r => {
       const f = finalOf(r.x); if (!f.fin || !upTo(r)) return;
       const a = f.score[r.side], b = f.score[r.opp], i = a > b ? 0 : a < b ? 1 : 2;
-      T.rec[i]++; (r.side === 'H' ? T.home : T.away)[i]++; n++;
+      T.rec[i]++; if (!neutralGame(r.x)) (r.side === 'H' ? T.home : T.away)[i]++; n++;
     });
     if (n) out = {rec:fmtRec(T.rec), home:fmtRec(T.home), away:fmtRec(T.away)};
   }
@@ -398,7 +398,7 @@ function teamPageHtml(nameIn){
   rows.forEach(({x, side, opp}) => {
     const f = finalOf(x); if (!f.fin) return;
     const a = f.score[side], b = f.score[opp], res = a > b ? 'w' : a < b ? 'l' : 't';
-    c[res]++; if (res !== 't') c[(side === 'H' ? 'h' : 'a') + res]++;
+    c[res]++; if (res !== 't' && !neutralGame(x)) c[(side === 'H' ? 'h' : 'a') + res]++;
     c.pf = (c.pf || 0) + +a; c.pa = (c.pa || 0) + +b;
   });
   const f2 = (w, l, t) => `${w}-${l}${t ? '-' + t : ''}`;
@@ -439,7 +439,7 @@ function teamPageHtml(nameIn){
     const runNow = m.fin ? `${now.w}-${now.l}${now.t ? '-' + now.t : ''}`
       : !m.live && !stats ? `<a class="tp-go" href="?preview=${encodeURIComponent(x.id)}">Preview</a>` : '';
     const rnd = roundOf(gameDay(x), name);
-    return `<tr><td class="wk">${esc(weekLabel(wk))}</td><td class="opp"><em>${side === 'A' ? 'at' : 'vs'}</em><a href="?team=${encodeURIComponent(schoolName(o.name))}">${markFor(o, 24)}${esc(schoolName(o.name))}</a>${roundTag(rnd)}</td>
+    return `<tr><td class="wk">${esc(weekLabel(wk))}</td><td class="opp"><em>${side === 'A' && !neutralWeek(wk) ? 'at' : 'vs'}</em><a href="?team=${encodeURIComponent(schoolName(o.name))}">${markFor(o, 24)}${esc(schoolName(o.name))}</a>${roundTag(rnd)}</td>
       <td class="res">${cell}</td><td class="tp-run">${runNow}</td><td class="lnk">${go}</td></tr>${form}`;
   }).join('');
   // Earlier seasons, from KPreps: a year to pick, and that year's games in place of this season's.

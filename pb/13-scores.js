@@ -302,6 +302,9 @@ function weekOptions(cur){
 /* ---------- team records, typed in by the scorer ---------- */
 // ESPN style, "1-2, 0-1 Away": the season record, then the road or home record. Empty until one is entered.
 // A game still to come (current) with no record typed in shows the team's record from its team page.
+// State title games are played at neutral sites (Chuck, 2026-11-28): they count in a record, but not as home or away.
+function neutralWeek(wk){ return !!wk && weekLabel(wk) === 'State Championship'; }
+function neutralGame(x){ return neutralWeek(gameWeek(x)); }
 function recordText(t, s, current, thru, score){
   let rec = t && t.rec, hrec = t && t.hrec;
   // A record typed into the game is the one going in. Once the game is final it counts this game too.
@@ -313,7 +316,7 @@ function recordText(t, s, current, thru, score){
   // Nothing typed into the game itself: fall back to the tally — as it stands for a game to come, as it stood
   // that week for one already played.
   if (t && !rec && !hrec){ const r = shownRecord(t.name, current ? null : thru); if (r){ rec = r.rec || ''; hrec = (s === 'A' ? r.away : r.home) || ''; } }
-  const where = s === 'A' ? 'Away' : 'Home', ha = hrec ? `${hrec} ${where}` : '';
+  const where = s === 'A' ? 'Away' : 'Home', ha = hrec && !neutralWeek(thru) ? `${hrec} ${where}` : '';
   return rec || ha ? [rec, ha].filter(Boolean).join(', ') : '';
 }
 // Records used to be typed in here. They are worked out now from the season's own results, so there is
