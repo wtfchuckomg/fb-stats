@@ -1831,12 +1831,14 @@ function prestoGame(xml, ids){
 
   // Both rosters, by number, and every name in them for reading the play text.
   const roster = {A:{}, H:{}}, byName = new Map();
-  [['A', tV], ['H', tH]].forEach(([s, el]) => el && el.querySelectorAll('player').forEach(p => {
+  // Players who haven't been in yet sit in <dnp vh="V"> until they are: both lists make the roster.
+  const playersOf = (el, vh) => [...(el ? el.querySelectorAll('player') : []), ...[...xml.querySelectorAll('fbgame > dnp')].filter(d => at(d, 'vh') === vh).flatMap(d => [...d.querySelectorAll('player')])];
+  [['A', tV, 'V'], ['H', tH, 'H']].forEach(([s, el, vh]) => playersOf(el, vh).forEach(p => {
     const n = at(p, 'uni'), nm = at(p, 'name').trim();
     if (!/^\d{1,2}$/.test(n) || !nm || /^team$/i.test(nm)) return;
     roster[s][n] = nm;
     const k = nm.toLowerCase();
-    if (!byName.has(k)) byName.set(k, {side:s, n}); else if (byName.get(k).side !== s) byName.set(k, null);   // the same name on both sides: no guess
+    if (!byName.has(k)) byName.set(k, {side:s, n}); else if (byName.get(k) && byName.get(k).side !== s) byName.set(k, null);   // the same name on both sides: no guess
   }));
   const num = nm => { const w = byName.get(String(nm || '').trim().toLowerCase()); return w ? w.n : null; };
   const sideOfName = nm => { const w = byName.get(String(nm || '').trim().toLowerCase()); return w ? w.side : null; };
