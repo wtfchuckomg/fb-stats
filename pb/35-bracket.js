@@ -680,8 +680,12 @@ function bkSides(cls){
 // 2026-10-24: "On week 9 and beyond, we need to see what round it is"). Null for a regular-season game.
 const BK_ROUND_NAMES = ['First Round', 'Regional', 'Sectional', 'Sub-State', 'State Championship'];
 function bkGameInfo(x){
-  if (!bkSched.info || !x || !x.teams || !x.teams.A || !x.teams.H || gameDay(x) <= fromYmd(BK_WEEK8_END)) return null;
-  const i = bkSched.info.get([canonSchool(x.teams.A.name), canonSchool(x.teams.H.name)].sort().join('|'));
+  if (!x || !x.teams || !x.teams.A || !x.teams.H || gameDay(x) <= fromYmd(BK_WEEK8_END)) return null;
+  const pair = [canonSchool(x.teams.A.name), canonSchool(x.teams.H.name)].sort().join('|');
+  // A title game is known from the year's list, not the pairings, which can be missing a class while the bracket loads.
+  const tc = weekLabel(gameWeek(x)) === 'State Championship' && (BK_STATE_PAIRS[gameDay(x).getFullYear()] || {})[pair];
+  const i = bkSched.info ? bkSched.info.get(pair) : null;
+  if (tc && (!i || i.r !== 4)) return {label:`${bkLabel(tc)} Playoffs · ${BK_ROUND_NAMES[4]}`, seed:() => null};
   return i ? {label:`${bkLabel(i.cls)} Playoffs · ${BK_ROUND_NAMES[i.r]}`, seed:n => i.seed[canonSchool(n)] || null} : null;
 }
 function bkSchedRefresh(){
