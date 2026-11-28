@@ -133,7 +133,8 @@ function parseQuick(raw, st){
   const line = String(raw || '').trim(); if (!line) return null;
   // "team" (or "tm") stands in for a player number: kneel-downs, snaps over the punter's head.
   // A sentence's full stop after a number ("returned 5. pen …") isn't part of it.
-  let toks = tokenize(plainWords(line.replace(/(\d)\.(?=\s|$)/g, '$1'))).map(t => TD_WORDS.includes(t) ? 'td' : t === 'tm' ? 'team' : t);
+  // "7;00" is a slip of the finger for 7:00 (Chuck, 2026-11-28).
+  let toks = tokenize(plainWords(line.replace(/\b(\d{1,2});(\d{2})\b/g, '$1:$2').replace(/(\d)\.(?=\s|$)/g, '$1'))).map(t => TD_WORDS.includes(t) ? 'td' : t === 'tm' ? 'team' : t);
   const {map, key} = quickTeams();
   const T = t => map[t], L = s => key[s].toUpperCase();
   // "N8 runs for 9", "aug8-9": a line that starts with a team stuck to a number is that team's player, not a yard line.
