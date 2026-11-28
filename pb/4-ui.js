@@ -254,7 +254,7 @@ const first = (side, role) => recent(side, role)[0] || '';
 function penBlank(side, enf){ return {side, name:'Holding', y:10, a:false, l:false, n:'', enf}; }
 function blank(t, st){
   const O = st.poss, D = other(O);
-  const fum = {lost:'lost', by:'', ff:'', ry:'', td:false, atOn:false, at:{side:'', n:''}, twice:false, then:{lost:'lost', by:'', ry:''}};
+  const fum = {lost:'lost', by:'', ff:'', ry:'', ryn:'gain', td:false, atOn:false, at:{side:'', n:''}, twice:false, then:{lost:'lost', by:'', ry:'', ryn:'gain'}};
   const base = {t, fumOn:false, fum, penOn:false, pen:penBlank(D, 'prev'), pen2On:false, pen2:penBlank(D, 'dead')};
   switch (t){
     case 'run': return {...base, r:'', y:'', yn:'gain', tk:['', ''], latOn:false, lat:{r:'', y:''}};
@@ -274,15 +274,15 @@ function toDraft(p, st){
     if (k === 'fum'){
       const f = p.fum, t = f.then, how = x => x.ez ? 'ez' : x.lost ? 'lost' : 'kept';
       d.fumOn = true;
-      d.fum = {...d.fum, lost:how(f), by:str(f.by), ff:str(f.ff), ry:str(f.ry || ''), td:!!f.td, atOn:!!f.at,
+      d.fum = {...d.fum, lost:how(f), by:str(f.by), ff:str(f.ff), ry:f.ry ? String(Math.abs(f.ry)) : '', ryn:f.ry < 0 ? 'loss' : 'gain', td:!!f.td, atOn:!!f.at,
         at:f.at ? {side:f.at.side, n:str(f.at.n)} : {side:'', n:''}, twice:!!t,
-        then:t ? {lost:how(t), by:str(t.by), ry:str(t.ry || '')} : d.fum.then};
+        then:t ? {lost:how(t), by:str(t.by), ry:t.ry ? String(Math.abs(t.ry)) : '', ryn:t.ry < 0 ? 'loss' : 'gain'} : d.fum.then};
     }
     else if (k === 'lat'){ d.latOn = true; d.lat = {r:str(p.lat.r), y:str(p.lat.y)}; }
     else if (k === 'pen'){ d.pen = {...p.pen, n:str(p.pen.n)}; if (p.t !== 'pen') d.penOn = true; }
     else if (k === 'pen2'){ d.pen2 = {...p.pen2, n:str(p.pen2.n)}; d.pen2On = true; }
     else if (k === 'y'){ d.y = p.y ? String(Math.abs(p.y)) : ''; d.yn = p.y < 0 ? 'loss' : 'gain'; }
-    else if (k === 'ry' && (p.t === 'ko' || p.t === 'punt')){ d.ry = p.ry ? String(Math.abs(p.ry)) : ''; d.ryn = p.ry < 0 ? 'loss' : 'gain'; }
+    else if (k === 'ry' && (p.t === 'ko' || p.t === 'punt' || (p.t === 'pass' && p.res === 'x'))){ d.ry = p.ry ? String(Math.abs(p.ry)) : ''; d.ryn = p.ry < 0 ? 'loss' : 'gain'; }
     else if (k === 'tk' || k === 'by' && Array.isArray(p.by)){ const a = p[k].map(String); d[k] = [a[0] || '', a[1] || '']; }
     else if (k !== 'clk') d[k] = str(p[k]);
   }
@@ -310,7 +310,7 @@ function buildPlay(d){
       if (d.res === 'c') Object.assign(p, {to:j(d.to), y:yy(), tk:js(d.tk)});
       if (d.res === 'c' && yes(d.latOn) && d.lat && j(d.lat.r)) p.lat = {r:j(d.lat.r), y:sn(d.lat.y)};   // a hook and ladder
       if (d.res === 'i') Object.assign(p, {to:j(d.to), pbu:j(d.pbu)});
-      if (d.res === 'x') Object.assign(p, {ib:j(d.ib), at:n(d.at) || 0, ry:n(d.ry) || 0});
+      if (d.res === 'x') Object.assign(p, {ib:j(d.ib), at:n(d.at) || 0, ry:rty()});
       if (d.res === 's') Object.assign(p, {by:js(d.by), sy:n(d.sy) || 0});
       break;
     case 'punt':
@@ -344,7 +344,7 @@ function buildPlay(d){
   }
   if (fumbleAllowed(d) && d.fumOn){
     // Lost, kept, or out of bounds beyond a goal line with nobody on it; then where, a score, a second fumble.
-    const F = d.fum, one = x => x.lost === 'ez' ? {lost:true, ez:true, ry:0} : {lost:x.lost === 'lost', by:j(x.by), ry:sn(x.ry)};
+    const F = d.fum, one = x => x.lost === 'ez' ? {lost:true, ez:true, ry:0} : {lost:x.lost === 'lost', by:j(x.by), ry:x.ryn === 'loss' ? -Math.abs(sn(x.ry)) : sn(x.ry)};
     p.fum = {...one(F), ff:j(F.ff)};
     if (!p.fum.ez){
       if (p.fum.lost && yes(F.td)) p.fum.td = true;
@@ -392,11 +392,12 @@ function seg(k, opts){
   return `<div class="seg" role="group">${opts.map(([val, lab]) => `<button type="button" data-seg="${k}" data-v="${val}" aria-pressed="${String(v) === String(val)}">${esc(lab)}</button>`).join('')}</div>`;
 }
 const fSeg = (k, label, opts) => `<div class="fld"><span class="eyebrow">${label}</span>${seg(k, opts)}</div>`;
-// Return yards on a kickoff or punt, with Gain or Loss beside them as on a run: caught at the 25 and brought back
-// to the 23 is a return for a loss of 2, and a phone's number pad has no minus key.
-function fRY(){
-  return `<div class="fld"><label class="eyebrow" for="f-ry">Return yards</label><div class="yds">${seg('ryn', [['gain', 'Gain'], ['loss', 'Loss']])}
-    <input class="inp" id="f-ry" data-k="ry" inputmode="numeric" autocomplete="off" placeholder="0" value="${esc(ui.draft.ry ?? '')}"></div></div>`;
+// Return yards with Gain or Loss beside them as on a run: caught at the 25 and brought back to the 23 is a return
+// for a loss of 2, and a phone's number pad has no minus key. Kick returns, and since 2026-11-28 interception and
+// fumble returns too (Chuck: "we should have negative return yards on interceptions fumbles").
+function fRY(k = 'ry', label = 'Return yards'){
+  return `<div class="fld"><label class="eyebrow" for="f-${k}">${label}</label><div class="yds">${seg(k + 'n', [['gain', 'Gain'], ['loss', 'Loss']])}
+    <input class="inp" id="f-${k}" data-k="${k}" inputmode="numeric" autocomplete="off" placeholder="0" value="${esc(getK(ui.draft, k) ?? '')}"></div></div>`;
 }
 function fYds(){
   return `<div class="fld"><label class="eyebrow" for="f-y">Yards</label><div class="yds">${seg('yn', [['gain', 'Gain'], ['loss', 'Loss']])}
@@ -412,13 +413,13 @@ function fumbleFields(){
   const lost = F.lost === 'lost', recSide = lost ? other(carrier) : carrier;
   let h = how(carrier, 'fum.lost');
   if (F.lost === 'ez') return `<div class="sub">${h}<p class="hint">Out of bounds beyond a goal line with nobody on it: a touchback through their end zone, a safety out of your own.</p></div>`;
-  h += row(fJ('fum.by', 'Recovered by', recSide), fJ('fum.ff', 'Forced by', other(carrier)), fN('fum.ry', lost ? 'Return yards' : 'Advanced', '0'));
+  h += row(fJ('fum.by', 'Recovered by', recSide), fJ('fum.ff', 'Forced by', other(carrier)), fRY('fum.ry', lost ? 'Return yards' : 'Advanced'));
   h += `<div class="checks">${tog('fum.atOn', 'Recovered somewhere else')}${lost ? tog('fum.td', 'Returned for a TD') : ''}${tog('fum.twice', 'Fumbled again')}</div>`;
   if (F.atOn) h += row(fSeg('fum.at.side', 'Recovered at', [['A', ab('A')], ['H', ab('H')]]), fN('fum.at.n', 'Yard line', ''));
   if (F.twice){
     const h1 = lost ? other(carrier) : carrier, T = F.then;
     h += `<div class="sub">${how(h1, 'fum.then.lost')}${T.lost === 'ez' ? ''
-      : row(fJ('fum.then.by', 'Recovered by', T.lost === 'lost' ? other(h1) : h1), fN('fum.then.ry', T.lost === 'lost' ? 'Return yards' : 'Advanced', '0'))}</div>`;
+      : row(fJ('fum.then.by', 'Recovered by', T.lost === 'lost' ? other(h1) : h1), fRY('fum.then.ry', T.lost === 'lost' ? 'Return yards' : 'Advanced'))}</div>`;
   }
   return `<div class="sub">${h}<p class="hint">Enter the play's yards to where the ball came loose.</p></div>`;
 }
@@ -471,7 +472,7 @@ function formHtml(){
       let h = row(fJ('qb', 'Passer', O, 'qb')) + fSeg('res', 'Result', [['c', 'Complete'], ['i', 'Incomplete'], ['x', 'Intercepted'], ['s', 'Sacked']]);
       if (d.res === 'c') h += row(fJ('to', 'Receiver', O, 'rec')) + fYds() + row(fJ('tk.0', 'Tackle', D, 'def'), fJ('tk.1', 'Assist', D));
       if (d.res === 'i') h += row(fJ('to', 'Intended for', O, 'rec'), fJ('pbu', 'Broken up by', D));
-      if (d.res === 'x') h += row(fJ('ib', 'Intercepted by', D, 'def'), fN('at', 'Yards past the line', '0'), fN('ry', 'Return yards', '0'));
+      if (d.res === 'x') h += row(fJ('ib', 'Intercepted by', D, 'def'), fN('at', 'Yards past the line', '0'), fRY());
       if (d.res === 's') h += row(fJ('by.0', 'Sacked by', D, 'def'), fJ('by.1', 'Shared with', D), fN('sy', 'Yards lost', '0'));
       return h + extras();
     }

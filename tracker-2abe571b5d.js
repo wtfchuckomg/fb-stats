@@ -363,7 +363,7 @@ function parseQuick(raw, st){
       // Nobody came up with it and it left the field beyond a goal line: "fum tb", or said in words,
       // "fumbles out of the end zone". Only when no one is named as recovering it.
       const ez = ft.includes('tb') || ((ft.includes('end') && ft.includes('zone')) && !who && !fn.length);
-      return {lost, by, ry:Math.abs(+(adv || 0)), td:lost && tdLine, endSpot, at:recAt, self:selfRec && by == null,
+      return {lost, by, ry:+(adv || 0), td:lost && tdLine, endSpot, at:recAt, self:selfRec && by == null,
               rs:who ? who.side : ft.map(T).find(Boolean) || null, selfRec, tdLine, ...(ez ? {ez:true} : {}), ...(ff ? {ff} : {})};
     };
     fum = readTail(ft, carrier);
@@ -761,7 +761,7 @@ function parseQuick(raw, st){
   if (has('int', 'pick', 'picked', 'intercepted')){
     // Two bare numbers after the man who picked it: yard lines or yards? Don't guess.
     if (nums.length > 3) return bad(`Name the yard lines with a team: ${nums[0]}-int-${nums[1]}-${L(D)}30-${L(D)}45 is picked at the ${L(D)} 30 and returned to the ${L(D)} 45.`);
-    const p = {t:'pass', qb:nums[0], res:'x', at:0, ry:nums[2] != null ? Math.abs(+nums[2]) : 0};
+    const p = {t:'pass', qb:nums[0], res:'x', at:0, ry:nums[2] != null ? +nums[2] : 0};   // "int 1 -2": a return for a loss (Chuck, 2026-11-28)
     if (nums[1] != null) p.ib = nums[1];
     // "2-int-2-S10": where it was picked off ("ez" = in the end zone); a second yard line is where the return ended.
     const spots = toks.map(spotOf).filter(Boolean), ez = has('ez', 'endzone');

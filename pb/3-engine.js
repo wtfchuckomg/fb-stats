@@ -512,7 +512,7 @@ function replay(g, upto = g.plays.length, from = 0){
       if (st.ot){ otEnd(); return txt + ' (ball dead).'; }
       const fin = FL - at + ry;
       if (ry) leg('run', D, FL - at, fin);
-      if (ry) txt += `, returned ${plural(ry, 'yard')}`;
+      if (ry) txt += ry > 0 ? `, returned ${plural(ry, 'yard')}` : `, returned for a loss of ${fy(-ry)}`;
       if (fin >= FL) return txt + '.' + touchdown(D, `${p.ib ? nm(D, p.ib) : ab(D)} interception return`, dp);
       // Fumbled on the way back: to the passing team, or kept by the intercepting team.
       if (p.fum && fin > 0){
@@ -657,7 +657,7 @@ function replay(g, upto = g.plays.length, from = 0){
       const at = clamp(FL - (st.spot - (+p.b || 0)), 1, FL), ry = +p.ry || 0, fin = at + ry;
       if (ry) leg('run', R, at, fin);
       let txt = `${nm(O, p.k)} punt BLOCKED${p.by ? ` by ${nm(R, p.by)}` : ''}, recovered by ${p.ret ? nm(R, p.ret) : ab(R)} at the ${yl(R, at)}`;
-      if (ry) txt += `, returned ${plural(ry, 'yard')}`;
+      if (ry) txt += ry > 0 ? `, returned ${plural(ry, 'yard')}` : `, returned for a loss of ${fy(-ry)}`;
       if (fin >= FL) return txt + '.' + touchdown(R, `${p.ret ? nm(R, p.ret) : ab(R)} blocked punt return`, pl(R, p.ret));
       newSeries(R, fin); return txt + '.';
     }
@@ -717,7 +717,7 @@ function replay(g, upto = g.plays.length, from = 0){
       const at = clamp(FL - (st.spot - (+p.b || 0)), 1, FL), ry = +p.ry || 0, fin = at + ry;
       if (ry) leg('run', D, at, fin);
       txt += `, recovered by ${p.ret ? nm(D, p.ret) : ab(D)} at the ${yl(D, at)}`;
-      if (ry) txt += `, returned ${plural(ry, 'yard')}`;
+      if (ry) txt += ry > 0 ? `, returned ${plural(ry, 'yard')}` : `, returned for a loss of ${fy(-ry)}`;
       if (fin >= FL) return txt + '.' + touchdown(D, `${p.ret ? nm(D, p.ret) : ab(D)} blocked field goal return`, pl(D, p.ret));
       newSeries(D, fin); return txt + '.';
     }
