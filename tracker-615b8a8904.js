@@ -737,6 +737,9 @@ function parseQuick(raw, st){
   if (li >= 0 && st.phase === 'play'){
     const a = toks.slice(0, li).filter(isNum), b = toks.slice(li + 1).filter(isNum);
     if (a.length < 2 || !b.length) return bad('A lateral takes both: 8-5 lateral 11-35 is #8 for 5, then #11 for 35 more.');
+    // Three numbers before it are a completion first, a hook and ladder: "1 47 7 lateral 41 7" is #1 to #47 for 7,
+    // then #41 for 7 more.
+    if (a.length >= 3) return flag(withFum({t:'pass', qb:a[0], res:'c', to:a[1], y:+a[2], lat:{r:b[0], y:+(b[1] || 0)}}));
     return flag(withFum({t:'run', r:a[0], y:+a[1], lat:{r:b[0], y:+(b[1] || 0)}}));
   }
 
@@ -815,6 +818,7 @@ function cheatHtml(a, h){
     ['kneel &nbsp;·&nbsp; kneel-2', 'Kneel-down, charged to TEAM, not the quarterback: a 1-yard loss unless you give the yards'],
     ['team--20', 'A team play, like a snap over the punter’s head: TEAM rush for a loss of 20. It counts in team rushing, not against any player.'],
     ['8-5 lateral 11-35', 'A lateral: #8 for 5, then #11 for 35 more. Each keeps the yards he made; the carry is #8’s.'],
+    ['1-47-7 lateral 41-7', 'A hook and ladder: #1 completes to #47 for 7, who pitches to #41 for 7 more. #1 gets all 14 passing yards.'],
     ['3 tackled in the end zone for a safety', 'A safety in words. So is 7 sacked in the end zone for a safety.'],
     ['19-punt-40-muff-44 &nbsp;·&nbsp; 15-ko-55-muff-28', 'Muffed by the receiving team and recovered by the kicking team, which keeps the ball.'],
     ['3-td', '#3 runs it in from wherever the ball is'],

@@ -1734,7 +1734,7 @@ try { if (new URLSearchParams(location.search).has('embed')) document.documentEl
 const SITE = 'kmr';
 const SITE_AV = SITE === 'avctl';
 // The scorer's tools (shorthand, voice, imports, the spreadsheet) are a file of their own, named by build.py.
-const TRACKER_JS = 'tracker-22abeaf082.js';
+const TRACKER_JS = 'tracker-615b8a8904.js';
 const SITE_NAME = SITE_AV ? 'Ark Valley Chisholm Trail League statistics and leaders' : 'Kansas Media Stats';
 const SITE_TITLE = SITE_AV ? 'AVCTL Stats' : 'Kansas Media Stats';   // after the page's own name in a tab's title
 // Where the nightly files (season.json, stats.json, schedules, logos, game snapshots) live: stats/KMR builds
@@ -2288,19 +2288,29 @@ function replay(g, upto = g.plays.length, from = 0){
       newSeries(D, fin); return txt + (ry ? ` to the ${yl(D, fin)}.` : '.');
     }
     // complete
-    const rec = pl(O, p.to), g = foulCut(O, st.spot, st.spot + clamp(+p.y || 0, -st.spot, FL - st.spot)) - st.spot, end = st.spot + g, td = end >= FL;
-    leg('pass', O, st.spot, end);
+    // A hook and ladder (Chuck, 2026-11-28: "1 47 7 lateral 41 7"): a completion, then a lateral. The passer gets the
+    // whole play; the receiver the catch and his yards to the pitch; the man who took the pitch the rest as receiving
+    // yards, with no catch (the statisticians' rule), and the touchdown when he scores.
+    const lat = p.lat && p.lat.r != null ? {r:String(p.lat.r), y:+p.lat.y || 0} : null;
+    const rec = pl(O, p.to), first = lat ? clamp(+p.y || 0, -st.spot, FL - st.spot)
+      : foulCut(O, st.spot, st.spot + clamp(+p.y || 0, -st.spot, FL - st.spot)) - st.spot;
+    const g = lat ? clamp(first + lat.y, -st.spot, FL - st.spot) : first, end = st.spot + g, td = end >= FL;
+    const r2 = lat ? pl(O, lat.r) : null, gained2 = g - first, last = lat ? lat.r : p.to;
+    leg('pass', O, st.spot, lat ? st.spot + first : end);
+    if (lat) leg('run', O, st.spot + first, end);
     t.passC++; t.passY += g; bump(qb, 'pc'); bump(qb, 'py', g); long(qb, 'plg', g);
-    bump(rec, 're'); bump(rec, 'rey', g); long(rec, 'relg', g);
+    bump(rec, 're'); bump(rec, 'rey', first); long(rec, 'relg', first);
+    if (lat){ bump(r2, 'rey', gained2); long(r2, 'relg', gained2); }
     tackles(D, p.tk, g); conversion(end);
-    let txt = td ? `${nm(O, p.qb)} ${fy(g)}-yard pass to ${nm(O, p.to)}`
-                 : `${nm(O, p.qb)} pass complete to ${nm(O, p.to)} ${yds(g)} to the ${yl(O, end)}${tackleTxt(D, p.tk)}.`;
-    if (p.fum){ const lead = td ? `${nm(O, p.qb)} pass complete to ${nm(O, p.to)} ${yds(g)}.` : txt;
-      if (p.fum.then) return lead + fumbleTwice(O, p.to, end, p.fum);
-      if (p.fum.ez) return lead + fumbleOut(O, p.to, end);
-      if (p.fum.lost) return txt + fumbleLost(O, p.to, end, p.fum); txt += fumbleKept(O, p.to, p.fum, end); if (+p.fum.ry) return txt + progress(clamp(end + +p.fum.ry, 0, FL), 'P'); }
-    if (td){ t.passTD++; bump(qb, 'ptd'); bump(rec, 'retd');
-      return txt + '.' + progress(end, 'P', `${nm(O, p.to)} ${fy(g)}-yard pass from ${nm(O, p.qb)}`, rec); }
+    const caught = `${nm(O, p.qb)} pass complete to ${nm(O, p.to)} ${yds(first)}`, ladder = lat ? `, lateral to ${nm(O, lat.r)} for ${fy(gained2)} more` : '';
+    let txt = td ? (lat ? caught + ladder : `${nm(O, p.qb)} ${fy(g)}-yard pass to ${nm(O, p.to)}`)
+                 : `${caught}${ladder} to the ${yl(O, end)}${tackleTxt(D, p.tk)}.`;
+    if (p.fum){ const lead = td ? `${caught}${ladder}.` : txt;   // on a hook and ladder the man who took the pitch fumbled
+      if (p.fum.then) return lead + fumbleTwice(O, last, end, p.fum);
+      if (p.fum.ez) return lead + fumbleOut(O, last, end);
+      if (p.fum.lost) return txt + fumbleLost(O, last, end, p.fum); txt += fumbleKept(O, last, p.fum, end); if (+p.fum.ry) return txt + progress(clamp(end + +p.fum.ry, 0, FL), 'P'); }
+    if (td){ const scorer = lat ? r2 : rec; t.passTD++; bump(qb, 'ptd'); bump(scorer, 'retd');
+      return txt + '.' + progress(end, 'P', `${nm(O, last)} ${fy(g)}-yard pass from ${nm(O, p.qb)}${lat ? ` (lateral from ${nm(O, p.to)})` : ''}`, scorer); }
     return txt + progress(end, 'P');
   }
 
@@ -2948,7 +2958,7 @@ function blank(t, st){
   const base = {t, fumOn:false, fum, penOn:false, pen:penBlank(D, 'prev'), pen2On:false, pen2:penBlank(D, 'dead')};
   switch (t){
     case 'run': return {...base, r:'', y:'', yn:'gain', tk:['', ''], latOn:false, lat:{r:'', y:''}};
-    case 'pass': return {...base, qb:first(O, 'qb'), res:'c', to:'', y:'', yn:'gain', tk:['', ''], pbu:'', ib:'', at:'', ry:'', by:['', ''], sy:''};
+    case 'pass': return {...base, qb:first(O, 'qb'), res:'c', to:'', y:'', yn:'gain', tk:['', ''], pbu:'', ib:'', at:'', ry:'', by:['', ''], sy:'', latOn:false, lat:{r:'', y:''}};
     case 'punt': return {...base, k:first(O, 'punt'), d:'', res:'ret', ret:'', ry:'', ryn:'gain', tk:['', ''], by:'', b:'', mr:'', own:'', oob:false};
     case 'ko': return {...base, k:first(O, 'kick'), d:'', res:'ret', ret:'', ry:'', ryn:'gain', tk:['', ''], by:'', mr:'', oob:false, rk:false};
     case 'fg': return {...base, k:first(O, 'kick'), d:'', res:'good', by:'', b:'', ret:'', ry:''};
@@ -2998,6 +3008,7 @@ function buildPlay(d){
     case 'pass':
       Object.assign(p, {qb:j(d.qb), res:d.res});
       if (d.res === 'c') Object.assign(p, {to:j(d.to), y:yy(), tk:js(d.tk)});
+      if (d.res === 'c' && yes(d.latOn) && d.lat && j(d.lat.r)) p.lat = {r:j(d.lat.r), y:sn(d.lat.y)};   // a hook and ladder
       if (d.res === 'i') Object.assign(p, {to:j(d.to), pbu:j(d.pbu)});
       if (d.res === 'x') Object.assign(p, {ib:j(d.ib), at:n(d.at) || 0, ry:n(d.ry) || 0});
       if (d.res === 's') Object.assign(p, {by:js(d.by), sy:n(d.sy) || 0});
@@ -3133,11 +3144,12 @@ function flagFields(standalone, K = 'pen'){
 function extras(){
   const d = ui.draft;
   let h = '<div class="more"><div class="checks">';
-  if (d.t === 'run') h += tog('latOn', 'Lateral');
+  const ladder = d.t === 'run' || (d.t === 'pass' && d.res === 'c');   // a lateral after a run, or after a catch (hook and ladder)
+  if (ladder) h += tog('latOn', 'Lateral');
   if (fumbleAllowed(d)) h += tog('fumOn', 'Fumble');
   h += tog('penOn', 'Flag on the play', 'flagtog') + '</div>';
   // A lateral: the first carrier keeps the yards up to the pitch, the second gets the rest. A fumble after it is his.
-  if (d.t === 'run' && d.latOn) h += `<div class="sub">${row(fJ('lat.r', 'Lateral to', ui.ctx.st.poss, 'rush'), fN('lat.y', 'His yards', '0'))}</div>`;
+  if (ladder && d.latOn) h += `<div class="sub">${row(fJ('lat.r', 'Lateral to', ui.ctx.st.poss, d.t === 'pass' ? 'rec' : 'rush'), fN('lat.y', 'His yards', '0'))}</div>`;
   if (fumbleAllowed(d) && d.fumOn) h += fumbleFields();
   if (d.penOn) h += flagFields(false);
   return h + '</div>';

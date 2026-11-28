@@ -530,19 +530,29 @@ function replay(g, upto = g.plays.length, from = 0){
       newSeries(D, fin); return txt + (ry ? ` to the ${yl(D, fin)}.` : '.');
     }
     // complete
-    const rec = pl(O, p.to), g = foulCut(O, st.spot, st.spot + clamp(+p.y || 0, -st.spot, FL - st.spot)) - st.spot, end = st.spot + g, td = end >= FL;
-    leg('pass', O, st.spot, end);
+    // A hook and ladder (Chuck, 2026-11-28: "1 47 7 lateral 41 7"): a completion, then a lateral. The passer gets the
+    // whole play; the receiver the catch and his yards to the pitch; the man who took the pitch the rest as receiving
+    // yards, with no catch (the statisticians' rule), and the touchdown when he scores.
+    const lat = p.lat && p.lat.r != null ? {r:String(p.lat.r), y:+p.lat.y || 0} : null;
+    const rec = pl(O, p.to), first = lat ? clamp(+p.y || 0, -st.spot, FL - st.spot)
+      : foulCut(O, st.spot, st.spot + clamp(+p.y || 0, -st.spot, FL - st.spot)) - st.spot;
+    const g = lat ? clamp(first + lat.y, -st.spot, FL - st.spot) : first, end = st.spot + g, td = end >= FL;
+    const r2 = lat ? pl(O, lat.r) : null, gained2 = g - first, last = lat ? lat.r : p.to;
+    leg('pass', O, st.spot, lat ? st.spot + first : end);
+    if (lat) leg('run', O, st.spot + first, end);
     t.passC++; t.passY += g; bump(qb, 'pc'); bump(qb, 'py', g); long(qb, 'plg', g);
-    bump(rec, 're'); bump(rec, 'rey', g); long(rec, 'relg', g);
+    bump(rec, 're'); bump(rec, 'rey', first); long(rec, 'relg', first);
+    if (lat){ bump(r2, 'rey', gained2); long(r2, 'relg', gained2); }
     tackles(D, p.tk, g); conversion(end);
-    let txt = td ? `${nm(O, p.qb)} ${fy(g)}-yard pass to ${nm(O, p.to)}`
-                 : `${nm(O, p.qb)} pass complete to ${nm(O, p.to)} ${yds(g)} to the ${yl(O, end)}${tackleTxt(D, p.tk)}.`;
-    if (p.fum){ const lead = td ? `${nm(O, p.qb)} pass complete to ${nm(O, p.to)} ${yds(g)}.` : txt;
-      if (p.fum.then) return lead + fumbleTwice(O, p.to, end, p.fum);
-      if (p.fum.ez) return lead + fumbleOut(O, p.to, end);
-      if (p.fum.lost) return txt + fumbleLost(O, p.to, end, p.fum); txt += fumbleKept(O, p.to, p.fum, end); if (+p.fum.ry) return txt + progress(clamp(end + +p.fum.ry, 0, FL), 'P'); }
-    if (td){ t.passTD++; bump(qb, 'ptd'); bump(rec, 'retd');
-      return txt + '.' + progress(end, 'P', `${nm(O, p.to)} ${fy(g)}-yard pass from ${nm(O, p.qb)}`, rec); }
+    const caught = `${nm(O, p.qb)} pass complete to ${nm(O, p.to)} ${yds(first)}`, ladder = lat ? `, lateral to ${nm(O, lat.r)} for ${fy(gained2)} more` : '';
+    let txt = td ? (lat ? caught + ladder : `${nm(O, p.qb)} ${fy(g)}-yard pass to ${nm(O, p.to)}`)
+                 : `${caught}${ladder} to the ${yl(O, end)}${tackleTxt(D, p.tk)}.`;
+    if (p.fum){ const lead = td ? `${caught}${ladder}.` : txt;   // on a hook and ladder the man who took the pitch fumbled
+      if (p.fum.then) return lead + fumbleTwice(O, last, end, p.fum);
+      if (p.fum.ez) return lead + fumbleOut(O, last, end);
+      if (p.fum.lost) return txt + fumbleLost(O, last, end, p.fum); txt += fumbleKept(O, last, p.fum, end); if (+p.fum.ry) return txt + progress(clamp(end + +p.fum.ry, 0, FL), 'P'); }
+    if (td){ const scorer = lat ? r2 : rec; t.passTD++; bump(qb, 'ptd'); bump(scorer, 'retd');
+      return txt + '.' + progress(end, 'P', `${nm(O, last)} ${fy(g)}-yard pass from ${nm(O, p.qb)}${lat ? ` (lateral from ${nm(O, p.to)})` : ''}`, scorer); }
     return txt + progress(end, 'P');
   }
 

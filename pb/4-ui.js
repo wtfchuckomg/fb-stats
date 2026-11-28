@@ -258,7 +258,7 @@ function blank(t, st){
   const base = {t, fumOn:false, fum, penOn:false, pen:penBlank(D, 'prev'), pen2On:false, pen2:penBlank(D, 'dead')};
   switch (t){
     case 'run': return {...base, r:'', y:'', yn:'gain', tk:['', ''], latOn:false, lat:{r:'', y:''}};
-    case 'pass': return {...base, qb:first(O, 'qb'), res:'c', to:'', y:'', yn:'gain', tk:['', ''], pbu:'', ib:'', at:'', ry:'', by:['', ''], sy:''};
+    case 'pass': return {...base, qb:first(O, 'qb'), res:'c', to:'', y:'', yn:'gain', tk:['', ''], pbu:'', ib:'', at:'', ry:'', by:['', ''], sy:'', latOn:false, lat:{r:'', y:''}};
     case 'punt': return {...base, k:first(O, 'punt'), d:'', res:'ret', ret:'', ry:'', ryn:'gain', tk:['', ''], by:'', b:'', mr:'', own:'', oob:false};
     case 'ko': return {...base, k:first(O, 'kick'), d:'', res:'ret', ret:'', ry:'', ryn:'gain', tk:['', ''], by:'', mr:'', oob:false, rk:false};
     case 'fg': return {...base, k:first(O, 'kick'), d:'', res:'good', by:'', b:'', ret:'', ry:''};
@@ -308,6 +308,7 @@ function buildPlay(d){
     case 'pass':
       Object.assign(p, {qb:j(d.qb), res:d.res});
       if (d.res === 'c') Object.assign(p, {to:j(d.to), y:yy(), tk:js(d.tk)});
+      if (d.res === 'c' && yes(d.latOn) && d.lat && j(d.lat.r)) p.lat = {r:j(d.lat.r), y:sn(d.lat.y)};   // a hook and ladder
       if (d.res === 'i') Object.assign(p, {to:j(d.to), pbu:j(d.pbu)});
       if (d.res === 'x') Object.assign(p, {ib:j(d.ib), at:n(d.at) || 0, ry:n(d.ry) || 0});
       if (d.res === 's') Object.assign(p, {by:js(d.by), sy:n(d.sy) || 0});
@@ -443,11 +444,12 @@ function flagFields(standalone, K = 'pen'){
 function extras(){
   const d = ui.draft;
   let h = '<div class="more"><div class="checks">';
-  if (d.t === 'run') h += tog('latOn', 'Lateral');
+  const ladder = d.t === 'run' || (d.t === 'pass' && d.res === 'c');   // a lateral after a run, or after a catch (hook and ladder)
+  if (ladder) h += tog('latOn', 'Lateral');
   if (fumbleAllowed(d)) h += tog('fumOn', 'Fumble');
   h += tog('penOn', 'Flag on the play', 'flagtog') + '</div>';
   // A lateral: the first carrier keeps the yards up to the pitch, the second gets the rest. A fumble after it is his.
-  if (d.t === 'run' && d.latOn) h += `<div class="sub">${row(fJ('lat.r', 'Lateral to', ui.ctx.st.poss, 'rush'), fN('lat.y', 'His yards', '0'))}</div>`;
+  if (ladder && d.latOn) h += `<div class="sub">${row(fJ('lat.r', 'Lateral to', ui.ctx.st.poss, d.t === 'pass' ? 'rec' : 'rush'), fN('lat.y', 'His yards', '0'))}</div>`;
   if (fumbleAllowed(d) && d.fumOn) h += fumbleFields();
   if (d.penOn) h += flagFields(false);
   return h + '</div>';
