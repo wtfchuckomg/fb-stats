@@ -33,7 +33,7 @@ function teamRows(){
 /* ---------- text export ---------- */
 function summaryText(){
   const st = R.st, T = g.teams, lp = (s, n) => String(s).padStart(n), rp = (s, n) => String(s).padEnd(n);
-  let out = `${T.A.name} at ${T.H.name}${rulesOf(g).men === 8 ? ' (8-man)' : ''}\n${st.final ? 'FINAL' : perLabel(st.q) + (st.q <= 4 ? ' ' + mmss(clockNow()) : '')}\n\n`;
+  let out = `${T.A.name} at ${T.H.name}${rulesOf(g).men !== 11 ? ` (${menLabel(rulesOf(g).men)})` : ''}\n${st.final ? 'FINAL' : perLabel(st.q) + (st.q <= 4 ? ' ' + mmss(clockNow()) : '')}\n\n`;
   const cols = lineCols(st);
   out += rp('', 8) + cols.map(i => lp(colLabel(i), 4)).join('') + lp('T', 5) + '\n';
   ['A', 'H'].forEach(s => out += rp(T[s].abbr, 8) + cols.map(i => lp(qCell(st, s, i), 4)).join('') + lp(st.score[s], 5) + '\n');
@@ -95,7 +95,9 @@ function closeDialog(){
 }
 
 // The spots come with the format; Setup only shows them, it doesn't ask.
-const ruleHint = men => men === 8
+const ruleHint = men => men === 6
+  ? '6-man: 80-yard field, 15 yards for a first down. Field goal 4 points, kicked try 2, run or pass try 1. Kickoff from the 30, touchback at the 15, safety kick from the 15, overtime from the 10.'
+  : men === 8
   ? '8-man: 80-yard field, midfield at the 40. Kickoff from the 30, touchback at the 15, safety kick from the 15, overtime from the 10.'
   : '11-man: 100-yard field. Kickoff from the 40, touchback at the 20, safety kick from the 20, overtime from the 10.';
 function dlgSetup(isNew){
@@ -119,7 +121,7 @@ function dlgSetup(isNew){
       <div class="hint" id="s-${s}-shared">${sharedHint(s, src.teams[s].name)}</div></div></div>`;
   return `${dlgHead(isNew ? 'New game' : 'Game setup')}<div class="dlg-bd">${teamRow('A', 'Visitors')}${teamRow('H', 'Home')}
     <div class="grp"><h3>Rules</h3>
-      <div class="fld"><span class="eyebrow">Game</span><div class="seg" id="s-men"${isNew ? '' : ' data-picked="1"'}>${[[11, '11-man · 100 yards'], [8, '8-man · 80 yards']].map(([m, l]) => `<button type="button" data-men="${m}" aria-pressed="${ru.men === m}">${l}</button>`).join('')}</div></div>
+      <div class="fld"><span class="eyebrow">Game</span><div class="seg" id="s-men"${isNew ? '' : ' data-picked="1"'}>${[[11, '11-man · 100 yards'], [8, '8-man · 80 yards'], [6, '6-man · 80 yards']].map(([m, l]) => `<button type="button" data-men="${m}" aria-pressed="${ru.men === m}">${l}</button>`).join('')}</div></div>
       <div class="row">
       <div class="fld"><span class="eyebrow">Opening kickoff by</span><div class="seg" id="s-kick">${['A', 'H'].map(s => `<button type="button" data-kick="${s}" aria-pressed="${src.set.firstKick === s}">${s === 'A' ? 'Visitors' : 'Home'}</button>`).join('')}</div></div>
       <div class="fld"><label class="eyebrow" for="s-qtr">Quarter, minutes</label><input class="inp" id="s-qtr" inputmode="numeric" value="${src.set.qtr}"></div></div>
@@ -195,7 +197,7 @@ function dlgGames(){
   const list = Object.values(db.games).filter(x => x && x.teams && x.teams.A && x.teams.H).sort((a, b) => (b.updated || 0) - (a.updated || 0));
   const items = list.map(x => { const r = replayOnce(x);
     return `<div class="gitem"><div><b>${esc(x.teams.A.abbr)} ${r.st.score.A} at ${esc(x.teams.H.abbr)} ${r.st.score.H}</b>${x.id === g.id ? '<span class="cur-tag">Open</span>' : ''}${x.sample ? '<span class="cur-tag" style="color:var(--flag-ink)">Sample</span>' : ''}${x.foreign ? '<span class="cur-tag" style="color:var(--flag-ink)">Someone else’s</span>' : ''}
-      <div class="meta">${esc(x.teams.A.name)} at ${esc(x.teams.H.name)} · ${rulesOf(x).men === 8 ? '8-man · ' : ''}${gameDay(x).toLocaleDateString()} · ${r.st.final ? 'Final' : perLabel(r.st.q)} · ${x.box ? 'box score' : `${x.plays.length} plays`}</div></div>
+      <div class="meta">${esc(x.teams.A.name)} at ${esc(x.teams.H.name)} · ${rulesOf(x).men !== 11 ? menLabel(rulesOf(x).men) + ' · ' : ''}${gameDay(x).toLocaleDateString()} · ${r.st.final ? 'Final' : perLabel(r.st.q)} · ${x.box ? 'box score' : `${x.plays.length} plays`}</div></div>
       <div class="acts">${x.id !== g.id ? `<button class="btn small" data-open-game="${x.id}">Open</button>` : ''}<button class="btn small danger" data-del-game="${x.id}">${ui.confirm === 'g:' + x.id ? 'Tap again' : 'Delete'}</button></div></div>`; }).join('');
   // The buttons sit at the top, under the title, so New game is there without scrolling past every saved game.
   // Others and Schools are the admin's, and live here rather than on the tracker's bar (Chuck, 2026-10-24: the bar was

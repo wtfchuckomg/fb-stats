@@ -29,16 +29,23 @@ const PENALTIES = [
 ].map(([name,y,s,f]) => ({name, y, s, a: f === 'a', l: f === 'l'}));
 
 const TEAM_KEYS = 'fd fdR fdP fdX rushN rushY passC passA passY passTD passInt sk skY pen penY fum fumL pnt pntY pntTB pntBlk prN prY krN krY koN koY koTB intN intY d3a d3m d4a d4m plays top'.split(' ');
-const PL_KEYS = 'pc pa py ptd pint plg psk pskY ru ry rtd rlg re rey retd relg tk ast tfl sk dint dintY fr ff pbu bk fum fuml ofr fgm fga fglg xpm xpa ko koy ktb pu puy pulg pi20 ptb kr kry krtd krlg pr pry prtd prlg tds two pts'.split(' ');
+// kadj / cadj: points a 6-man kick or conversion is worth beyond the 11-man count (a field goal +1, a kicked try +1, a
+// run or pass try -1), so every points total that adds up fgm, xpm and two gets 6-man games right too.
+const PL_KEYS = 'pc pa py ptd pint plg psk pskY ru ry rtd rlg re rey retd relg tk ast tfl sk dint dintY fr ff pbu bk fum fuml ofr fgm fga fglg xpm xpa ko koy ktb pu puy pulg pi20 ptb kr kry krtd krlg pr pry prtd prlg tds two pts kadj cadj'.split(' ');
 const zeros = keys => Object.fromEntries(keys.map(k => [k, 0]));
 
 // 11-man plays NFHS on a 100-yard field. Kansas 8-man plays an 80-yard field
 // (midfield at the 40) with its own kickoff and touchback spots. Any spot can be
 // changed per game in Setup.
+// Kansas 6-man (Chuck, 2026-11-28): the 80-yard field, 15 yards for a first down, a field goal worth 4, a kicked try
+// worth 2 and a run or pass try worth 1. Its kickoff, touchback, safety and overtime spots are 8-man's.
+// fd: yards for a first down; fg, kick, conv: points for a field goal, a kicked try, a run or pass try.
 const FORMATS = {
-  11: {len:100, kickFrom:40, tb:20, safety:20, ot:10},
-  8:  {len:80,  kickFrom:30, tb:15, safety:15, ot:10}
+  11: {len:100, kickFrom:40, tb:20, safety:20, ot:10, fd:10, fg:3, kick:1, conv:2},
+  8:  {len:80,  kickFrom:30, tb:15, safety:15, ot:10, fd:10, fg:3, kick:1, conv:2},
+  6:  {len:80,  kickFrom:30, tb:15, safety:15, ot:10, fd:15, fg:4, kick:2, conv:1}
 };
+const menLabel = men => men === 6 ? '6-man' : men === 8 ? '8-man' : '11-man';
 /* A roster line can carry the player's class: "7 Cole Brandt SR". The number and the name are what the game runs
    on, so the class is split off here — otherwise a play reads "#3 SR rush for 3 yards", the last word of the name
    being taken for a surname. It is shown wherever a player is listed by name (box score, leaders, stats). */
@@ -71,9 +78,10 @@ function rosterGet(roster, n, side){
 const rosterNum = (k, side) => String(k).includes('/') ? String(k).split('/')[side === 'A' ? 1 : 0] : String(k);
 
 function rulesOf(game){
-  const s = (game && game.set) || {}, men = +s.men === 8 ? 8 : 11, f = FORMATS[men];
+  const s = (game && game.set) || {}, men = +s.men === 8 ? 8 : +s.men === 6 ? 6 : 11, f = FORMATS[men];
   const num = (v, d) => +v > 0 ? +v : d;
-  return {men, len:f.len, kickFrom:num(s.kickFrom, f.kickFrom), tb:num(s.tb, f.tb), safety:num(s.safety, f.safety), ot:num(s.ot, f.ot)};
+  return {men, len:f.len, kickFrom:num(s.kickFrom, f.kickFrom), tb:num(s.tb, f.tb), safety:num(s.safety, f.safety), ot:num(s.ot, f.ot),
+    fd:f.fd, fg:f.fg, kick:f.kick, conv:f.conv};
 }
 
 // A line score the scorer typed in (the Line score window) in place of what the plays added up to: each quarter's
@@ -189,7 +197,7 @@ function replay(g, upto = g.plays.length, from = 0){
 
   /* ---- series, possession, drives ---- */
   function newSeries(s, spot){
-    st.poss = s; st.spot = spot; st.down = 1; st.ltg = Math.min(FL, spot + 10); st.phase = 'play'; st.fresh = true;
+    st.poss = s; st.spot = spot; st.down = 1; st.ltg = Math.min(FL, spot + RU.fd); st.phase = 'play'; st.fresh = true;
   }
   function kickoffBy(s, kind = 'kickoff'){
     st.phase = 'kick'; st.poss = s; st.kickKind = kind;
@@ -220,7 +228,7 @@ function replay(g, upto = g.plays.length, from = 0){
   function endGame(){ closeDrive(st.q > 4 ? 'End of OT' : 'End of game'); st.final = true; st.phase = 'final'; }
 
   /* ---- overtime (NFHS tiebreaker, Kansas plan: 10-yard line) ---- */
-  function otSeries(s){ st.ot.cur = s; newSeries(s, otSpot); st.ltg = Math.min(FL, otSpot + 10); }
+  function otSeries(s){ st.ot.cur = s; newSeries(s, otSpot); st.ltg = Math.min(FL, otSpot + RU.fd); }
   function otEnd(){
     const o = st.ot; o.done[o.cur] = true;
     if (o.done.A && o.done.H){
@@ -389,7 +397,7 @@ function replay(g, upto = g.plays.length, from = 0){
     // A dead-ball foul on the play that ended the last series is marked off before the new series is awarded,
     // so the chains are set afterwards and it stays 1st & 10 from wherever the ball ends up. Any other foul
     // comes after the line to gain is already set, and the line to gain never moves for a penalty.
-    const wasFresh = st.phase === 'play' && st.down === 1 && st.ltg === Math.min(st.spot + 10, FL);
+    const wasFresh = st.phase === 'play' && st.down === 1 && st.ltg === Math.min(st.spot + RU.fd, FL);
     const full = +pen.y || 0, y = enforce(pen);
     S.team[side].pen++; S.team[side].penY += y;
     tags.push(['flag', 'Flag']);
@@ -685,9 +693,9 @@ function replay(g, upto = g.plays.length, from = 0){
     driveTouch(); t.plays++; bump(k, 'fga');
     if (p.res !== 'blk') leg('kick', O, st.spot - 7, FL + 9, p.res !== 'good');   // held 7 yards back, to the posts on the end line
     if (p.res === 'good'){
-      bump(k, 'fgm'); long(k, 'fglg', dist); if (k) k.pts += 3;
+      bump(k, 'fgm'); long(k, 'fglg', dist); if (k){ k.pts += RU.fg; k.kadj += RU.fg - 3; }
       closeDrive('FG', st.spot);
-      score(O, 3, 'FG', `${nm(O, p.k)} ${dist}-yard field goal`);
+      score(O, RU.fg, 'FG', `${nm(O, p.k)} ${dist}-yard field goal`);
       if (st.ot) otEnd(); else kickoffBy(O);
       return `${nm(O, p.k)} ${dist}-yard field goal is GOOD.`;
     }
@@ -712,9 +720,9 @@ function replay(g, upto = g.plays.length, from = 0){
 
   function twoPoint(p, good, what){
     const O = st.poss, scorer = pl(O, p.res === 'c' ? p.to : p.r);
-    if (good){ bump(scorer, 'two'); bump(scorer, 'pts', 2); score(O, 2, 'try'); amendTry(what); }
+    if (good){ bump(scorer, 'two'); bump(scorer, 'pts', RU.conv); bump(scorer, 'cadj', RU.conv - 2); score(O, RU.conv, 'try'); amendTry(what); }
     else amendTry(`${p.t === 'pass' ? 'pass' : 'run'} failed`);
-    const txt = `Two-point try: ${what} is ${good ? 'GOOD' : 'NO GOOD'}.`;
+    const txt = `${RU.conv === 2 ? 'Two-point try' : 'One-point try'}: ${what} is ${good ? 'GOOD' : 'NO GOOD'}.`;
     afterTry(); return txt;
   }
   function tryPlay(p){
@@ -723,7 +731,7 @@ function replay(g, upto = g.plays.length, from = 0){
       const k = pl(O, p.k); bump(k, 'xpa');
       const good = p.res === 'good';
       if (p.res !== 'blk') leg('kick', O, st.spot - 7, FL + 9, !good);
-      if (good){ bump(k, 'xpm'); bump(k, 'pts', 1); score(O, 1, 'try'); amendTry(`${nm(O, p.k)} kick`); }
+      if (good){ bump(k, 'xpm'); bump(k, 'pts', RU.kick); bump(k, 'kadj', RU.kick - 1); score(O, RU.kick, 'try'); amendTry(`${nm(O, p.k)} kick`); }
       else amendTry(p.res === 'blk' ? 'kick blocked' : 'kick failed');
       const txt = `${nm(O, p.k)} kick is ${good ? 'GOOD' : p.res === 'blk' ? 'BLOCKED' : 'NO GOOD'}.`;
       afterTry(); return txt;
@@ -780,7 +788,7 @@ function replay(g, upto = g.plays.length, from = 0){
       case 'set': {   // "N ball at N35 1-10": the scorer states the situation outright
         if (st.drive && st.drive.team !== p.poss) closeDrive();
         st.poss = p.poss; st.spot = clamp(+p.spot, 1, (FL - 1)); st.down = clamp(+p.down || 1, 1, 4);
-        st.ltg = p.goal ? FL : Math.min(FL, st.spot + (+p.togo || 10)); st.phase = 'play'; st.fresh = true;
+        st.ltg = p.goal ? FL : Math.min(FL, st.spot + (+p.togo || RU.fd)); st.phase = 'play'; st.fresh = true;
         if (st.ot) st.ot.cur = p.poss;
         tags.push(['info', 'Spot']);
         return `${ab(p.poss)} ball, ${ord(st.down)} & ${st.ltg >= FL ? 'Goal' : fy(st.ltg - st.spot)} at the ${yl(p.poss, st.spot)}.`;

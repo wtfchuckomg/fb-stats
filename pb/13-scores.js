@@ -413,7 +413,7 @@ function scoreCard(x){
   // Friday is game night; a final from any other day says which one: "Final - Thurs."
   const dayName = ['Sun.', 'Mon.', 'Tues.', 'Wed.', 'Thurs.', 'Fri.', 'Sat.'][gameDay(x).getDay()];
   const status = m.fin && gameDay(x).getDay() !== 5 ? `${m.status} - ${dayName}` : m.status;
-  const inner = `<div class="sc-st">${esc(status)}${m.men === 8 ? '<span class="sc-8">8-man</span>' : ''}</div>${row('A')}${row('H')}`;
+  const inner = `<div class="sc-st">${esc(status)}${m.men && m.men !== 11 ? `<span class="sc-8">${menLabel(m.men)}</span>` : ''}</div>${row('A')}${row('H')}`;
   const cls = `sc-game${m.quick ? ' qs' : ''}${cur ? ' cur' : ''}${m.live ? ' live' : ''}`;
   // A game opens once stats are being kept on it; the scorer can always open their own.
   if (!m.quick){

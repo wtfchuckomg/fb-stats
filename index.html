@@ -1733,7 +1733,7 @@ try { if (new URLSearchParams(location.search).has('embed')) document.documentEl
 const SITE = 'kmr';
 const SITE_AV = SITE === 'avctl';
 // The scorer's tools (shorthand, voice, imports, the spreadsheet) are a file of their own, named by build.py.
-const TRACKER_JS = 'tracker-63f661f5bc.js';
+const TRACKER_JS = 'tracker-22abeaf082.js';
 const SITE_NAME = SITE_AV ? 'Ark Valley Chisholm Trail League statistics and leaders' : 'Kansas Media Stats';
 const SITE_TITLE = SITE_AV ? 'AVCTL Stats' : 'Kansas Media Stats';   // after the page's own name in a tab's title
 // Where the nightly files (season.json, stats.json, schedules, logos, game snapshots) live: stats/KMR builds
@@ -1786,16 +1786,23 @@ const PENALTIES = [
 ].map(([name,y,s,f]) => ({name, y, s, a: f === 'a', l: f === 'l'}));
 
 const TEAM_KEYS = 'fd fdR fdP fdX rushN rushY passC passA passY passTD passInt sk skY pen penY fum fumL pnt pntY pntTB pntBlk prN prY krN krY koN koY koTB intN intY d3a d3m d4a d4m plays top'.split(' ');
-const PL_KEYS = 'pc pa py ptd pint plg psk pskY ru ry rtd rlg re rey retd relg tk ast tfl sk dint dintY fr ff pbu bk fum fuml ofr fgm fga fglg xpm xpa ko koy ktb pu puy pulg pi20 ptb kr kry krtd krlg pr pry prtd prlg tds two pts'.split(' ');
+// kadj / cadj: points a 6-man kick or conversion is worth beyond the 11-man count (a field goal +1, a kicked try +1, a
+// run or pass try -1), so every points total that adds up fgm, xpm and two gets 6-man games right too.
+const PL_KEYS = 'pc pa py ptd pint plg psk pskY ru ry rtd rlg re rey retd relg tk ast tfl sk dint dintY fr ff pbu bk fum fuml ofr fgm fga fglg xpm xpa ko koy ktb pu puy pulg pi20 ptb kr kry krtd krlg pr pry prtd prlg tds two pts kadj cadj'.split(' ');
 const zeros = keys => Object.fromEntries(keys.map(k => [k, 0]));
 
 // 11-man plays NFHS on a 100-yard field. Kansas 8-man plays an 80-yard field
 // (midfield at the 40) with its own kickoff and touchback spots. Any spot can be
 // changed per game in Setup.
+// Kansas 6-man (Chuck, 2026-11-28): the 80-yard field, 15 yards for a first down, a field goal worth 4, a kicked try
+// worth 2 and a run or pass try worth 1. Its kickoff, touchback, safety and overtime spots are 8-man's.
+// fd: yards for a first down; fg, kick, conv: points for a field goal, a kicked try, a run or pass try.
 const FORMATS = {
-  11: {len:100, kickFrom:40, tb:20, safety:20, ot:10},
-  8:  {len:80,  kickFrom:30, tb:15, safety:15, ot:10}
+  11: {len:100, kickFrom:40, tb:20, safety:20, ot:10, fd:10, fg:3, kick:1, conv:2},
+  8:  {len:80,  kickFrom:30, tb:15, safety:15, ot:10, fd:10, fg:3, kick:1, conv:2},
+  6:  {len:80,  kickFrom:30, tb:15, safety:15, ot:10, fd:15, fg:4, kick:2, conv:1}
 };
+const menLabel = men => men === 6 ? '6-man' : men === 8 ? '8-man' : '11-man';
 /* A roster line can carry the player's class: "7 Cole Brandt SR". The number and the name are what the game runs
    on, so the class is split off here — otherwise a play reads "#3 SR rush for 3 yards", the last word of the name
    being taken for a surname. It is shown wherever a player is listed by name (box score, leaders, stats). */
@@ -1828,9 +1835,10 @@ function rosterGet(roster, n, side){
 const rosterNum = (k, side) => String(k).includes('/') ? String(k).split('/')[side === 'A' ? 1 : 0] : String(k);
 
 function rulesOf(game){
-  const s = (game && game.set) || {}, men = +s.men === 8 ? 8 : 11, f = FORMATS[men];
+  const s = (game && game.set) || {}, men = +s.men === 8 ? 8 : +s.men === 6 ? 6 : 11, f = FORMATS[men];
   const num = (v, d) => +v > 0 ? +v : d;
-  return {men, len:f.len, kickFrom:num(s.kickFrom, f.kickFrom), tb:num(s.tb, f.tb), safety:num(s.safety, f.safety), ot:num(s.ot, f.ot)};
+  return {men, len:f.len, kickFrom:num(s.kickFrom, f.kickFrom), tb:num(s.tb, f.tb), safety:num(s.safety, f.safety), ot:num(s.ot, f.ot),
+    fd:f.fd, fg:f.fg, kick:f.kick, conv:f.conv};
 }
 
 // A line score the scorer typed in (the Line score window) in place of what the plays added up to: each quarter's
@@ -1946,7 +1954,7 @@ function replay(g, upto = g.plays.length, from = 0){
 
   /* ---- series, possession, drives ---- */
   function newSeries(s, spot){
-    st.poss = s; st.spot = spot; st.down = 1; st.ltg = Math.min(FL, spot + 10); st.phase = 'play'; st.fresh = true;
+    st.poss = s; st.spot = spot; st.down = 1; st.ltg = Math.min(FL, spot + RU.fd); st.phase = 'play'; st.fresh = true;
   }
   function kickoffBy(s, kind = 'kickoff'){
     st.phase = 'kick'; st.poss = s; st.kickKind = kind;
@@ -1977,7 +1985,7 @@ function replay(g, upto = g.plays.length, from = 0){
   function endGame(){ closeDrive(st.q > 4 ? 'End of OT' : 'End of game'); st.final = true; st.phase = 'final'; }
 
   /* ---- overtime (NFHS tiebreaker, Kansas plan: 10-yard line) ---- */
-  function otSeries(s){ st.ot.cur = s; newSeries(s, otSpot); st.ltg = Math.min(FL, otSpot + 10); }
+  function otSeries(s){ st.ot.cur = s; newSeries(s, otSpot); st.ltg = Math.min(FL, otSpot + RU.fd); }
   function otEnd(){
     const o = st.ot; o.done[o.cur] = true;
     if (o.done.A && o.done.H){
@@ -2146,7 +2154,7 @@ function replay(g, upto = g.plays.length, from = 0){
     // A dead-ball foul on the play that ended the last series is marked off before the new series is awarded,
     // so the chains are set afterwards and it stays 1st & 10 from wherever the ball ends up. Any other foul
     // comes after the line to gain is already set, and the line to gain never moves for a penalty.
-    const wasFresh = st.phase === 'play' && st.down === 1 && st.ltg === Math.min(st.spot + 10, FL);
+    const wasFresh = st.phase === 'play' && st.down === 1 && st.ltg === Math.min(st.spot + RU.fd, FL);
     const full = +pen.y || 0, y = enforce(pen);
     S.team[side].pen++; S.team[side].penY += y;
     tags.push(['flag', 'Flag']);
@@ -2442,9 +2450,9 @@ function replay(g, upto = g.plays.length, from = 0){
     driveTouch(); t.plays++; bump(k, 'fga');
     if (p.res !== 'blk') leg('kick', O, st.spot - 7, FL + 9, p.res !== 'good');   // held 7 yards back, to the posts on the end line
     if (p.res === 'good'){
-      bump(k, 'fgm'); long(k, 'fglg', dist); if (k) k.pts += 3;
+      bump(k, 'fgm'); long(k, 'fglg', dist); if (k){ k.pts += RU.fg; k.kadj += RU.fg - 3; }
       closeDrive('FG', st.spot);
-      score(O, 3, 'FG', `${nm(O, p.k)} ${dist}-yard field goal`);
+      score(O, RU.fg, 'FG', `${nm(O, p.k)} ${dist}-yard field goal`);
       if (st.ot) otEnd(); else kickoffBy(O);
       return `${nm(O, p.k)} ${dist}-yard field goal is GOOD.`;
     }
@@ -2469,9 +2477,9 @@ function replay(g, upto = g.plays.length, from = 0){
 
   function twoPoint(p, good, what){
     const O = st.poss, scorer = pl(O, p.res === 'c' ? p.to : p.r);
-    if (good){ bump(scorer, 'two'); bump(scorer, 'pts', 2); score(O, 2, 'try'); amendTry(what); }
+    if (good){ bump(scorer, 'two'); bump(scorer, 'pts', RU.conv); bump(scorer, 'cadj', RU.conv - 2); score(O, RU.conv, 'try'); amendTry(what); }
     else amendTry(`${p.t === 'pass' ? 'pass' : 'run'} failed`);
-    const txt = `Two-point try: ${what} is ${good ? 'GOOD' : 'NO GOOD'}.`;
+    const txt = `${RU.conv === 2 ? 'Two-point try' : 'One-point try'}: ${what} is ${good ? 'GOOD' : 'NO GOOD'}.`;
     afterTry(); return txt;
   }
   function tryPlay(p){
@@ -2480,7 +2488,7 @@ function replay(g, upto = g.plays.length, from = 0){
       const k = pl(O, p.k); bump(k, 'xpa');
       const good = p.res === 'good';
       if (p.res !== 'blk') leg('kick', O, st.spot - 7, FL + 9, !good);
-      if (good){ bump(k, 'xpm'); bump(k, 'pts', 1); score(O, 1, 'try'); amendTry(`${nm(O, p.k)} kick`); }
+      if (good){ bump(k, 'xpm'); bump(k, 'pts', RU.kick); bump(k, 'kadj', RU.kick - 1); score(O, RU.kick, 'try'); amendTry(`${nm(O, p.k)} kick`); }
       else amendTry(p.res === 'blk' ? 'kick blocked' : 'kick failed');
       const txt = `${nm(O, p.k)} kick is ${good ? 'GOOD' : p.res === 'blk' ? 'BLOCKED' : 'NO GOOD'}.`;
       afterTry(); return txt;
@@ -2537,7 +2545,7 @@ function replay(g, upto = g.plays.length, from = 0){
       case 'set': {   // "N ball at N35 1-10": the scorer states the situation outright
         if (st.drive && st.drive.team !== p.poss) closeDrive();
         st.poss = p.poss; st.spot = clamp(+p.spot, 1, (FL - 1)); st.down = clamp(+p.down || 1, 1, 4);
-        st.ltg = p.goal ? FL : Math.min(FL, st.spot + (+p.togo || 10)); st.phase = 'play'; st.fresh = true;
+        st.ltg = p.goal ? FL : Math.min(FL, st.spot + (+p.togo || RU.fd)); st.phase = 'play'; st.fresh = true;
         if (st.ot) st.ot.cur = p.poss;
         tags.push(['info', 'Spot']);
         return `${ab(p.poss)} ball, ${ord(st.down)} & ${st.ltg >= FL ? 'Goal' : fy(st.ltg - st.spot)} at the ${yl(p.poss, st.spot)}.`;
@@ -3317,7 +3325,7 @@ function teamRows(){
 /* ---------- text export ---------- */
 function summaryText(){
   const st = R.st, T = g.teams, lp = (s, n) => String(s).padStart(n), rp = (s, n) => String(s).padEnd(n);
-  let out = `${T.A.name} at ${T.H.name}${rulesOf(g).men === 8 ? ' (8-man)' : ''}\n${st.final ? 'FINAL' : perLabel(st.q) + (st.q <= 4 ? ' ' + mmss(clockNow()) : '')}\n\n`;
+  let out = `${T.A.name} at ${T.H.name}${rulesOf(g).men !== 11 ? ` (${menLabel(rulesOf(g).men)})` : ''}\n${st.final ? 'FINAL' : perLabel(st.q) + (st.q <= 4 ? ' ' + mmss(clockNow()) : '')}\n\n`;
   const cols = lineCols(st);
   out += rp('', 8) + cols.map(i => lp(colLabel(i), 4)).join('') + lp('T', 5) + '\n';
   ['A', 'H'].forEach(s => out += rp(T[s].abbr, 8) + cols.map(i => lp(qCell(st, s, i), 4)).join('') + lp(st.score[s], 5) + '\n');
@@ -3379,7 +3387,9 @@ function closeDialog(){
 }
 
 // The spots come with the format; Setup only shows them, it doesn't ask.
-const ruleHint = men => men === 8
+const ruleHint = men => men === 6
+  ? '6-man: 80-yard field, 15 yards for a first down. Field goal 4 points, kicked try 2, run or pass try 1. Kickoff from the 30, touchback at the 15, safety kick from the 15, overtime from the 10.'
+  : men === 8
   ? '8-man: 80-yard field, midfield at the 40. Kickoff from the 30, touchback at the 15, safety kick from the 15, overtime from the 10.'
   : '11-man: 100-yard field. Kickoff from the 40, touchback at the 20, safety kick from the 20, overtime from the 10.';
 function dlgSetup(isNew){
@@ -3403,7 +3413,7 @@ function dlgSetup(isNew){
       <div class="hint" id="s-${s}-shared">${sharedHint(s, src.teams[s].name)}</div></div></div>`;
   return `${dlgHead(isNew ? 'New game' : 'Game setup')}<div class="dlg-bd">${teamRow('A', 'Visitors')}${teamRow('H', 'Home')}
     <div class="grp"><h3>Rules</h3>
-      <div class="fld"><span class="eyebrow">Game</span><div class="seg" id="s-men"${isNew ? '' : ' data-picked="1"'}>${[[11, '11-man · 100 yards'], [8, '8-man · 80 yards']].map(([m, l]) => `<button type="button" data-men="${m}" aria-pressed="${ru.men === m}">${l}</button>`).join('')}</div></div>
+      <div class="fld"><span class="eyebrow">Game</span><div class="seg" id="s-men"${isNew ? '' : ' data-picked="1"'}>${[[11, '11-man · 100 yards'], [8, '8-man · 80 yards'], [6, '6-man · 80 yards']].map(([m, l]) => `<button type="button" data-men="${m}" aria-pressed="${ru.men === m}">${l}</button>`).join('')}</div></div>
       <div class="row">
       <div class="fld"><span class="eyebrow">Opening kickoff by</span><div class="seg" id="s-kick">${['A', 'H'].map(s => `<button type="button" data-kick="${s}" aria-pressed="${src.set.firstKick === s}">${s === 'A' ? 'Visitors' : 'Home'}</button>`).join('')}</div></div>
       <div class="fld"><label class="eyebrow" for="s-qtr">Quarter, minutes</label><input class="inp" id="s-qtr" inputmode="numeric" value="${src.set.qtr}"></div></div>
@@ -3479,7 +3489,7 @@ function dlgGames(){
   const list = Object.values(db.games).filter(x => x && x.teams && x.teams.A && x.teams.H).sort((a, b) => (b.updated || 0) - (a.updated || 0));
   const items = list.map(x => { const r = replayOnce(x);
     return `<div class="gitem"><div><b>${esc(x.teams.A.abbr)} ${r.st.score.A} at ${esc(x.teams.H.abbr)} ${r.st.score.H}</b>${x.id === g.id ? '<span class="cur-tag">Open</span>' : ''}${x.sample ? '<span class="cur-tag" style="color:var(--flag-ink)">Sample</span>' : ''}${x.foreign ? '<span class="cur-tag" style="color:var(--flag-ink)">Someone else’s</span>' : ''}
-      <div class="meta">${esc(x.teams.A.name)} at ${esc(x.teams.H.name)} · ${rulesOf(x).men === 8 ? '8-man · ' : ''}${gameDay(x).toLocaleDateString()} · ${r.st.final ? 'Final' : perLabel(r.st.q)} · ${x.box ? 'box score' : `${x.plays.length} plays`}</div></div>
+      <div class="meta">${esc(x.teams.A.name)} at ${esc(x.teams.H.name)} · ${rulesOf(x).men !== 11 ? menLabel(rulesOf(x).men) + ' · ' : ''}${gameDay(x).toLocaleDateString()} · ${r.st.final ? 'Final' : perLabel(r.st.q)} · ${x.box ? 'box score' : `${x.plays.length} plays`}</div></div>
       <div class="acts">${x.id !== g.id ? `<button class="btn small" data-open-game="${x.id}">Open</button>` : ''}<button class="btn small danger" data-del-game="${x.id}">${ui.confirm === 'g:' + x.id ? 'Tap again' : 'Delete'}</button></div></div>`; }).join('');
   // The buttons sit at the top, under the title, so New game is there without scrolling past every saved game.
   // Others and Schools are the admin's, and live here rather than on the tracker's bar (Chuck, 2026-10-24: the bar was
@@ -4042,6 +4052,7 @@ function playTitle(e){
   if (/TOUCHDOWN/.test(txt)) return 'Touchdown';
   if (/SAFETY/.test(txt)) return 'Safety';
   if (/^Two-point try/.test(txt)) return 'Two-Point Try';
+  if (/^One-point try/.test(txt)) return 'One-Point Try';
   if (e.wiped || p.t === 'pen') return 'Penalty';
   if (tg.includes('INT')) return 'Interception';
   if (tg.includes('Fumble')) return 'Fumble';
@@ -4054,7 +4065,7 @@ function playTitle(e){
     case 'punt': return 'Punt';
     case 'ko': return 'Kickoff';
     case 'fg': return /BLOCKED/.test(txt) ? 'Blocked Field Goal' : /NO GOOD/.test(txt) ? 'Missed Field Goal' : 'Field Goal';
-    case 'try': return p.kind === 'kick' ? 'Extra Point' : 'Two-Point Try';
+    case 'try': return p.kind === 'kick' ? 'Extra Point' : rulesOf(g).conv === 1 ? 'One-Point Try' : 'Two-Point Try';
     case 'to': return 'Timeout';
     case 'endq': return 'End of Period';
     case 'final': return 'Final';
@@ -4264,7 +4275,7 @@ const BOX_CATS = [
   ['Fumbles', ['Fum', 'Lost', 'Rec'], p => p.fum || p.fuml || p.fr || p.ofr, p => [p.fum || 0, p.fuml || 0, (p.fr || 0) + (p.ofr || 0)], p => (p.fum || 0) * 10 + (p.fr || 0) + (p.ofr || 0)],
   ['Defense', ['Tot', 'Solo', 'Ast', 'TFL', 'Sack', 'Int', 'PBU', 'FF', 'FR'], p => p.tk || p.ast || p.sk || p.dint || p.pbu || p.ff || p.fr || p.bk,
     p => [p.tk + p.ast, p.tk, p.ast, fy(p.tfl), fy(p.sk), p.dint, p.pbu, p.ff, p.fr], p => p.tk + p.ast],
-  ['Kicking', ['FG', 'Lng', 'XP', 'KO', 'TB', 'Pts'], p => p.fga || p.xpa || p.ko, p => [`${p.fgm}/${p.fga}`, p.fglg || '—', `${p.xpm}/${p.xpa}`, p.ko, p.ktb, p.fgm * 3 + p.xpm], 'fga'],
+  ['Kicking', ['FG', 'Lng', 'XP', 'KO', 'TB', 'Pts'], p => p.fga || p.xpa || p.ko, p => [`${p.fgm}/${p.fga}`, p.fglg || '—', `${p.xpm}/${p.xpa}`, p.ko, p.ktb, p.fgm * 3 + p.xpm + (p.kadj || 0)], 'fga'],
   ['Punting', ['No', 'Yds', 'Avg', 'Lng', 'In 20', 'TB'], p => p.pu, p => [p.pu, p.puy, avg(p.puy, p.pu), p.pulg, p.pi20, p.ptb], 'pu'],
   // Kick and punt returns each get a table of their own (Chuck, 2026-11-06).
   ['Kick Returns', ['No', 'Yds', 'Avg', 'Lng', 'TD'], p => p.kr, p => [p.kr, p.kry, avg(p.kry, p.kr), p.krlg, p.krtd || 0], 'kry'],
@@ -5836,7 +5847,7 @@ function scoreCard(x){
   // Friday is game night; a final from any other day says which one: "Final - Thurs."
   const dayName = ['Sun.', 'Mon.', 'Tues.', 'Wed.', 'Thurs.', 'Fri.', 'Sat.'][gameDay(x).getDay()];
   const status = m.fin && gameDay(x).getDay() !== 5 ? `${m.status} - ${dayName}` : m.status;
-  const inner = `<div class="sc-st">${esc(status)}${m.men === 8 ? '<span class="sc-8">8-man</span>' : ''}</div>${row('A')}${row('H')}`;
+  const inner = `<div class="sc-st">${esc(status)}${m.men && m.men !== 11 ? `<span class="sc-8">${menLabel(m.men)}</span>` : ''}</div>${row('A')}${row('H')}`;
   const cls = `sc-game${m.quick ? ' qs' : ''}${cur ? ' cur' : ''}${m.live ? ' live' : ''}`;
   // A game opens once stats are being kept on it; the scorer can always open their own.
   if (!m.quick){
@@ -6447,7 +6458,7 @@ function boardGame(x){
         <div class="bt-name"><span>${sd ? `<b class="bt-seed">${sd}</b>` : ''}<a class="tlink" href="?team=${encodeURIComponent(schoolName(T[s].name))}">${esc(schoolName(T[s].name))}</a></span>${m.poss === s ? '<i class="sc-ball" title="Has the ball"></i>' : ''}</div><div class="bt-sub${rec ? ' rec' : ''}">${esc(sub)}</div></div></div>
       <div class="bt-q">${cells((i, n) => m.lines[s][i] == null ? (noQuarters(m) ? '' : 'X') : m.typed ? m.lines[s][i] : (i < 4 && m.fin && i >= (m.qPlayed || 0)) ? 'X' : n < played ? m.lines[s][i] : '')}</div>${tCell(s)}<i class="sc-win"></i></div>`;
   };
-  const status = `${esc(m.status)}${m.men === 8 ? ' <span class="sc-8">8-man</span>' : ''}`;
+  const status = `${esc(m.status)}${m.men !== 11 ? ` <span class="sc-8">${menLabel(m.men)}</span>` : ''}`;
   // No click-through until stats are being kept (live or entered afterward): schedule entries and quick scores never.
   const acts = m.pre ? `<a class="bbtn" href="?preview=${id}">Preview</a>` : m.quick || !hasStats(x) ? '' : x.box ? `<a class="bbtn" href="?game=${id}&amp;tab=box">Box Score</a>` : `<a class="bbtn" href="?game=${id}">Gamecast</a><a class="bbtn box" href="?game=${id}&amp;tab=box">Box Score</a><a class="bbtn box" href="?game=${id}&amp;tab=pbp">Play-By-Play</a>`;
   const typeActs = typing ? `<label class="b-ot"><input type="checkbox" id="bs-ot"${board.edit.ot ? ' checked' : ''}> OT/F</label>
@@ -7833,7 +7844,7 @@ function gameNumbers(x){
   });
   return {fin:!!st.final, q:st.q, A:side('A'), H:side('H')};
 }
-const C_KEYS = ['pc', 'pa', 'py', 'ptd', 'pint', 'ru', 'ry', 'rtd', 're', 'rey', 'retd', 'ret', 'two', 'fgm', 'fga', 'xpm', 'xpa'];
+const C_KEYS = ['pc', 'pa', 'py', 'ptd', 'pint', 'ru', 'ry', 'rtd', 're', 'rey', 'retd', 'ret', 'two', 'fgm', 'fga', 'xpm', 'xpa', 'kadj', 'cadj'];
 // A school from another state carries its state in its name: "Rockhurst (Mo.)", "Dalhart (TX)", "Holyoke (Colo.)".
 // State Stats is Kansas schools only (Chuck, 2026-11-02).
 // The states by name, since a Kansas school can carry a county the same way: "Southeast (Cherokee)".
@@ -7914,7 +7925,8 @@ function countyStats2025(){
 const num = v => v == null || Number.isNaN(v) ? null : v;
 const per = (a, b) => b ? a / b : null;
 const tdAll = p => p.rtd + p.retd + p.ret;
-const ptsOf = p => 6 * tdAll(p) + 3 * p.fgm + p.xpm + 2 * p.two;
+// kadj and cadj carry what 6-man kicks and tries are worth beyond the 11-man count (3-engine.js).
+const ptsOf = p => 6 * tdAll(p) + 3 * p.fgm + p.xpm + 2 * p.two + (+p.kadj || 0) + (+p.cadj || 0);
 // Passer rating, the NFL formula: four parts, each held between 0 and 2.375, so it runs 0 to 158.3.
 const rating = p => {
   if (!p.pa) return null;
@@ -8668,7 +8680,7 @@ function renderHome(){
         <p class="h-p"><b>You keep stats on both teams, not just yours.</b> One person tracks the whole game — every snap by either side — and that one game gives both schools their box score, their team stats and their season numbers. Two people tracking the same game from opposite sides would make two half-games, not one good one.</p>
         <ol class="h-steps">
           <li><b>Sign in.</b> Open the <a href="${esc(tracker)}">Game Tracker</a> and tap <b>Sign in to sync</b>, so your games follow you to every device and can go live.</li>
-          <li><b>Start the game.</b> Open <b>Games</b> and choose <b>New game</b>, or tap a scheduled game in the scores strip and choose <b>Keep stats on this game</b>. Enter both schools, 11-man or 8-man, and the rosters if you have them (a number and a name on each line, or pasted straight from a spreadsheet). A player who wears one number at home and another on the road goes in once, home number first: <b>7/82 Brett Lemonds</b>.</li>
+          <li><b>Start the game.</b> Open <b>Games</b> and choose <b>New game</b>, or tap a scheduled game in the scores strip and choose <b>Keep stats on this game</b>. Enter both schools, 11-man, 8-man or 6-man, and the rosters if you have them (a number and a name on each line, or pasted straight from a spreadsheet). A player who wears one number at home and another on the road goes in once, home number first: <b>7/82 Brett Lemonds</b>.</li>
           <li><b>Type the school’s full name, not initials.</b> “Free State”, not “FS”. The name box suggests schools as you type — take the suggestion, and the school’s helmet or logo and any roster already saved for it fill in on their own. Initials leave the game with a plain monogram and no roster. Use the same spelling when you paste a box score, so its stat lines land on the right team.</li>
           <li><b>It goes live on its own.</b> Once you're signed in, a new game is on the scoreboard, with a link fans can follow. To keep one to yourself, check <b>Keep this game private</b> when you set it up, or tap <b>Live</b> → <b>Make private</b> later.</li>
           <li><b>Log every play by both teams</b>, typing shorthand or tapping buttons — whoever has the ball. The tracker follows possession for you, so you just record what happened. The Gamecast, box score, drives and stats build themselves as you go, for both schools.</li>
@@ -9839,11 +9851,11 @@ const RANK_CLASSES = {
   '6-Man':['Ingalls', 'South Barber', 'Deerfield', 'Golden Plains', 'Peabody-Burns', 'Satanta', 'Ashland', 'Centre', 'Wheatland-Grinnell', 'Tescott', 'Pawnee Heights', 'Bucklin', 'Altoona-Midway', 'Elyria Christian', 'Cheylin', 'Moscow', 'Southern Coffey County', 'Western Plains', 'Marais des Cygnes Valley', 'Northern Valley', 'Chase', 'Logan', 'Chetopa', 'Palco', 'Otis-Bison', 'Weskan', 'Brewster', 'Winona-Triplains']
 };
 let rankClassIdx = null;
-// 8-man or 11-man from the school itself: 8M-I/8M-II in SCHOOL_INFO, or the poll's 8-Man and 6-Man classes.
+// 6-, 8- or 11-man from the school itself: 8M-I/8M-II/6M in SCHOOL_INFO, or the poll's 8-Man and 6-Man classes.
 // Null when we don't know the school, so the format is left alone.
 function menOfSchool(name){
   const info = schoolInfo(name), cls = (info && info[0]) || rankClassOf(name);
-  return cls ? (/^(?:8M|8-Man|6-Man)/i.test(cls) ? 8 : 11) : null;
+  return cls ? (/^(?:6M|6-Man)/i.test(cls) ? 6 : /^(?:8M|8-Man)/i.test(cls) ? 8 : 11) : null;
 }
 function rankClassOf(name){
   if (!rankClassIdx){ rankClassIdx = new Map();
@@ -9980,14 +9992,14 @@ function refreshRosterHints(){
   renderTeamPage();   // a school's page lists its roster too
 }
 document.addEventListener('input', e => { if (e.target.id && /^s-[AH]-name$/.test(e.target.id)){ refreshRosterHints(); fillSetupFormat(); } });
-// The schools say whether it's 8-man: both 11-man schools means 11-man, and either one an 8-man (or 6-man)
-// school means 8-man. A format picked by hand is left alone, and so is a school we don't know.
+// The schools say the format: both 11-man schools means 11-man; otherwise the smaller game either school plays
+// (a 6-man school makes it 6-man). A format picked by hand is left alone, and so is a school we don't know.
 function fillSetupFormat(){
   const seg = $('#s-men'); if (!seg || seg.dataset.picked) return;
   const a = ($('#s-A-name') || {}).value, h = ($('#s-H-name') || {}).value;
   const ms = [a, h].map(n => menOfSchool((n || '').trim())).filter(Boolean);
   if (!ms.length) return;
-  const men = ms.includes(8) ? 8 : 11;
+  const men = ms.includes(6) ? 6 : ms.includes(8) ? 8 : 11;
   seg.querySelectorAll('[data-men]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.men === men)));
   const hint = $('#s-rulehint'); if (hint) hint.textContent = ruleHint(men);
 }

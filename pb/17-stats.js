@@ -296,7 +296,7 @@ function gameNumbers(x){
   });
   return {fin:!!st.final, q:st.q, A:side('A'), H:side('H')};
 }
-const C_KEYS = ['pc', 'pa', 'py', 'ptd', 'pint', 'ru', 'ry', 'rtd', 're', 'rey', 'retd', 'ret', 'two', 'fgm', 'fga', 'xpm', 'xpa'];
+const C_KEYS = ['pc', 'pa', 'py', 'ptd', 'pint', 'ru', 'ry', 'rtd', 're', 'rey', 'retd', 'ret', 'two', 'fgm', 'fga', 'xpm', 'xpa', 'kadj', 'cadj'];
 // A school from another state carries its state in its name: "Rockhurst (Mo.)", "Dalhart (TX)", "Holyoke (Colo.)".
 // State Stats is Kansas schools only (Chuck, 2026-11-02).
 // The states by name, since a Kansas school can carry a county the same way: "Southeast (Cherokee)".
@@ -377,7 +377,8 @@ function countyStats2025(){
 const num = v => v == null || Number.isNaN(v) ? null : v;
 const per = (a, b) => b ? a / b : null;
 const tdAll = p => p.rtd + p.retd + p.ret;
-const ptsOf = p => 6 * tdAll(p) + 3 * p.fgm + p.xpm + 2 * p.two;
+// kadj and cadj carry what 6-man kicks and tries are worth beyond the 11-man count (3-engine.js).
+const ptsOf = p => 6 * tdAll(p) + 3 * p.fgm + p.xpm + 2 * p.two + (+p.kadj || 0) + (+p.cadj || 0);
 // Passer rating, the NFL formula: four parts, each held between 0 and 2.375, so it runs 0 to 158.3.
 const rating = p => {
   if (!p.pa) return null;

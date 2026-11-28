@@ -184,7 +184,7 @@ function parseQuick(raw, st){
     if (!(n >= 1 && n <= HALF)) return bad(`Yard lines run from 1 to ${HALF}.`);
     const spot = spotSide === side ? n : FL - n;
     const dn = rest.map(t => t.replace(/(st|nd|rd|th)$/, ''));
-    let down = 1, togo = 10, goal = false;
+    let down = 1, togo = rulesOf(g).fd, goal = false;
     if (dn.length){
       down = parseInt(dn[0], 10);
       if (!(down >= 1 && down <= 4)) return bad('Down should be 1 to 4, like 3-7.');
@@ -1141,7 +1141,7 @@ function gameSheets(){
   const summary = [
     hdr([`${T.A.name} at ${T.H.name}`]),
     ['Date', new Date(g.created).toLocaleDateString()],
-    ['Game', rulesOf(g).men === 8 ? '8-man' : '11-man'],
+    ['Game', menLabel(rulesOf(g).men)],
     ['Status', st.final ? 'Final' : `In progress, ${perLabel(st.q)}`],
     [],
     hdr(['Team', ...cols.map(i => i < 4 ? `Q${i + 1}` : colLabel(i)), 'Total']),

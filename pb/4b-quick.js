@@ -184,7 +184,7 @@ function parseQuick(raw, st){
     if (!(n >= 1 && n <= HALF)) return bad(`Yard lines run from 1 to ${HALF}.`);
     const spot = spotSide === side ? n : FL - n;
     const dn = rest.map(t => t.replace(/(st|nd|rd|th)$/, ''));
-    let down = 1, togo = 10, goal = false;
+    let down = 1, togo = rulesOf(g).fd, goal = false;
     if (dn.length){
       down = parseInt(dn[0], 10);
       if (!(down >= 1 && down <= 4)) return bad('Down should be 1 to 4, like 3-7.');

@@ -19,6 +19,7 @@ function playTitle(e){
   if (/TOUCHDOWN/.test(txt)) return 'Touchdown';
   if (/SAFETY/.test(txt)) return 'Safety';
   if (/^Two-point try/.test(txt)) return 'Two-Point Try';
+  if (/^One-point try/.test(txt)) return 'One-Point Try';
   if (e.wiped || p.t === 'pen') return 'Penalty';
   if (tg.includes('INT')) return 'Interception';
   if (tg.includes('Fumble')) return 'Fumble';
@@ -31,7 +32,7 @@ function playTitle(e){
     case 'punt': return 'Punt';
     case 'ko': return 'Kickoff';
     case 'fg': return /BLOCKED/.test(txt) ? 'Blocked Field Goal' : /NO GOOD/.test(txt) ? 'Missed Field Goal' : 'Field Goal';
-    case 'try': return p.kind === 'kick' ? 'Extra Point' : 'Two-Point Try';
+    case 'try': return p.kind === 'kick' ? 'Extra Point' : rulesOf(g).conv === 1 ? 'One-Point Try' : 'Two-Point Try';
     case 'to': return 'Timeout';
     case 'endq': return 'End of Period';
     case 'final': return 'Final';
@@ -241,7 +242,7 @@ const BOX_CATS = [
   ['Fumbles', ['Fum', 'Lost', 'Rec'], p => p.fum || p.fuml || p.fr || p.ofr, p => [p.fum || 0, p.fuml || 0, (p.fr || 0) + (p.ofr || 0)], p => (p.fum || 0) * 10 + (p.fr || 0) + (p.ofr || 0)],
   ['Defense', ['Tot', 'Solo', 'Ast', 'TFL', 'Sack', 'Int', 'PBU', 'FF', 'FR'], p => p.tk || p.ast || p.sk || p.dint || p.pbu || p.ff || p.fr || p.bk,
     p => [p.tk + p.ast, p.tk, p.ast, fy(p.tfl), fy(p.sk), p.dint, p.pbu, p.ff, p.fr], p => p.tk + p.ast],
-  ['Kicking', ['FG', 'Lng', 'XP', 'KO', 'TB', 'Pts'], p => p.fga || p.xpa || p.ko, p => [`${p.fgm}/${p.fga}`, p.fglg || '—', `${p.xpm}/${p.xpa}`, p.ko, p.ktb, p.fgm * 3 + p.xpm], 'fga'],
+  ['Kicking', ['FG', 'Lng', 'XP', 'KO', 'TB', 'Pts'], p => p.fga || p.xpa || p.ko, p => [`${p.fgm}/${p.fga}`, p.fglg || '—', `${p.xpm}/${p.xpa}`, p.ko, p.ktb, p.fgm * 3 + p.xpm + (p.kadj || 0)], 'fga'],
   ['Punting', ['No', 'Yds', 'Avg', 'Lng', 'In 20', 'TB'], p => p.pu, p => [p.pu, p.puy, avg(p.puy, p.pu), p.pulg, p.pi20, p.ptb], 'pu'],
   // Kick and punt returns each get a table of their own (Chuck, 2026-11-06).
   ['Kick Returns', ['No', 'Yds', 'Avg', 'Lng', 'TD'], p => p.kr, p => [p.kr, p.kry, avg(p.kry, p.kr), p.krlg, p.krtd || 0], 'kry'],

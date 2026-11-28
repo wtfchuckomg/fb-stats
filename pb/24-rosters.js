@@ -128,14 +128,14 @@ function refreshRosterHints(){
   renderTeamPage();   // a school's page lists its roster too
 }
 document.addEventListener('input', e => { if (e.target.id && /^s-[AH]-name$/.test(e.target.id)){ refreshRosterHints(); fillSetupFormat(); } });
-// The schools say whether it's 8-man: both 11-man schools means 11-man, and either one an 8-man (or 6-man)
-// school means 8-man. A format picked by hand is left alone, and so is a school we don't know.
+// The schools say the format: both 11-man schools means 11-man; otherwise the smaller game either school plays
+// (a 6-man school makes it 6-man). A format picked by hand is left alone, and so is a school we don't know.
 function fillSetupFormat(){
   const seg = $('#s-men'); if (!seg || seg.dataset.picked) return;
   const a = ($('#s-A-name') || {}).value, h = ($('#s-H-name') || {}).value;
   const ms = [a, h].map(n => menOfSchool((n || '').trim())).filter(Boolean);
   if (!ms.length) return;
-  const men = ms.includes(8) ? 8 : 11;
+  const men = ms.includes(6) ? 6 : ms.includes(8) ? 8 : 11;
   seg.querySelectorAll('[data-men]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.men === men)));
   const hint = $('#s-rulehint'); if (hint) hint.textContent = ruleHint(men);
 }

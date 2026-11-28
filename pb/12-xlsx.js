@@ -98,7 +98,7 @@ function gameSheets(){
   const summary = [
     hdr([`${T.A.name} at ${T.H.name}`]),
     ['Date', new Date(g.created).toLocaleDateString()],
-    ['Game', rulesOf(g).men === 8 ? '8-man' : '11-man'],
+    ['Game', menLabel(rulesOf(g).men)],
     ['Status', st.final ? 'Final' : `In progress, ${perLabel(st.q)}`],
     [],
     hdr(['Team', ...cols.map(i => i < 4 ? `Q${i + 1}` : colLabel(i)), 'Total']),
