@@ -272,33 +272,45 @@ function viewBoxTab(){
   return own + (h || '<section class="card"><div class="empty">No player stats yet.</div></section>');
 }
 
-/* ---------- Team Stats: bars in team colors ---------- */
+/* ---------- Team Stats: ESPN's comparison (Chuck, 2026-11-28: "can we mimic this", the Notre Dame-Syracuse card).
+   One bar a row, split between the teams: the visitors' share striped and the home team's solid, each in its own
+   color, so two schools in the same color still read apart. 3rd and 4th down as made/tried, split by the made. ---------- */
+// A color too pale to see on the white card (a gold, a silver) draws in the page's ink instead.
+function barInk(c){
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(c || ''));
+  if (!m) return 'var(--ink-2)';
+  const n = parseInt(m[1], 16), lum = (0.2126 * (n >> 16 & 255) + 0.7152 * (n >> 8 & 255) + 0.0722 * (n & 255)) / 255;
+  return lum > 0.8 ? 'var(--ink-2)' : '#' + m[1];
+}
+const cmpFill = (s, c) => s === 'A' ? `repeating-linear-gradient(135deg,${c} 0 2px,transparent 2px 5px)` : c;
 function cmpRows(full){
-  const S = R.S.team, frac = (m, a) => a ? m / a : 0, conv = (m, a) => `${m}-${a}`;
+  const S = R.S.team, conv = (m, a) => `${m}/${a}`;
   const rows = [
     ['Total Yards', s => S[s].rushY + S[s].passY],
+    ['Turnovers', s => S[s].fumL + S[s].passInt],
     ['1st Downs', s => S[s].fd],
     ['Passing Yards', s => S[s].passY],
     ['Rushing Yards', s => S[s].rushY],
-    ['Turnovers', s => S[s].fumL + S[s].passInt],
     ['Penalties', s => S[s].pen, s => `${S[s].pen}-${fy(S[s].penY)}`],
-    ['3rd Down', s => frac(S[s].d3m, S[s].d3a), s => conv(S[s].d3m, S[s].d3a)],
-    ['4th Down', s => frac(S[s].d4m, S[s].d4a), s => conv(S[s].d4m, S[s].d4a)]];
+    ['3rd Down', s => S[s].d3m, s => conv(S[s].d3m, S[s].d3a)],
+    ['4th Down', s => S[s].d4m, s => conv(S[s].d4m, S[s].d4a)]];
   if (S.A.top || S.H.top) rows.push(['Possession', s => S[s].top, s => mmss(S[s].top)]);
   // A box score carries whatever the paper printed: show the rows it filled in, and nothing it left out.
   const any = r => ['A', 'H'].some(s => { const v = r[1](s); return typeof v === 'number' ? v > 0 : !!v; });
   const keep = R.box ? rows.filter(any)
-    : full ? rows : rows.filter(r => ['Total Yards', '1st Downs', 'Turnovers', 'Penalties', '3rd Down', 'Possession'].includes(r[0]));
-  const T = g.teams;
+    : full ? rows : rows.filter(r => ['Total Yards', 'Turnovers', '1st Downs', 'Penalties', '3rd Down', '4th Down', 'Possession'].includes(r[0]));
+  const T = g.teams, ink = {A:barInk(T.A.color), H:barInk(T.H.color)};
   return keep.map(([label, v, show]) => {
     const a = Math.max(0, v('A')), h = Math.max(0, v('H')), tot = a + h, wa = tot ? a / tot * 100 : 50;
+    const seg = (s, w) => w > 0 ? `<i style="width:${w}%;background:${tot ? cmpFill(s, ink[s]) : 'var(--line)'}"></i>` : '';
     return `<div class="cmp"><div class="cmp-top"><b>${show ? show('A') : v('A')}</b><span>${label}</span><b>${show ? show('H') : v('H')}</b></div>
-      <div class="cmp-bar"><i style="width:${wa}%;background:${tot ? esc(T.A.color) : 'var(--line)'}"></i><i style="width:${100 - wa}%;background:${tot ? esc(T.H.color) : 'var(--line)'}"></i></div></div>`;
+      <div class="cmp-bar">${seg('A', wa)}${seg('H', 100 - wa)}</div></div>`;
   }).join('');
 }
 function cardCmp(full){
+  const T = g.teams, key = s => `<i class="cmp-key" style="background:${cmpFill(s, barInk(T[s].color))}"></i>`;
   return `<section class="card"><div class="card-hd"><h2 class="card-title">Team Stats</h2></div>
-    <div class="cmp-teams"><span>${teamMark('A', 26)}${esc(ab('A'))}</span><span>${esc(ab('H'))}${teamMark('H', 26)}</span></div>
+    <div class="cmp-teams"><span>${teamMark('A', 40)}${key('A')}${esc(ab('A'))}</span><span>${esc(ab('H'))}${key('H')}${teamMark('H', 40)}</span></div>
     ${cmpRows(full)}${full ? '' : '<div class="card-ft"><button class="linkbtn2" data-tab="team">Full Team Stats</button></div>'}</section>`;
 }
 function cardTeamTable(){
