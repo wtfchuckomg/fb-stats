@@ -147,15 +147,30 @@ function preLeaders(x){
 /* ---------- a final's headline and first line, the way a recap opens (Chuck, 2026-10-31, ESPN's scoreboard) ----------
    Written here from the game's own numbers, so it costs nothing and never says what the numbers don't. */
 const storyTd = n => n === 1 ? 'a touchdown' : `${['', '', 'two', 'three', 'four', 'five', 'six'][n] || n} touchdowns`;
+const storyScores = n => n === 1 ? 'a score' : `${['', '', 'two', 'three', 'four', 'five', 'six'][n] || n} scores`;
+// The star's line, said a few different ways so a week of finals doesn't read the same (Chuck, 2026-11-28:
+// "we want some variety in the writing"). pick() chooses by the game, so a story never changes on a redraw.
+function starLine(st, pick){
+  const Y = plural2(st.y, 'yard'), T = st.t, td = storyTd(T), sc = storyScores(T);
+  const caught = st.re === 1 ? 'a pass' : `${st.re} passes`, catches = st.re === 1 ? 'one catch' : `${st.re} catches`;
+  const ways = {
+    run:T ? [`ran for ${Y} and ${td}`, `rushed for ${Y} and ${sc}`, `piled up ${Y} on the ground and ${T === 1 ? 'scored once' : `scored ${T === 2 ? 'twice' : `${['', '', '', 'three', 'four', 'five', 'six'][T] || T} times`}`}`, `carried the load with ${Y} and ${td}`]
+      : [`ran for ${Y}`, `rushed for ${Y}`, `piled up ${Y} on the ground`],
+    pass:T ? [`threw for ${Y} and ${td}`, `passed for ${Y} and ${sc}`, `threw ${T === 1 ? 'a touchdown pass' : `${['', '', 'two', 'three', 'four', 'five', 'six'][T] || T} touchdown passes`} and finished with ${Y}`, `racked up ${Y} through the air and ${td}`]
+      : [`threw for ${Y}`, `passed for ${Y}`, `racked up ${Y} through the air`],
+    catch:T ? [`caught ${caught} for ${Y} and ${td}`, `had ${catches} for ${Y} and ${sc}`, `hauled in ${caught} for ${Y} and ${td}`]
+      : [`caught ${caught} for ${Y}`, `had ${catches} for ${Y}`, `hauled in ${caught} for ${Y}`]};
+  return pick(ways[st.kind]);
+}
 // The winner's best day with the ball: yards, and 20 for each touchdown. Under 50 of those isn't worth a mention.
 function storyStar(x, S, s){
   let top = null;
   Object.values(S.pl[s]).forEach(p => {
     const name = p.n === 'team' ? '' : leaderFull(x, s, p.n);
     if (!name || name.startsWith('#')) return;
-    [['threw for', p.py, p.ptd], ['ran for', p.ry, p.rtd], [`caught ${p.re === 1 ? 'a pass' : `${p.re} passes`} for`, p.rey, p.retd]].forEach(([did, y, t]) => {
+    [['pass', p.py, p.ptd], ['run', p.ry, p.rtd], ['catch', p.rey, p.retd, p.re]].forEach(([kind, y, t, re]) => {
       const v = (y || 0) + (t || 0) * 20;
-      if (v >= 50 && (!top || v > top.v)) top = {v, name, line:`${did} ${plural2(y || 0, 'yard')}${t ? ` and ${storyTd(t)}` : ''}`};
+      if (v >= 50 && (!top || v > top.v)) top = {v, name, kind, y:y || 0, t:t || 0, re:re || 0};
     });
   });
   return top;
@@ -179,17 +194,23 @@ function titleYears(name){
 }
 const NTH = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth'];
 const nth = n => NTH[n] || ord(n);
+const numWord = n => ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'][n] || String(n);
 // What a title means to the school that won it: its first ever, a repeat, or the first in a long while.
-function titleFact(name, school, year){
+function titleFact(name, school, year, pick = l => l[0]){
   const ys = titleYears(name); if (!ys) return '';
   const before = ys.filter(y => y < year), n = before.length + 1, last = before[before.length - 1];
-  if (!before.length) return `It's the first state title in ${school} history.`;
+  if (!before.length) return pick([`It's the first state title in ${school} history.`, `${school} wins the first state championship in school history.`,
+    `A first for ${school}: its first state title ever.`]);
   if (last === year - 1){
     let run = 1; while (before.includes(year - run - 1)) run++;
-    return `${school} wins its ${nth(run + 1)} straight title${n > run + 1 ? `, its ${nth(n)} overall` : ''}.`;
+    const all = n > run + 1;
+    return pick([`${school} wins its ${nth(run + 1)} straight title${all ? `, its ${nth(n)} overall` : ''}.`,
+      `That's ${['', '', 'two', 'three', 'four', 'five', 'six', 'seven'][run + 1] || run + 1} in a row for ${school}${all ? `, and ${numWord(n)} titles in all` : ''}.`,
+      `${school} makes it ${['', '', 'two', 'three', 'four', 'five', 'six', 'seven'][run + 1] || run + 1} straight state championships${all ? ` and ${numWord(n)} all-time` : ''}.`]);
   }
-  if (year - last >= 5) return `It's ${school}'s first state title since ${last}, and its ${nth(n)} overall.`;
-  return `It's the ${nth(n)} state title for ${school}.`;
+  if (year - last >= 5) return pick([`It's ${school}'s first state title since ${last}, and its ${nth(n)} overall.`,
+    `${school}'s first title since ${last}, and the ${nth(n)} in school history.`, `The wait since ${last} is over: ${school} has its ${nth(n)} state title.`]);
+  return pick([`It's the ${nth(n)} state title for ${school}.`, `${school} adds a ${nth(n)} state championship.`, `State title No. ${n} for ${school}.`]);
 }
 // What a score can't say: the two schools, then the line to run under their game.
 const STORY_NOTES = [['Herington', 'Northern Heights', 'The game was called in the fourth quarter because of weather.']];
@@ -227,6 +248,9 @@ function gameStory(x, m, po){
   const ot = m.q > 4 || /OT/.test(m.status || '');
   const three = s => m.lines ? m.lines[s].slice(0, 3).reduce((n, v) => n + (+v || 0), 0) : 0;
   const hash = [...x.id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 0) >>> 0, pick = l => l[hash % l.length];
+  // Other choices, well mixed so games with near-identical ids don't all land on the same wording.
+  const mix = k => { let h = (hash + k * 0x9e3779b9) | 0; h ^= h >>> 16; h = Math.imul(h, 0x45d9f3b); h ^= h >>> 16; h = Math.imul(h, 0x45d9f3b); return (h ^ (h >>> 16)) >>> 0; };
+  const pick2 = l => l[mix(2) % l.length], pick3 = l => l[mix(3) % l.length];
   const rec = s => { const r = (recordText(x.teams[s], s, false, gameWeek(x), m.score) || '').split(',')[0]; return /^\d+-\d+/.test(r) ? r : ''; };
   const wr = rec(W), lr = rec(L), [ww, wl] = wr.split('-').map(Number), [lw, ll] = lr.split('-').map(Number);
   const [cls, round] = po ? po.label.split(' Playoffs · ') : [];
@@ -256,7 +280,7 @@ function gameStory(x, m, po){
   const facts = [
     storyNote(x),
     mercy ? 'The mercy rule ended it early.' : '',
-    round === 'State Championship' ? titleFact(x.teams[W].name, won, gameDay(x).getFullYear()) : '',
+    round === 'State Championship' ? titleFact(x.teams[W].name, won, gameDay(x).getFullYear(), pick2) : '',
     champL ? (po ? `${won} ended the title defense of the ${champL} champions.` : `${lost} is the defending ${champL} champion.`) : '',
     upset,
     revenge ? `${won} avenged a ${wasL}-${wasW} loss on ${met.day}.` : met && wasW > wasL ? `${won} also won the first meeting, ${wasW}-${wasL}, on ${met.day}.` : met ? `The first meeting ended in a ${wasW}-${wasL} tie on ${met.day}.` : '',
@@ -267,7 +291,8 @@ function gameStory(x, m, po){
     next ? `${won} moves on to the ${next === 'State Championship' ? 'state championship' : `${next.toLowerCase()} round`}.` : ''
   ].filter(Boolean);
   const said = [];
-  if (star) said.push(`${star.name} ${star.line}${facts.length || !wr ? '' : ` as ${won} ${up} to ${wr}`}.`);
+  const pick4 = l => l[mix(4) % l.length];
+  if (star) said.push(`${star.name} ${starLine(star, pick3)}${facts.length || !wr ? '' : pick4([` as ${won} ${up} to ${wr}`, ` to help ${won} improve to ${wr}`, `, and ${won} is now ${wr}`])}.`);
   said.push(...facts);
   if (!said.length && wr) said.push(`${won} ${up} to ${wr}${lr ? (po ? ` and ${lost}'s season ended at ${lr}` : ` while ${lost} fell to ${lr}`) : ''}.`);
   return {head:`${won} ${verb} ${lost}${where}`, text:said.slice(0, 2).join(' ')};
