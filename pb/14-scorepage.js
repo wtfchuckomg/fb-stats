@@ -175,6 +175,64 @@ function storyStar(x, S, s){
   });
   return top;
 }
+// What happened in this game that no other game had (Chuck, 2026-11-28: "every game is different. like Andale, 55
+// unanswered points. Derby, big 2nd half run... Andale forced like 5 turnovers"). Read from the plays of a game kept
+// play by play: scoring runs, the halves, turnovers, comebacks, defense, the ground game, sacks, a late winner. Each
+// is scored by how unusual it is, so the story leads with the one that stands out. Worked out once per version.
+const storyLineMemo = new Map();
+function storyLines(x, m, W, L, won, lost){
+  const r = m.rp || null; if (!r || !r.log || !r.S || !r.S.team) return [];
+  const key = `${x.id}|${x.updated || 0}|${r.log.length}`; if (storyLineMemo.has(key)) return storyLineMemo.get(key);
+  const out = [], TW = r.S.team[W], TL = r.S.team[L], yds = T => (T.rushY || 0) + (T.passY || 0);
+  // Scoring runs: the most points in a row with nothing from the other side, and what the score was when it began.
+  let pa = 0, ph = 0, run = 0, best = 0, from = null, bestFrom = null;
+  r.log.forEach(e => {
+    const dW = (W === 'A' ? e.A - pa : e.H - ph), dL = (W === 'A' ? e.H - ph : e.A - pa);
+    if (dL > 0){ run = 0; from = null; }
+    if (dW > 0){ if (!run) from = {w:W === 'A' ? pa : ph, l:W === 'A' ? ph : pa}; run += dW; if (run > best){ best = run; bestFrom = from; } }
+    pa = e.A; ph = e.H;
+  });
+  const total = W === 'A' ? pa : ph;
+  const lostPts = W === 'A' ? ph : pa;
+  if (!lostPts) out.push({v:4 + total / 20, kind:'shutout', text:`${won} never let ${lost} score.`});
+  else if (best >= 21 && best >= total * .6){
+    const behind = bestFrom && bestFrom.l > bestFrom.w;
+    out.push({v:best / 6 + (behind ? 2 : 0), kind:'run', n:best, from:behind ? `${bestFrom.l}-${bestFrom.w}` : '',
+      text:behind ? `${won} fell behind ${bestFrom.l}-${bestFrom.w}, then scored ${best} unanswered points.` : `${won} scored ${best} unanswered points.`});
+  }
+  // The halves: yards before and after halftime.
+  const h = r.log.findIndex(e => e.q >= 3);
+  if (h > 0){
+    const r1 = replay(x, h), y1 = yds(r1.S.team[W]), y2 = yds(TW) - y1;
+    if (y2 >= 180 && y2 >= 2.5 * y1 + 40) out.push({v:4 + y2 / 100, kind:'half2', text:`${won} had ${y1} yards at halftime and ${y2} after it.`});
+    else if (y1 >= 200 && y1 >= 2.5 * y2 + 40) out.push({v:3 + y1 / 120, kind:'half1', text:`${won} piled up ${y1} yards in the first half.`});
+    // Behind at the break and won anyway.
+    const e1 = r.log[h - 1] || {}, hw = W === 'A' ? e1.A : e1.H, hl = W === 'A' ? e1.H : e1.A;
+    if (hl > hw) out.push({v:4 + (hl - hw) / 4, kind:'comeback', text:`${won} trailed ${hl}-${hw} at halftime.`});
+  }
+  // Behind in the fourth quarter.
+  let deficit = 0; r.log.forEach(e => { if (e.q === 4){ const d = (W === 'A' ? e.H - e.A : e.A - e.H); if (d > deficit) deficit = d; } });
+  if (deficit >= 7) out.push({v:6 + deficit / 7, kind:'comeback', text:`${won} came back from ${deficit} down in the fourth quarter.`});
+  // The deciding score late: the winner's last points inside the final two minutes of a one-score game.
+  const lastW = [...r.log].reverse().find((e, k, arr) => { const prev = arr[k + 1] || {A:0, H:0}; return (W === 'A' ? e.A - prev.A : e.H - prev.H) > 0; });
+  const fin = W === 'A' ? pa - ph : ph - pa;
+  if (lastW && lastW.q === 4 && lastW.clk != null && lastW.clk <= 120 && fin <= 8){
+    const before = W === 'A' ? r.log[lastW.i - 1] : r.log[lastW.i - 1];
+    out.push({v:7, kind:'late', text:`${won} scored the go-ahead points with ${mmss(lastW.clk)} left.`});
+  }
+  // Turnovers the winner forced, and none of its own.
+  const tl = (TL.fumL || 0) + (TL.passInt || 0), tw = (TW.fumL || 0) + (TW.passInt || 0);
+  if (tl >= 3) out.push({v:tl * 1.3 + (tw ? 0 : 1), kind:'to', n:tl, text:`${won} forced ${numWord(tl)} turnovers${tw ? '' : ' and gave the ball away none'}.`});
+  // Defense: the loser's whole offense.
+  if (yds(TL) <= 150 && r.log.length > 60) out.push({v:4 + (150 - yds(TL)) / 30, kind:'def', text:`${won} held ${lost} to ${yds(TL)} total yards.`});
+  // The ground game, and sacks.
+  if ((TW.rushY || 0) >= 300) out.push({v:3 + TW.rushY / 150, kind:'rush', text:`${won} ran for ${TW.rushY} yards.`});
+  if ((TL.sk || 0) >= 4) out.push({v:2 + TL.sk / 2, kind:'sack', text:`${won} sacked ${lost} ${numWord(TL.sk)} times.`});
+  if (yds(TW) >= 2 * yds(TL) && yds(TW) - yds(TL) >= 200) out.push({v:3 + (yds(TW) - yds(TL)) / 150, kind:'yards', text:`${won} outgained ${lost} ${yds(TW)} to ${yds(TL)}.`});
+  out.sort((a, b) => b.v - a.v);
+  storyLineMemo.set(key, out);
+  return out;
+}
 // Last season's state champions, from playoffs/years/2025.json. A new list each year.
 const STORY_CHAMPS = {'Manhattan':'6A', 'Salina Central':'5A', 'Kapaun Mt Carmel':'4A', 'Andale':'3A', 'Nemaha Central':'2A', 'Sterling':'1A',
   'South Central':'8-Man I', 'Hanover':'8-Man II', 'Cunningham':'6-Man'};
@@ -284,6 +342,7 @@ function gameStory(x, m, po){
   // Title games get headlines of their own (Chuck, 2026-11-28: "all the headlines are the same"): what the title
   // means to the school when there's something to say (a first, a repeat, a long wait), or one of a few plain ways.
   let head = `${won} ${verb} ${lost}${where}`, headSaid = false;
+  const lines = storyLines(x, m, W, L, won, lost), top = lines[0];
   if (round === 'State Championship'){
     const yr = gameDay(x).getFullYear(), ys = titleYears(x.teams[W].name), before = ys ? ys.filter(y => y < yr) : null;
     let run = 0; if (before) while (before.includes(yr - run - 1)) run++;
@@ -296,12 +355,22 @@ function gameStory(x, m, po){
     const pick5 = l => l[mix(5) % l.length];
     head = pick5([...special, ...special, ...plain]);   // the school's own story, when there is one, twice as likely
     headSaid = special.includes(head);
+    // A game with a story of its own (55 unanswered, a second-half surge, six takeaways) leads with it.
+    const SH = top && top.v >= 5 && {run:top.from ? `${won} answers an early ${top.from} hole with ${top.n} straight for the ${cls} title` : `${won} scores ${top.n} straight to win the ${cls} title`,
+      shutout:`${won} shuts out ${lost} for the ${cls} title`, half2:`${won} pulls away after halftime to win ${cls}`,
+      comeback:`${won} rallies for the ${cls} title`, late:`${won} wins ${cls} in the final minutes`, to:`${won} forces ${numWord(top.n)} turnovers to win ${cls}`,
+      def:`${won}'s defense wins the ${cls} title`, rush:`${won} runs to the ${cls} title`, yards:`${won} overpowers ${lost} for the ${cls} title`}[top.kind];
+    // The numbers behind a headline that only names the story (a second-half surge, a comeback) still go under it.
+    if (SH){ head = SH; headSaid = false; if (['run', 'to', 'shutout'].includes(top.kind)) top.used = true; }
   }
   const star = m.S && storyStar(x, m.S, W), up = pick(['improved', 'moved']), next = po && BK_ROUND_NAMES[BK_ROUND_NAMES.indexOf(round) + 1];
   // The most telling things first; the card has room for two sentences, and a star's line is the first when there is one.
+  // The game's own storylines: the best one not already the headline, and for a title game a second if it's strong.
+  const own = lines.filter(l => !l.used);
   const facts = [
     storyNote(x),
     mercy ? 'The mercy rule ended it early.' : '',
+    own[0] ? own[0].text : '',
     round === 'State Championship' ? (headSaid ? titleCount(x.teams[W].name, won, gameDay(x).getFullYear()) : titleFact(x.teams[W].name, won, gameDay(x).getFullYear(), pick2)) : '',
     champL ? (po ? `${won} ended the title defense of the ${champL} champions.` : `${lost} is the defending ${champL} champion.`) : '',
     upset,
@@ -314,6 +383,11 @@ function gameStory(x, m, po){
   ].filter(Boolean);
   const said = [];
   const pick4 = l => l[mix(4) % l.length];
+  // A title game with a strong storyline tells it ahead of the player's line; the title history stays second.
+  if (round === 'State Championship' && own[0] && own[0].v >= 4){
+    const t = facts.filter(f => f !== own[0].text && f !== storyNote(x));
+    return {head, text:[own[0].text, t[0] || (star ? `${star.name} ${starLine(star, pick3)}.` : '')].filter(Boolean).join(' ')};
+  }
   if (star) said.push(`${star.name} ${starLine(star, pick3)}${facts.length || !wr ? '' : pick4([` as ${won} ${up} to ${wr}`, ` to help ${won} improve to ${wr}`, `, and ${won} is now ${wr}`])}.`);
   said.push(...facts);
   if (!said.length && wr) said.push(`${won} ${up} to ${wr}${lr ? (po ? ` and ${lost}'s season ended at ${lr}` : ` while ${lost} fell to ${lr}`) : ''}.`);
