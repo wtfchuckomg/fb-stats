@@ -6371,6 +6371,12 @@ const NTH = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'sevent
 const nth = n => NTH[n] || ord(n);
 const numWord = n => ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'][n] || String(n);
 // What a title means to the school that won it: its first ever, a repeat, or the first in a long while.
+// Just the count, for a headline that already said what the title means: "It's the 10th state title for Andale."
+function titleCount(name, school, year){
+  const ys = titleYears(name); if (!ys) return '';
+  const n = ys.filter(y => y < year).length + 1;
+  return n > 1 ? `It's the ${nth(n)} state title for ${school}.` : '';
+}
 function titleFact(name, school, year, pick = l => l[0]){
   const ys = titleYears(name); if (!ys) return '';
   const before = ys.filter(y => y < year), n = before.length + 1, last = before[before.length - 1];
@@ -6450,12 +6456,28 @@ function gameStory(x, m, po){
     : gap >= 7 ? pick(['beats', 'gets past', 'tops']) : pick(['edges', 'holds off', 'slips past']);
   let where = ot ? ' in overtime' : mercy ? ' by mercy rule' : W === 'A' && round !== 'State Championship' ? ' on the road' : '';
   if (po) where += round === 'State Championship' ? ` for the ${cls} title` : ` in ${cls} ${round === 'First Round' ? 'first round' : `${round.toLowerCase()} round`}`;
+  // Title games get headlines of their own (Chuck, 2026-11-28: "all the headlines are the same"): what the title
+  // means to the school when there's something to say (a first, a repeat, a long wait), or one of a few plain ways.
+  let head = `${won} ${verb} ${lost}${where}`, headSaid = false;
+  if (round === 'State Championship'){
+    const yr = gameDay(x).getFullYear(), ys = titleYears(x.teams[W].name), before = ys ? ys.filter(y => y < yr) : null;
+    let run = 0; if (before) while (before.includes(yr - run - 1)) run++;
+    const last = before && before[before.length - 1], o = ot ? ' in overtime' : '';
+    const special = !before ? [] : !before.length ? [`${won} wins its first state title`, `${won} claims the first title in school history`]
+      : run >= 2 ? [`${won} makes it ${numWord(run + 1)} straight in ${cls}`, `${won} wins ${cls} for the ${nth(run + 1)} year in a row`]
+      : run === 1 ? [`${won} repeats as ${cls} champion`, `${won} goes back-to-back in ${cls}`]
+      : yr - last >= 5 ? [`${won} ends a ${yr - last}-year wait with the ${cls} title`, `${won} is back on top in ${cls}`] : [];
+    const plain = [head, `${won} ${verb} ${lost} for the ${cls} crown${o}`, `${won} claims the ${cls} title${o}`, `${won} takes the ${cls} championship${o}`];
+    const pick5 = l => l[mix(5) % l.length];
+    head = pick5([...special, ...special, ...plain]);   // the school's own story, when there is one, twice as likely
+    headSaid = special.includes(head);
+  }
   const star = m.S && storyStar(x, m.S, W), up = pick(['improved', 'moved']), next = po && BK_ROUND_NAMES[BK_ROUND_NAMES.indexOf(round) + 1];
   // The most telling things first; the card has room for two sentences, and a star's line is the first when there is one.
   const facts = [
     storyNote(x),
     mercy ? 'The mercy rule ended it early.' : '',
-    round === 'State Championship' ? titleFact(x.teams[W].name, won, gameDay(x).getFullYear(), pick2) : '',
+    round === 'State Championship' ? (headSaid ? titleCount(x.teams[W].name, won, gameDay(x).getFullYear()) : titleFact(x.teams[W].name, won, gameDay(x).getFullYear(), pick2)) : '',
     champL ? (po ? `${won} ended the title defense of the ${champL} champions.` : `${lost} is the defending ${champL} champion.`) : '',
     upset,
     revenge ? `${won} avenged a ${wasL}-${wasW} loss on ${met.day}.` : met && wasW > wasL ? `${won} also won the first meeting, ${wasW}-${wasL}, on ${met.day}.` : met ? `The first meeting ended in a ${wasW}-${wasL} tie on ${met.day}.` : '',
@@ -6470,7 +6492,7 @@ function gameStory(x, m, po){
   if (star) said.push(`${star.name} ${starLine(star, pick3)}${facts.length || !wr ? '' : pick4([` as ${won} ${up} to ${wr}`, ` to help ${won} improve to ${wr}`, `, and ${won} is now ${wr}`])}.`);
   said.push(...facts);
   if (!said.length && wr) said.push(`${won} ${up} to ${wr}${lr ? (po ? ` and ${lost}'s season ended at ${lr}` : ` while ${lost} fell to ${lr}`) : ''}.`);
-  return {head:`${won} ${verb} ${lost}${where}`, text:said.slice(0, 2).join(' ')};
+  return {head, text:said.slice(0, 2).join(' ')};
 }
 
 // Where a game stands, for a live card and the Scoreboard menu: "2nd & 7" and "SOU 29". Only a game scored play by play knows.
