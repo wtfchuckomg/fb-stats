@@ -1557,8 +1557,8 @@ function turboBlock(){
   const note = turbo.msg ? `<p class="hint"${turbo.ok === false ? ' style="color:var(--flag-ink)"' : ''}>${esc(turbo.msg)}</p>` : '';
   return `<div class="grp"><h3>Import a game</h3>
     <div class="acct"><div style="flex:1;min-width:0">
-      <p class="hint">Paste a TurboStats gamecast link (its whole play-by-play comes in) or a Hudl box score link (the box score comes in). It goes on the scoreboards straight away; the Share window takes it back off.</p>
-      <input class="inp" id="tg-link" placeholder="turbogamecast.com or hudl.com link" autocomplete="off" spellcheck="false"></div>
+      <p class="hint">Paste a TurboStats gamecast link (its whole play-by-play comes in), a host's prestolivestats.com link (followed live, play by play) or a Hudl box score link (the box score comes in). It goes on the scoreboards straight away; the Share window takes it back off.</p>
+      <input class="inp" id="tg-link" placeholder="turbogamecast.com, prestolivestats.com or hudl.com link" autocomplete="off" spellcheck="false"></div>
       <button class="btn small primary" data-turbo="go"${turbo.busy ? ' disabled' : ''}>${turbo.busy ? 'Reading…' : 'Import'}</button></div>
     ${note}</div>`;
 }
@@ -1567,13 +1567,16 @@ async function turboImport(){
   if (!link) return toast('Paste the link first');
   turbo.busy = true; turbo.msg = ''; turbo.ok = null; redrawGames();
   try {
+    if (prestoIds(link)){
+      turbo.msg = await prestoImport(link); turbo.ok = true; turbo.busy = false; closeDialog(); return;
+    }
     if (isHudl(link)){
       const {game, p} = await hudlImport(link), A = game.teams.A, H = game.teams.H;
       turbo.ok = !p.warn.length;
       turbo.msg = `${A.name} ${p.total.A} at ${H.name} ${p.total.H} — the Hudl box score.${p.warn.length ? ' ' + p.warn.join(' ') : ''} It’s live on the scoreboards.`;
       turbo.busy = false; return;
     }
-    if (!turboId(link)) throw new Error('That isn’t a TurboStats or Hudl link.');
+    if (!turboId(link)) throw new Error('That isn’t a TurboStats, Presto or Hudl link.');
     const {id, feed} = await turboFetch(link);
     const {game, skipped} = await turboGame(feed, id);
     if (!game.plays.filter(p => PLAY_KINDS.includes(p.t)).length) throw new Error('That gamecast hasn’t got any plays in it yet.');
@@ -1778,3 +1781,257 @@ async function hudlImport(link){
   const x = saveBox({txt:text, date, extra:{from:'hudl', src:url}});
   return {game:x, p};
 }
+/* ================================================================
+   Following a host's PrestoSports live stats (Chuck, 2026-11-28: "host location is doing their own live stats.
+   I'd like to just put the link in and it auto update when there is a play").
+
+   prestolivestats.com/<season>/<event> is drawn from data.prestolivestats.com/xml/<season>/events/<event>.xml,
+   Stat Crew's football XML, which other sites may read. Every play in it carries its text ("Arieus Finley rush for
+   14 yards to the DERBY31 (Blue Zambo).") and the situation before it and after it ("H,1,10,H17"), so the game is
+   built the way the TurboStats import builds one: the plays from the text, then the ball put wherever their crew
+   says it was before each play. The admin's tracker then reads the feed again every 15 seconds and saves any
+   change, so the gamecast, box score and stats follow the host's crew play by play.
+   ================================================================ */
+const PRESTO_RE = /prestolivestats\.com\/([a-z0-9]{8,})\/([a-z0-9]{8,})/i;
+const prestoIds = s => { const m = String(s || '').match(PRESTO_RE); return m ? {season:m[1], event:m[2]} : null; };
+const prestoUrl = ids => `https://data.prestolivestats.com/xml/${ids.season}/events/${ids.event}.xml`;
+
+async function prestoFetch(ids){
+  const r = await fetch(prestoUrl(ids), {cache:'no-store'});
+  if (!r.ok) throw new Error(r.status === 404 ? 'Their game isn’t up yet. Try again closer to kickoff.' : `Their site answered ${r.status}.`);
+  const text = await r.text();
+  const xml = new DOMParser().parseFromString(text, 'text/xml');
+  if (!xml.querySelector('fbgame')) throw new Error('That Presto link isn’t a football game.');
+  return {xml, text};
+}
+
+/* ---------- their game as this site's game ---------- */
+function prestoGame(xml, ids){
+  const at = (el, k) => (el && el.getAttribute(k)) || '';
+  const venue = xml.querySelector('venue'), status = xml.querySelector('status');
+  const teamEls = [...xml.querySelectorAll('fbgame > team')];
+  const tV = teamEls.find(t => at(t, 'vh') === 'V') || teamEls[0], tH = teamEls.find(t => at(t, 'vh') === 'H') || teamEls[1];
+  const id = {A:at(tV, 'id') || at(venue, 'visid'), H:at(tH, 'id') || at(venue, 'homeid')};
+  const FL = +at(xml.querySelector('rules'), 'field') || 100;
+  const skipped = [];
+
+  // Their names can carry a district ("Shawnee-Mill Valley"); the site's own spelling wins when it knows the school.
+  const school = full => {
+    const tries = [full, ...String(full).split(/[-–]/).reverse()].map(s => s.trim()).filter(Boolean);
+    for (const n of tries){
+      const hit = (logoLib.list || []).find(t => canonSchool(t.name) === canonSchool(n) || (t.aliases || []).some(a => canonSchool(a) === canonSchool(n)));
+      if (hit) return hit.name;
+    }
+    return full;
+  };
+  const team = (el, s) => {
+    const name = school(at(el, 'name') || at(venue, s === 'A' ? 'visname' : 'homename')), t = findTeam(name);
+    return {name, abbr:(t && t.abbr) || shortName(name), color:(t && t.color) || '#4A4B4D', mascot:''};
+  };
+
+  // Both rosters, by number, and every name in them for reading the play text.
+  const roster = {A:{}, H:{}}, byName = new Map();
+  [['A', tV], ['H', tH]].forEach(([s, el]) => el && el.querySelectorAll('player').forEach(p => {
+    const n = at(p, 'uni'), nm = at(p, 'name').trim();
+    if (!/^\d{1,2}$/.test(n) || !nm || /^team$/i.test(nm)) return;
+    roster[s][n] = nm;
+    const k = nm.toLowerCase();
+    if (!byName.has(k)) byName.set(k, {side:s, n}); else if (byName.get(k).side !== s) byName.set(k, null);   // the same name on both sides: no guess
+  }));
+  const num = nm => { const w = byName.get(String(nm || '').trim().toLowerCase()); return w ? w.n : null; };
+  const sideOfName = nm => { const w = byName.get(String(nm || '').trim().toLowerCase()); return w ? w.side : null; };
+  const codeSide = c => { const u = String(c || '').trim().toUpperCase(); return u === id.A.toUpperCase() ? 'A' : u === id.H.toUpperCase() ? 'H' : null; };
+  const nameSide = nm => { const n = canonSchool(nm); return n === canonSchool(at(tV, 'name')) || n === canonSchool(school(at(tV, 'name'))) ? 'A'
+    : n === canonSchool(at(tH, 'name')) || n === canonSchool(school(at(tH, 'name'))) ? 'H' : null; };
+
+  // "H,1,10,V44": who has it, the down, the distance (0 = goal to go), and the spot with the side it's on.
+  const ctx = c => {
+    const m = String(c || '').match(/^([VH]),(\d),(\d+),([VH])(\d{1,3})$/); if (!m) return null;
+    const poss = m[1] === 'V' ? 'A' : 'H', spot = m[4] === m[1] ? +m[5] : FL - +m[5];
+    return {poss, down:+m[2], togo:+m[3] || null, spot};
+  };
+  // "SHAWNEE-47", "DERBY15", "50 yardline": a spot in the text, as {side, n}.
+  const rx = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const SPOT = new RegExp(`(${rx(id.A)}|${rx(id.H)})(\\d{1,2})|50 yardline`, 'i');
+  const spotIn = t => { const m = String(t || '').match(SPOT); if (!m) return null; return m[1] ? {side:codeSide(m[1]), n:+m[2]} : {side:null, n:FL / 2}; };
+  const posIn = (sp, s) => sp ? (sp.side == null ? FL / 2 : sp.side === s ? sp.n : FL - sp.n) : null;   // yards from s's own goal
+  const yardsIn = t => { const m = String(t).match(/for (no gain|loss of (\d+) yards?|(-?\d+) yards?)/i); return m ? (m[2] ? -m[2] : m[3] ? +m[3] : 0) : null; };
+  const tacklers = t => { const m = String(t).match(/\(([^()]+)\)(?=[.,]|$)/); return m ? m[1].split(/;\s*/).map(num).filter(Boolean).slice(0, 2) : []; };
+  const clockIn = t => { const m = String(t).match(/clock (\d{1,2}):(\d{2})/i); return m ? +m[1] * 60 + +m[2] : null; };
+  const penIn = t => {
+    const m = String(t).match(/PENALTY (\S+) ([a-z' -]+?)(?: \(([^)]+)\))? (\d+) yards?/i); if (!m) return null;
+    const side = codeSide(m[1]), nm = m[2].trim().toLowerCase(), preset = PENALTIES.find(p => p.name.toLowerCase() === nm);
+    return side ? {side, name:preset ? preset.name : nm.replace(/\b[a-z]/, c => c.toUpperCase()), y:+m[4], a:!!(preset && preset.a), l:!!(preset && preset.l),
+      ...(m[3] && num(m[3]) ? {n:num(m[3])} : {}), enf:'acc'} : null;
+  };
+  // "fumble by X recovered by DERBY Y at SHAWNEE-37"
+  const fumIn = (t, carrierSide) => {
+    const m = String(t).match(/fumble by (.+?) recovered by (\S+) (.+?) at (?:the )?(\S+?\d{1,2}|50 yardline)/i);
+    if (!/fumble by/i.test(t)) return null;
+    if (!m) return {lost:false};
+    const rs = codeSide(m[2]), by = num(m[3]), sp = spotIn(m[4]);
+    return {lost:rs ? rs !== carrierSide : false, ...(by ? {by} : {}), ...(sp && sp.side ? {at:sp} : {})};
+  };
+
+  const plays = [], want = [];
+  let nextClk = null, q = 0, lastTD = false;
+  const add = (p, w, clk) => { const c = clk != null ? clk : nextClk; nextClk = null; plays.push(c != null ? {...p, clk:c} : p); want.push(w || null); };
+  const qtrs = [...xml.querySelectorAll('plays > qtr')];
+  qtrs.forEach(qel => {
+    const qn = +at(qel, 'number') || q + 1;
+    while (q && q < qn){ plays.push({t:'endq'}); want.push(null); q++; }
+    q = qn;
+    qel.querySelectorAll('play').forEach(pl => {
+      const t = at(pl, 'text').replace(/\s+/g, ' ').trim(), type = at(pl, 'type'), c0 = ctx(at(pl, 'context')), O = c0 && c0.poss;
+      const clk = at(pl, 'clock') ? clockIn('clock ' + at(pl, 'clock')) : clockIn(t);
+      const toGoal = c0 ? FL - c0.spot : null, w = c0 && c0.down ? c0 : null;
+      if (!type){
+        const ds = t.match(/drive start at (\d{1,2}):(\d{2})/i);
+        if (ds){ nextClk = +ds[1] * 60 + +ds[2]; return; }
+        const to = t.match(/^Timeout (.+?),/i);
+        if (to){ const s = nameSide(to[1]); if (s) add({t:'to', side:s}, null, clk); return; }
+        return;                                              // "ball on", "Start of", "End of": the situation lines
+      }
+      if (/^(Start|End) of /i.test(t)) return;               // the quarters come from their own groups
+      const td = /TOUCHDOWN/.test(t), noPlay = /NO PLAY/i.test(t), pen = penIn(t);
+      if (noPlay && pen){ add({t:'pen', pen}, w, clk); lastTD = false; return; }
+      let p = null;
+      if (type === 'R' || type === 'P'){
+        const first = t.match(/^(.+?) (?:rush|pass|sacked)\b/i), who = first && num(first[1]);
+        if (lastTD){                                         // a two-point try
+          const good = /\b(good|successful|success)\b/i.test(t) && !/fail/i.test(t);
+          p = type === 'R' ? {t:'try', kind:'run', ...(who ? {r:who} : {}), res:good ? 'good' : 'no'} : {t:'try', kind:'pass', ...(who ? {qb:who} : {}), res:good ? 'good' : 'no'};
+          lastTD = false; add(p, null, clk); return;
+        }
+        const fum = fumIn(t, O);
+        if (/ rush /i.test(t)){
+          const y = yardsIn(t); if (y == null){ skipped.push(t); return; }
+          p = {t:'run', ...(who ? {r:who} : {}), y:td && toGoal != null ? toGoal : y};
+          const tk = tacklers(t); if (tk.length) p.tk = tk;
+        } else if (/ sacked /i.test(t)){
+          const y = yardsIn(t), safety = /safety/i.test(t);
+          p = {t:'pass', ...(who ? {qb:who} : {}), res:'s', sy:safety && c0 ? c0.spot : Math.abs(y || 0)};
+          const by = tacklers(t); if (by.length) p.by = by;
+        } else if (/ pass intercepted /i.test(t)){
+          const m = t.match(/intercepted by (.+?) at (?:the )?(\S+?\d{1,2}|50 yardline)/i), ib = m && num(m[1]);
+          const caught = m ? posIn(spotIn(m[2]), O) : null;
+          const r = t.match(/return (-?\d+|loss of (\d+)) yards?/i), ry = r ? (r[2] ? -r[2] : +r[1]) : 0;
+          p = {t:'pass', ...(who ? {qb:who} : {}), res:'x', at:caught != null && c0 ? caught - c0.spot : 0, ry:td && caught != null ? caught : ry, ...(ib ? {ib} : {})};
+        } else if (/ pass incomplete/i.test(t)){
+          const m = t.match(/incomplete to ([^,(.]+)/i), to = m && num(m[1]);
+          p = {t:'pass', ...(who ? {qb:who} : {}), ...(to ? {to} : {}), res:'i'};
+        } else if (/ pass complete /i.test(t)){
+          const m = t.match(/complete to (.+?) for /i), to = m && num(m[1]), y = yardsIn(t); if (y == null){ skipped.push(t); return; }
+          p = {t:'pass', ...(who ? {qb:who} : {}), ...(to ? {to} : {}), res:'c', y:td && toGoal != null ? toGoal : y};
+          const tk = tacklers(t); if (tk.length) p.tk = tk;
+        } else { skipped.push(t); return; }
+        if (fum) p.fum = fum;
+      } else if (type === 'K'){
+        const m = t.match(/^(.+?) kickoff (\d+) yards? to the/i), k = m && num(m[1]);
+        p = {t:'ko', ...(k ? {k} : {}), ...(m ? {d:+m[2]} : {})};
+        const r = t.match(/, (.+?) return (-?\d+|loss of (\d+)) yards?/i);
+        if (r){ const ret = num(r[1]); Object.assign(p, {res:'ret', ...(ret ? {ret} : {}), ry:r[3] ? -r[3] : +r[2]}); if (/out-of-bounds/i.test(t.slice(r.index))) p.oob = true;
+          const tk = tacklers(t); if (tk.length) p.tk = tk; }
+        else if (/touchback/i.test(t)) p.res = 'tb';
+        else if (/fair catch/i.test(t)){ const f = t.match(/fair catch by ([^,.]+)/i), ret = f && num(f[1]); Object.assign(p, {res:'fc', ...(ret ? {ret} : {})}); }
+        else p.res = 'spot';
+        const fum = fumIn(t, O === 'A' ? 'H' : 'A'); if (fum) p.fum = fum;
+        add(p, null, clk); lastTD = false; return;          // a kickoff stands on its own
+      } else if (type === 'U'){
+        const m = t.match(/^(.+?) punt (\d+) yards? to the/i), k = m && num(m[1]);
+        p = {t:'punt', ...(k ? {k} : {}), ...(m ? {d:+m[2]} : {})};
+        const r = t.match(/, (.+?) return (-?\d+|loss of (\d+)) yards?/i);
+        if (r){ const ret = num(r[1]); Object.assign(p, {res:'ret', ...(ret ? {ret} : {}), ry:r[3] ? -r[3] : +r[2]}); const tk = tacklers(t); if (tk.length) p.tk = tk; }
+        else if (/touchback/i.test(t)) p.res = 'tb';
+        else if (/fair catch/i.test(t)){ const f = t.match(/fair catch by ([^,.]+)/i), ret = f && num(f[1]); Object.assign(p, {res:'fc', ...(ret ? {ret} : {})}); }
+        else if (/out-of-bounds/i.test(t)) p.res = 'oob';
+        else p.res = 'down';
+        const fum = fumIn(t, O === 'A' ? 'H' : 'A'); if (fum) p.fum = fum;
+      } else if (type === 'F'){
+        const m = t.match(/^(.+?) field goal attempt from (\d+) (GOOD|MISSED|BLOCKED|NO GOOD)/i), k = m && num(m[1]);
+        p = {t:'fg', ...(k ? {k} : {}), ...(m ? {d:+m[2]} : {}), res:m && /good/i.test(m[3]) && !/no good/i.test(m[3]) ? 'good' : m && /block/i.test(m[3]) ? 'blk' : 'no'};
+      } else if (type === 'X'){
+        const m = t.match(/^(.+?) kick attempt (good|failed|blocked|no good)/i), k = m && num(m[1]);
+        add({t:'try', kind:'kick', ...(k ? {k} : {}), res:m && /^good/i.test(m[2]) ? 'good' : m && /block/i.test(m[2]) ? 'blk' : 'no'}, null, clk);
+        lastTD = false; return;
+      } else if (type === 'E'){
+        if (!pen){ skipped.push(t); return; }
+        add({t:'pen', pen}, w, clk); return;
+      } else { skipped.push(t); return; }
+      // A flag that didn't wipe the play out: the play counts, and the flag follows it.
+      add(p, w, clk);
+      if (pen && !noPlay) add({t:'pen', pen}, null);
+      lastTD = td;
+    });
+  });
+  if (at(status, 'complete') === 'Y'){ while (q < 4){ plays.push({t:'endq'}); want.push(null); q++; } plays.push({t:'endq'}); want.push(null); plays.push({t:'final'}); want.push(null); }
+
+  // The ball where their crew says it was before each play (the TurboStats import's way: a few passes, each replaying
+  // the game once and putting a "set" wherever the reading has drifted).
+  const firstK = xml.querySelector('play[type="K"]'), fk = firstK && ctx(at(firstK, 'context'));
+  const shell = {set:{qtr:+at(xml.querySelector('rules'), 'mins') || 12, men:11, firstKick:fk ? fk.poss : 'H'},
+    teams:{A:{name:'A', abbr:'A', roster:{}}, H:{name:'H', abbr:'H', roster:{}}}};
+  for (let pass = 0; pass < 8; pass++){
+    const log = replay({...shell, plays}).log, ins = [];
+    log.forEach(e => {
+      const wt = want[e.i]; if (!wt) return;
+      if (e.phase === 'try'){ ins.push([e.i, {t:'try', kind:'kick', res:'no'}]); return; }
+      if (e.phase !== 'play') return;
+      if (e.poss === wt.poss && e.spot === wt.spot && e.down === wt.down) return;
+      ins.push([e.i, {t:'set', poss:wt.poss, spot:wt.spot, down:wt.down, ...(wt.togo ? {togo:wt.togo} : {goal:1})}]);
+    });
+    if (!ins.length) break;
+    ins.reverse().forEach(([i, p]) => { plays.splice(i, 0, p); want.splice(i, 0, null); });
+  }
+
+  const date = turboDate(at(venue, 'date'));
+  const game = {
+    id:`ps-${ids.event}`, created:Date.now(), updated:Date.now(), share:true, from:'presto', src:prestoUrl(ids),
+    feed:{presto:ids, done:at(status, 'complete') === 'Y'},
+    teams:{A:{...team(tV, 'A'), roster:roster.A}, H:{...team(tH, 'H'), roster:roster.H}},
+    set:{...shell.set, date, roster:{A:roster.A, H:roster.H}}, roster:{A:roster.A, H:roster.H},
+    date, clk:{s:shell.set.qtr * 60, run:false, at:0}, plays
+  };
+  const theirs = {A:+at(tV && tV.querySelector('linescore'), 'score') || 0, H:+at(tH && tH.querySelector('linescore'), 'score') || 0};
+  return {game, skipped, theirs};
+}
+
+/* ---------- bringing one in, and keeping up with it ---------- */
+async function prestoImport(link){
+  const ids = prestoIds(link);
+  if (!ids) throw new Error('That isn’t a prestolivestats.com game link.');
+  const {xml} = await prestoFetch(ids);
+  const {game, skipped, theirs} = prestoGame(xml, ids);
+  const old = db.games[game.id];
+  if (old){ game.created = old.created || game.created; game.date = game.set.date = old.date || game.date; }
+  db.games[game.id] = game; g = game; resetUi(); save(); refresh();
+  const ours = replay(game).st.score, A = game.teams.A, H = game.teams.H;
+  return `${A.name} ${ours.A} at ${H.name} ${ours.H} — following the host's Presto stats, ${game.plays.length} plays so far.`
+    + (ours.A === theirs.A && ours.H === theirs.H ? ' The score matches theirs.' : ` Their stats say ${theirs.A}-${theirs.H}: check the play-by-play.`)
+    + (skipped.length ? ` ${skipped.length} ${skipped.length === 1 ? 'play' : 'plays'} couldn’t be read.` : '')
+    + ' New plays come in on their own while this page is open.';
+}
+// Every 15 seconds, each followed game that isn't over is read again; anything new is saved, so the boards follow.
+const prestoFollow = {busy:false, seen:{}};
+async function prestoTick(){
+  if (prestoFollow.busy || !sync.user || sync.user.uid !== ADMIN_UID) return;
+  const list = Object.values(db.games || {}).filter(x => x && x.feed && x.feed.presto && !x.feed.done);
+  if (!list.length) return;
+  prestoFollow.busy = true;
+  try {
+    for (const x of list){
+      try {
+        const {xml, text} = await prestoFetch(x.feed.presto);
+        if (prestoFollow.seen[x.id] === text.length + '|' + text.slice(-200)) continue;   // nothing new
+        prestoFollow.seen[x.id] = text.length + '|' + text.slice(-200);
+        const {game} = prestoGame(xml, x.feed.presto);
+        if (JSON.stringify(game.plays) === JSON.stringify(x.plays) && !!game.feed.done === !!x.feed.done) continue;
+        x.plays = game.plays; x.feed = game.feed; x.roster = game.roster; x.set.roster = game.set.roster;
+        ['A', 'H'].forEach(s => { x.teams[s].roster = game.teams[s].roster; });
+        x.updated = Date.now(); db.games[x.id] = x; persist(); syncPush(x, 0);
+        if (g && g.id === x.id) refresh();
+      } catch (e) { /* their site didn't answer this time: next tick */ }
+    }
+  } finally { prestoFollow.busy = false; }
+}
+setInterval(prestoTick, 15000);

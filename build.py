@@ -79,6 +79,7 @@ PARTS_JS = [
     '35-bracket.js',
     '36-turbo.js',    # importing a TurboStats gamecast as real plays    # ?bracket=4A: where the playoff bracket stands, seeded the KSHSAA way
     '36b-hudl.js',      # a Hudl box score by its link, read as a pasted one
+    '36c-presto.js',    # following a host's PrestoSports live stats, play by play
     '37-avhome.js',      # AVCTLstats.com's front page: leaders and the four divisions
     '39-phistory.js',
     '40-matchup.js',    # ?matchup: any two schools, played 1,000 times (State › Matchup Calculator)   # ?brackets=<year>&class=<c>: every playoff bracket since 1969 (State › Playoff History)
@@ -89,7 +90,7 @@ PARTS_JS = [
 # The scorer's tools, which no fan's visit runs: they go out as a file of their own, tracker-<hash>.js, that the
 # Game Tracker loads before it starts (7-sample.js, loadTracker) and a scorer's phone fetches ahead so sw.js has it
 # at a field with no signal (Chuck, 2026-10-27). They still share the one scope, and load after every other part.
-TRACKER_JS = ['4b-quick.js', '4c-voice.js', '36-turbo.js', '36b-hudl.js', '12-xlsx.js']
+TRACKER_JS = ['4b-quick.js', '4c-voice.js', '36-turbo.js', '36b-hudl.js', '36c-presto.js', '12-xlsx.js']
 
 # Anything declared at the top level of a part (column 0) shares one scope with
 # every other part.
