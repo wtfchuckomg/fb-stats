@@ -22,13 +22,24 @@ function parseClock(v){
 }
 // A game that arrived without a clock (an older copy, or one part-way in from another device) reads as stopped
 // at the start of a quarter rather than throwing on every tick.
-function clockNow(){ if (ui.rp && R) return rpClock(); const c = (g && g.clk) || {s:((g && g.set && g.set.qtr) || 12) * 60, run:false, at:0}; return c.run ? Math.max(0, c.s - (Date.now() - c.at) / 1000) : c.s; }
+function clockNow(){ if (ui.rp && R) return rpClock(); const c = (g && g.clk) || {s:((g && g.set && g.set.qtr) || 12) * 60, run:false, at:0}; return Math.min(c.run ? Math.max(0, c.s - (Date.now() - c.at) / 1000) : c.s, typedSince()); }
+// The clock never reads later than the newest time typed on a play this quarter (Chuck, 2026-11-28: he typed 3:58 and
+// it still said 4:04, put back by a copy that hadn't seen his time). Setting the clock by hand after that play wins.
+function typedSince(){
+  if (!g || !g.plays) return Infinity;
+  for (let i = g.plays.length - 1; i >= (g.clkHand || 0); i--){
+    const p = g.plays[i];
+    if (p.t === 'endq' || p.t === 'final') return Infinity;
+    if (p.clkMan && p.clk != null) return p.clk;
+  }
+  return Infinity;
+}
 // An incomplete pass, or a run or catch that went out of bounds, stops the clock.
 const stopsClock = p => (p.t === 'pass' && p.res === 'i') || ((p.t === 'run' || (p.t === 'pass' && p.res === 'c')) && /\b(oob|out of bounds)\b/i.test(p.q || ''));
 function stopClockFor(p){ if (g.clk.run && stopsClock(p)) g.clk = {s:clockNow(), run:false, at:Date.now()}; }
 // A game scored without the clock never gets a time on its plays: only once the clock is started or set does it count
 // (Chuck, 2026-10-19: "I just don't want it to say 12:00 12:00 12:00 every play").
-function setClock(s, run){ g.clk = {s:Math.max(0, s), run:!!run && s > 0, at:Date.now()}; g.clkUsed = true; save(); }
+function setClock(s, run){ g.clk = {s:Math.max(0, s), run:!!run && s > 0, at:Date.now()}; g.clkUsed = true; g.clkHand = g.plays.length; save(); }
 const clockUsed = x => !!(x && (x.clkUsed || (x.plays || []).some(p => p.clk != null && !['endq', 'final'].includes(p.t) && p.clk !== (x.set && x.set.qtr || 12) * 60)));
 
 /* ---------- game strip (scoreboard) ---------- */
