@@ -43,7 +43,7 @@ const zeros = keys => Object.fromEntries(keys.map(k => [k, 0]));
 const FORMATS = {
   11: {len:100, kickFrom:40, tb:20, safety:20, ot:10, fd:10, fg:3, kick:1, conv:2},
   8:  {len:80,  kickFrom:30, tb:15, safety:15, ot:10, fd:10, fg:3, kick:1, conv:2},
-  6:  {len:80,  kickFrom:30, tb:15, safety:15, ot:10, fd:15, fg:4, kick:2, conv:1}
+  6:  {len:80,  kickFrom:30, tb:15, safety:15, ot:15, fd:15, fg:4, kick:2, conv:1}   // 6-man overtime from the 15 (Chuck, 2026-11-28)
 };
 const menLabel = men => men === 6 ? '6-man' : men === 8 ? '8-man' : '11-man';
 /* A roster line can carry the player's class: "7 Cole Brandt SR". The number and the name are what the game runs
