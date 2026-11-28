@@ -5754,7 +5754,8 @@ function weekGames(key, withHidden, withOpp){
   // One card per matchup. A gamecast with plays in it wins (two of them: the one with more plays, then the
   // newer one); a gamecast nobody has entered plays in doesn't hide a typed-in score. A hidden game takes no part.
   // A snapshot game has no plays to count, so it says for itself whether stats were kept on it.
-  const plays = x => x.kind === 'score' ? -1 : x.snap ? (hasStats(x) ? 1 : 0) : (x.plays && x.plays.length) || (x.box ? 1 : 0);
+  // A game following a host's live stats (Presto) counts as kept from the moment it's brought in, before the first play.
+  const plays = x => x.kind === 'score' ? -1 : x.snap ? (hasStats(x) ? 1 : 0) : (x.plays && x.plays.length) || (x.box || (x.feed && x.feed.presto) ? 1 : 0);
   const byPair = new Map();
   Object.values(out).forEach(x => { if (isHidden(x)) return; const k = pair(x); (byPair.get(k) || byPair.set(k, []).get(k)).push(x); });
   byPair.forEach(xs => {
