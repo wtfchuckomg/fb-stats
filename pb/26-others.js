@@ -177,15 +177,26 @@ function renderForeign(){
   el.hidden = !f;
   if (!f) return;
   const saved = (g.updated || 0) <= f.base;
-  el.innerHTML = `<span>Editing <b>${esc(scorerName(f.uid))}</b>’s game. Changes stay on this device until you save them back.</span>`
-    + `<button type="button" class="${saved ? 'done' : ''}" data-foreign="save">${ui.confirm === 'foreign' ? 'Save anyway' : saved ? 'Saved' : 'Save to their game'}</button>`
+  el.innerHTML = `<span>Editing <b>${esc(scorerName(f.uid))}</b>’s game. ${ui.confirm === 'foreign' ? 'They’ve saved since your last change, so yours are waiting.' : 'Your changes go live as you make them.'}</span>`
+    + `<button type="button" class="${saved ? 'done' : ''}" data-foreign="save">${ui.confirm === 'foreign' ? 'Save anyway' : saved ? 'Saved' : (foreignAuto || {}).busy ? 'Saving…' : 'Save to their game'}</button>`
     + `<button type="button" class="done" data-foreign="drop">${ui.confirm === 'drop' ? 'Tap again to close' : 'Close their game'}</button>`;
 }
 
-async function saveForeign(force){
+// Chuck, 2026-11-28: "they should see my updates live." The admin's changes to someone else's game save on their
+// own a moment after each one, so fans see them as they're made. The check stays: if the scorer has saved since,
+// it stops and asks (Save anyway) instead of writing over their plays, and waits there until he answers.
+var foreignAuto = {t:null, busy:false};   // var: renderForeign can run before this line does
+function autoForeign(game){
+  if (!game.foreign || !sync.user || sync.user.uid !== ADMIN_UID || ui.confirm === 'foreign') return;
+  clearTimeout(foreignAuto.t);
+  foreignAuto.t = setTimeout(() => { if (g === game && (game.updated || 0) > game.foreign.base) saveForeign(false, true); }, 800);
+}
+async function saveForeign(force, quiet){
   const f = g && g.foreign; if (!f) return;
   if (!sync.api || !sync.user || sync.user.uid !== ADMIN_UID) return toast('Sign in with the admin account first');
   const {fsM, fsdb} = sync.api, game = g, ref = fsM.doc(fsdb, 'pressbox', game.id);
+  if (foreignAuto.busy) return autoForeign(game);   // one save at a time; the next change goes after it
+  foreignAuto.busy = true; renderForeign();
   try {
     const snap = await fsM.getDoc(ref);
     if (!snap.exists()) return toast('That game is no longer in the database');
@@ -195,19 +206,23 @@ async function saveForeign(force){
       ui.confirm = 'foreign'; renderForeign();
       return toast('They’ve changed this game since you opened it — Save anyway to replace theirs');
     }
-    const now = Date.now();
+    const sent = game.updated || 0, now = Math.max(Date.now(), sent + 1);
     const out = Object.assign({}, game, {updated:now}); delete out.foreign;
     await fsM.setDoc(ref, {owner:d.owner, updated:now, public:!!d.public, week:gameWeek(out),
       title:`${out.teams.A.abbr} at ${out.teams.H.abbr}`, card:shareCard(out), json:JSON.stringify(out)});
-    game.updated = now; f.base = now; ui.confirm = null;
+    // A change made while this one was on its way is newer than what went up: it goes in the next save.
+    const changed = (game.updated || 0) !== sent;
+    game.updated = changed ? Math.max(game.updated, now + 1) : now;
+    f.base = now; ui.confirm = null;
     setCurrent(); renderForeign();
-    toast('Saved to their game');
+    if (!quiet) toast('Saved to their game');
+    if (changed) autoForeign(game);
   } catch (e) {
     const code = String((e && e.code) || '');
     toast(code.includes('permission')
       ? 'The database won’t let you change another scorer’s game yet. Publish the updated rules (firestore.rules) in the Firebase console.'
       : friendlySync(e) || 'Couldn’t save to their game');
-  }
+  } finally { foreignAuto.busy = false; renderForeign(); }
 }
 
 function dropForeign(){

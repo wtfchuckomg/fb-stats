@@ -196,8 +196,9 @@ const gameLink = id => location.hostname === 'stats.kansasmediarankings.com'
   ? `https://stats.kansasmediarankings.com/g/${encodeURIComponent(id)}/` : `${location.origin}${location.pathname}?game=${encodeURIComponent(id)}`;
 
 function syncPush(game, delay = 700){
-  // Another scorer's game (the admin editing it) is saved back to them by hand, in saveForeign.
-  if (!sync.user || !game || game.sample || game.foreign) return;
+  // Another scorer's game (the admin editing it) goes back to them through saveForeign, a moment after each change.
+  if (game && game.foreign) return autoForeign(game);
+  if (!sync.user || !game || game.sample) return;
   clearTimeout(sync.timers[game.id]);
   sync.timers[game.id] = setTimeout(() => pushNow(game.id), delay);
   sync.state = 'saving'; renderSync();
