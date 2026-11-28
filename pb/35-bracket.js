@@ -644,6 +644,12 @@ const BK_ROUND_DAYS = ['2026-10-30', '2026-11-06', '2026-11-13', '2026-11-20', '
 const BK_STATE_FRI = new Set(['1A', '2A', '4A']);
 const bkRoundDay = (cls, r) => r === 4 && !BK_STATE_FRI.has(cls) ? '2026-11-28' : BK_ROUND_DAYS[r];
 // Title-game kickoffs (2026). Replaced each year; a class not listed shows its day only.
+// A title game's kickoff, whoever made the game (Chuck, 2026-11-28: Carroll's was typed in as a plain score, with no time).
+function titleTime(x){
+  if (!x || !x.teams || !x.teams.A || !x.teams.H || !bkSched.info || gameDay(x) <= fromYmd(BK_WEEK8_END)) return '';
+  const i = bkSched.info.get([canonSchool(x.teams.A.name), canonSchool(x.teams.H.name)].sort().join('|'));
+  return i && i.r === 4 ? BK_STATE_TIME[i.cls] || '' : '';
+}
 const BK_STATE_TIME = {'6A':'1:00 PM', '5A':'6:00 PM', '3A':'12:00 PM', '8M-I':'7:00 PM', '8M-II':'11:00 AM', '6M':'3:00 PM'};
 // Week 9 games on Thursday the 29th, by a school in them: KPreps' "Thursday Games" list, checked 2026-10-29 (52 games),
 // and the two played away from either school.
@@ -708,9 +714,13 @@ function bkSchedRefresh(){
     bk.cls = was;
   }
   bkSched.info = info;
-  const sig = out.map(x => x.id).sort().join();
+  // The pairings count too: a title game typed in by hand takes its kickoff time from them (titleTime).
+  const sig = out.map(x => x.id).sort().join() + '|' + info.size;
   if (sig === bkSched.sig) return false;
   bkSched.list = out; bkSched.sig = sig;
+  // Boards drawn before the pairings were known (a title game's kickoff time comes from them) draw again.
+  clearTimeout(bkSched.redraw);
+  bkSched.redraw = setTimeout(() => { try { renderScores(); renderScoreboard(); renderHome(); } catch (e) {} }, 0);
   return true;
 }
 function bkLine(t, game, small, r = 0){
