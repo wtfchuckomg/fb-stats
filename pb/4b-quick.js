@@ -79,6 +79,40 @@ const PEN_PHRASES = [[/\boffsetting(?:\s+penalties|\s+fouls|\s+flags)?\b/g, ' pe
   [/\bface ?mask\b/g, 'fm'], [/\broughing the passer\b/g, 'rtp'], [/\broughing the kicker\b/g, 'rtk'], [/\bunsportsmanlike(?: conduct)?\b/g, 'uc'],
   [/\boffsides?\b/g, 'off'], [/\bhorse ?collar\b/g, 'hc'], [/\b(?:illegal )?block in the back\b/g, 'ibb'], [/\billegal motion\b/g, 'motion'],
   [/\billegal formation\b/g, 'form'], [/\bintentional grounding\b/g, 'ig'], [/\billegal(?:ly)? touch(?:ing|ed)?\b/g, 'touch'], [/\bunnecessary roughness\b/g, 'ur']];
+// Players by name, the way a stat crew's play-by-play writes them (Chuck, 2026-11-28: "Davon Morrison rush for 5
+// yards to the DERBY20, PENALTY DERBY holding (Arieus Finley) 7 yards to the DERBY08, NO PLAY" should just go in).
+// A roster name, or an initial and a last name only one player has, becomes that side's letter and number: "d 7".
+function rosterWords(s){
+  const {key} = quickTeams(), people = [], rx = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  ['A', 'H'].forEach(side => { const r = (g.teams[side] || {}).roster || {};
+    for (const k in r){ const nm = playerName(r[k] || '').toLowerCase().replace(/[^a-z' -]/g, '').replace(/\s+/g, ' ').trim();
+      if (nm.includes(' ')) people.push({side, no:rosterNum(k, side), nm, first:nm[0], last:nm.split(' ').pop()}); } });
+  people.sort((a, b) => b.nm.length - a.nm.length)
+    .forEach(p => { s = s.replace(new RegExp(`\\b${rx(p.nm)}\\b`, 'g'), ` ${key[p.side]} ${p.no} `); });
+  people.filter(p => people.filter(q => q.last === p.last && q.first === p.first).length === 1)
+    .forEach(p => { s = s.replace(new RegExp(`\\b${p.first}\\.?\\s*${rx(p.last)}\\b`, 'g'), ` ${key[p.side]} ${p.no} `); });
+  return s;
+}
+// A stat crew's own phrasing, after the names are numbers: "penalty derby holding (d 5) 7 yards to the derby08, no
+// play" is pen d 7 holding 5 np, and the tacklers they put in brackets, "(m 3; m 44)", are tacklers.
+function crewWords(s){
+  const tm = '([a-z]+)', pl = '([a-z]+)\\s+(\\d+)';
+  return s
+    .replace(/\b(?:for\s+)?(?:a\s+)?loss\s+of\s+(\d+)/g, ' -$1 ')
+    // "pass incomplete to d 7": the receiver it was meant for
+    .replace(new RegExp(`\\bpass\\s+incomplete\\s+(?:to|intended for)\\s+${pl}`, 'g'), (m, t, n) => ` inc ${n} `)
+    // "intercepted by m 1 at the derby20, m 1 return 4 yards to the derby16": picked at the 20, run back 4
+    .replace(new RegExp(`\\bintercepted\\s+by\\s+${pl}\\s+at\\s+the\\s+([a-z]+)\\s*(\\d{1,2})\\s*,?\\s*(?:[a-z]+\\s+\\d+\\s+)?returns?\\s+(?:for\\s+)?(-?\\d+)\\s*yards?(?:\\s+to\\s+the\\s+[a-z]+\\s*\\d+)?`, 'g'),
+      (m, t, n, at, an, ry) => ` int ${n} ${ry} at ${at}${an} `)
+    .replace(new RegExp(`\\bpenalty\\s+${tm}\\s+([a-z' ]+?)\\s*(?:\\(\\s*${pl}\\s*\\))?\\s*(\\d+)\\s*yards?(?:\\s+to\\s+the\\s+[a-z]+\\s*\\d+)?`, 'g'),
+      (m, t, foul, pt, pn, y) => ` pen ${t} ${y} ${foul} ${pn || ''} `)
+    .replace(new RegExp(`\\bpenalty\\s+${tm}\\s+([a-z' ]+?)\\s*(?:\\(\\s*${pl}\\s*\\))?\\s+declined\\b`, 'g'),
+      (m, t, foul, pt, pn) => ` pen ${t} ${foul} ${pn || ''} dec `)
+    .replace(/,?\s*\bno play\b\.?/g, ' np ')
+    .replace(new RegExp(`\\(\\s*${pl}(?:\\s*[;,]\\s*${pl})?\\s*\\)`, 'g'),
+      (m, t1, n1, t2, n2) => ` tackled by ${t1} ${n1}${n2 ? ` and ${t2} ${n2}` : ''} `)
+    .replace(/\b(to|at|on)\s+the\s+([a-z]+)(\d{1,2})\b/g, ' $1 the $2 $3 ');
+}
 function plainWords(line){
   const {map} = quickTeams(), team = w => !!w && !!map[w];
   let s = ' ' + String(line).toLowerCase().replace(/#/g, '') + ' ';
@@ -86,6 +120,7 @@ function plainWords(line){
   [g.teams.A, g.teams.H].map(t => [String(t.name || '').toLowerCase().trim(), String(t.abbr || '').toLowerCase()])
     .sort((x, y) => y[0].length - x[0].length)
     .forEach(([name, ab]) => { if (name && ab && name !== ab) s = s.replace(new RegExp(`\\b${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'g'), ` ${ab} `); });
+  s = crewWords(rosterWords(s));
   PEN_PHRASES.forEach(([re, code]) => { s = s.replace(re, ` ${code} `); });
   const who = '(?:([a-z]+)\\s*)?', num = '(\\d+)';                // an optional team word ("r0" or "r 0"), then a player number
   const keep = w => w && !team(w) ? w + ' ' : '';                  // a word that wasn't a team stays
