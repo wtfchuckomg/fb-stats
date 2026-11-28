@@ -60,8 +60,8 @@ function renderBoard(){
       <div class="st-scorebox"><div class="st-score"><span>${st.score[s]}</span>${has ? '<span class="st-poss" title="Has the ball"></span>' : ''}${won === s ? '<i class="st-win" title="Won"></i>' : ''}</div>
         ${st.final ? '' : `<div class="st-tos" title="${st.to[s]} timeout${st.to[s] === 1 ? '' : 's'} left">${dots(s)}</div>`}</div></div>`;
   };
-  const clockOn = !st.final && st.q <= 4;
-  const per = st.final ? `Final${st.q > 4 ? '/OT' : ''}` : perShort(st.q);
+  const half = atHalf(g, st), clockOn = !st.final && st.q <= 4 && !(half && ui.viewer);
+  const per = st.final ? `Final${st.q > 4 ? '/OT' : ''}` : half ? 'Halftime' : perShort(st.q);
   const go = g.clk.run
     ? '<svg viewBox="0 0 12 12"><rect x="1" y="1" width="3.6" height="10"/><rect x="7.4" y="1" width="3.6" height="10"/></svg>'
     : '<svg viewBox="0 0 12 12"><path d="M2 1l9 5-9 5z"/></svg>';

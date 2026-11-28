@@ -2761,8 +2761,8 @@ function renderBoard(){
       <div class="st-scorebox"><div class="st-score"><span>${st.score[s]}</span>${has ? '<span class="st-poss" title="Has the ball"></span>' : ''}${won === s ? '<i class="st-win" title="Won"></i>' : ''}</div>
         ${st.final ? '' : `<div class="st-tos" title="${st.to[s]} timeout${st.to[s] === 1 ? '' : 's'} left">${dots(s)}</div>`}</div></div>`;
   };
-  const clockOn = !st.final && st.q <= 4;
-  const per = st.final ? `Final${st.q > 4 ? '/OT' : ''}` : perShort(st.q);
+  const half = atHalf(g, st), clockOn = !st.final && st.q <= 4 && !(half && ui.viewer);
+  const per = st.final ? `Final${st.q > 4 ? '/OT' : ''}` : half ? 'Halftime' : perShort(st.q);
   const go = g.clk.run
     ? '<svg viewBox="0 0 12 12"><rect x="1" y="1" width="3.6" height="10"/><rect x="7.4" y="1" width="3.6" height="10"/></svg>'
     : '<svg viewBox="0 0 12 12"><path d="M2 1l9 5-9 5z"/></svg>';
@@ -5513,6 +5513,17 @@ const gameWeek = x => weekKey(gameDay(x).getTime());
 const qsLib = () => db.scores || (db.scores = {});
 // Forfeits are set on team pages (Chuck, 2026-11-01); 'ff' shows here only on a game that already is one.
 const QS_PER = [['pre', 'Pre'], ['1', '1st'], ['2', '2nd'], ['half', 'Half'], ['3', '3rd'], ['4', '4th'], ['ot', 'OT'], ['final', 'Final'], ['fot', 'OT/F'], ['ff', 'Forfeit']];
+// Halftime lasts until the third quarter's first real play (Chuck, 2026-11-28): a timeout, a spot or a note logged
+// during the break doesn't start the second half.
+function atHalf(x, st){
+  if (!st || st.q !== 3 || st.final || !x || !x.plays) return false;
+  for (let i = x.plays.length - 1; i >= 0; i--){
+    const t = x.plays[i].t;
+    if (t === 'endq') return true;
+    if (['run', 'pass', 'punt', 'ko', 'fg', 'try', 'pen'].includes(t)) return false;
+  }
+  return false;
+}
 const QS_STATUS = {pre:'Pregame', half:'Halftime', ot:'OT', final:'Final', fot:'Final/OT', ff:'Forfeit'};
 // Over and done: a final, a final that went to overtime, or a forfeit.
 const qsOver = per => per === 'final' || per === 'fot' || per === 'ff';
@@ -5870,7 +5881,7 @@ function summary0(x){
   else {
     live = true;
     const last = x.plays[x.plays.length - 1], c = x.clk;
-    if (last.t === 'endq' && st.q === 3) status = 'Halftime';
+    if (atHalf(x, st)) status = 'Halftime';
     else if (st.q > 4) status = perShort(st.q);
     else status = `${c && clockUsed(x) ? mmss(c.run ? c.s - (Date.now() - c.at) / 1000 : c.s) + ' - ' : ''}${ord(st.q)}`;
   }
@@ -6574,7 +6585,7 @@ function gameStory(x, m, po){
 // Where a game stands, for a live card and the Scoreboard menu: "2nd & 7" and "SOU 29". Only a game scored play by play knows.
 function gameSit(x, m){
   const r = m.rp, st = r && r.st;
-  if (!st || !m.live || x.box || !(x.plays || []).length || st.final) return null;
+  if (!st || !m.live || x.box || !(x.plays || []).length || st.final || atHalf(x, st)) return null;
   const FL = r.FL, pos = st.phase === 'kick' ? st.kickFrom : st.spot;
   const down = st.phase === 'kick' ? (st.kickKind === 'free' ? 'Free kick' : 'Kickoff') : st.phase === 'try' ? 'Try'
     : `${ord(st.down)} & ${st.ltg >= FL ? 'Goal' : fy(st.ltg - st.spot)}`;

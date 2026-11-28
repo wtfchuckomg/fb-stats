@@ -397,7 +397,7 @@ function gameStory(x, m, po){
 // Where a game stands, for a live card and the Scoreboard menu: "2nd & 7" and "SOU 29". Only a game scored play by play knows.
 function gameSit(x, m){
   const r = m.rp, st = r && r.st;
-  if (!st || !m.live || x.box || !(x.plays || []).length || st.final) return null;
+  if (!st || !m.live || x.box || !(x.plays || []).length || st.final || atHalf(x, st)) return null;
   const FL = r.FL, pos = st.phase === 'kick' ? st.kickFrom : st.spot;
   const down = st.phase === 'kick' ? (st.kickKind === 'free' ? 'Free kick' : 'Kickoff') : st.phase === 'try' ? 'Try'
     : `${ord(st.down)} & ${st.ltg >= FL ? 'Goal' : fy(st.ltg - st.spot)}`;

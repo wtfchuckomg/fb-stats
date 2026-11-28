@@ -36,6 +36,17 @@ const gameWeek = x => weekKey(gameDay(x).getTime());
 const qsLib = () => db.scores || (db.scores = {});
 // Forfeits are set on team pages (Chuck, 2026-11-01); 'ff' shows here only on a game that already is one.
 const QS_PER = [['pre', 'Pre'], ['1', '1st'], ['2', '2nd'], ['half', 'Half'], ['3', '3rd'], ['4', '4th'], ['ot', 'OT'], ['final', 'Final'], ['fot', 'OT/F'], ['ff', 'Forfeit']];
+// Halftime lasts until the third quarter's first real play (Chuck, 2026-11-28): a timeout, a spot or a note logged
+// during the break doesn't start the second half.
+function atHalf(x, st){
+  if (!st || st.q !== 3 || st.final || !x || !x.plays) return false;
+  for (let i = x.plays.length - 1; i >= 0; i--){
+    const t = x.plays[i].t;
+    if (t === 'endq') return true;
+    if (['run', 'pass', 'punt', 'ko', 'fg', 'try', 'pen'].includes(t)) return false;
+  }
+  return false;
+}
 const QS_STATUS = {pre:'Pregame', half:'Halftime', ot:'OT', final:'Final', fot:'Final/OT', ff:'Forfeit'};
 // Over and done: a final, a final that went to overtime, or a forfeit.
 const qsOver = per => per === 'final' || per === 'fot' || per === 'ff';
@@ -393,7 +404,7 @@ function summary0(x){
   else {
     live = true;
     const last = x.plays[x.plays.length - 1], c = x.clk;
-    if (last.t === 'endq' && st.q === 3) status = 'Halftime';
+    if (atHalf(x, st)) status = 'Halftime';
     else if (st.q > 4) status = perShort(st.q);
     else status = `${c && clockUsed(x) ? mmss(c.run ? c.s - (Date.now() - c.at) / 1000 : c.s) + ' - ' : ''}${ord(st.q)}`;
   }
