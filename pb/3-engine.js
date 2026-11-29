@@ -146,7 +146,9 @@ function replay(g, upto = g.plays.length, from = 0){
     if (n === '' || n == null) return ab(s);
     if (n === 'team') return 'TEAM';
     const who = playerName(rosterGet(T[s].roster, n, s)) || playerName(rosterGet(T[s].roster, worn(s, n), s)) || playerName(fillName(T[s].name, worn(s, n), s));
-    return who ? `#${n} ${who.split(' ').slice(-1)[0]}` : `#${n}`;
+    // A host's second #1 comes in as "1A" to keep the two apart; it reads as the 1 on his jersey (Chuck, 2026-11-28).
+    const no = String(n).replace(/^(\d{1,2})[A-Z]$/i, '$1');
+    return who ? `#${no} ${who.split(' ').slice(-1)[0]}` : `#${no}`;
   };
   // Scoring plays go by full name, no number (Chuck, 2026-10-19): "#3 Lewis" becomes "Keason Lewis" wherever a
   // roster on either side has #3 with that last name. A number with no name behind it stays as it is.
