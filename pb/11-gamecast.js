@@ -153,7 +153,7 @@ function playsList(oldFirst = false){
     // Viewers get outcomes only: no typed shorthand, no bookkeeping tags.
     const tags = ui.viewer ? e.tags.filter(([, t]) => t !== 'Spot') : e.tags;
     let h = `<button type="button" class="pl ${open ? 'open' : ''}" data-row="${e.i}">
-      <div><div class="pl-clk">${e.clk != null ? mmss(e.clk) : '—'}</div><span class="pl-no">Play ${num[e.i]}</span></div>
+      <div><div class="pl-clk">${e.clk != null && !(g.plays[e.i] || {}).clkGuess ? mmss(e.clk) : '—'}</div><span class="pl-no">Play ${num[e.i]}</span></div>
       <div><div class="pl-sit">${['endq', 'final'].includes(e.t) ? '' : esc(e.sit)}${(() => { const q = playSrc(e); return q ? ` <code class="qsrc">${esc(q)}</code>` : ''; })()}</div>
       <div class="pl-txt">${e.wiped ? `<s>${esc(e.wiped)}</s> ` : ''}${esc(e.text)}${tags.length ? `<span class="tags">${tagHtml(tags)}</span>` : ''}</div></div></button>`;
     // Editing a play, or adding one before it, opens the entry box right there in the log (Chuck, 2026-11-05);

@@ -940,5 +940,7 @@ function replay(g, upto = g.plays.length, from = 0){
   if (g.statBox && !g.box && !from && upto >= g.plays.length) statBoxInto(g, S);   // tracked, with the player stats from a box score
   if (g.lines && upto >= g.plays.length) applyLines(g.lines, st);   // a typed line score wins over the plays
   const open = st.drive ? [{...st.drive, res:'In progress', open:true}] : [];
+  // A host's own time of possession (Presto's team totals), where they kept the clock and we only have drive starts.
+  if (g.topFix && !from && upto >= g.plays.length) ['A', 'H'].forEach(s => { if (+g.topFix[s] > 0) S.team[s].top = +g.topFix[s]; });
   return {st, S, log, scoring, drives:drives.concat(open), sit:sit(), yl, nm, ab, FL, RU, box:!!g.box};
 }

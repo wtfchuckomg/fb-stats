@@ -1843,6 +1843,7 @@ function prestoGame(xml, ids, edits){
     // everything shown reads #1 (nm() in the engine) with his own name.
     const raw = at(p, 'uni'), nm = at(p, 'name').trim(), n = raw;
     if (!/^\d{1,2}[A-Z]?$/i.test(raw) || !nm || /^team$/i.test(nm)) return;
+    if (/[A-Z]$/i.test(raw) && at(p, 'gp') === '0') return;   // a lettered extra who never got in: nothing to show
     roster[s][raw] = nm;
     const k = nm.toLowerCase();
     if (!byName.has(k)) byName.set(k, {side:s, n}); else if (byName.get(k) && byName.get(k).side !== s) byName.set(k, null);   // the same name on both sides: no guess
@@ -1948,6 +1949,14 @@ function prestoGame(xml, ids, edits){
           p = {t:'pass', ...(who ? {qb:who} : {}), ...(to ? {to} : {}), res:'c', y:td && toGoal != null ? toGoal : y};
           const tk = tacklers(t); if (tk.length) p.tk = tk;
         } else { skipped.push(t); return; }
+        // "…, Brittyn St. for 2 yards to the WICHITA-36": a lateral after the catch or carry.
+        const lt = /\bfor (?:no gain|loss of \d+ yards?|-?\d+ yards?) to the [^,]+?, (?!fumble|PENALTY)([A-Z][^,()]+?) for (no gain|loss of (\d+) yards?|(-?\d+) yards?) to the/i.exec(t);
+        if (lt && (p.t === 'run' || p.res === 'c')){ const r2 = num(lt[1]); if (r2) p.lat = {r:r2, y:lt[3] ? -lt[3] : lt[4] ? +lt[4] : 0}; }
+        // A fumble is measured to where it was recovered (their stat sheet: Brendel 12 then recovered 2 yards on is 14).
+        if (fum && fum.at && c0 && (p.t === 'run' || p.res === 'c') && !td){
+          const rec = posIn(fum.at, O), gain = p.t === 'run' ? p.y : p.y;
+          if (rec != null && rec !== c0.spot + gain + ((p.lat && p.lat.y) || 0)){ p.y = rec - c0.spot - ((p.lat && p.lat.y) || 0); delete fum.at; }
+        }
         if (fum) p.fum = fum;
       } else if (type === 'K'){
         const m = t.match(/^(.+?) kickoff (\d+) yards? to the/i), k = m && num(m[1]);
@@ -1988,12 +1997,24 @@ function prestoGame(xml, ids, edits){
         add({t:'pen', pen}, lastTD ? null : w, clk, pid); return;
       } else { skipped.push(t); return; }
       // A flag that didn't wipe the play out: the play counts, and the flag follows it.
+      // A flag that didn't wipe the play out is marked off after it, the way their sheet counts it: the play keeps the
+      // first down it earned, and the flag isn't a second one (5A: Carroll's face mask after a run that made the line).
+      if (pen && !noPlay) p.pen = {...pen, enf:'dead'};
       add(p, w, clk, pid);
-      if (pen && !noPlay) add({t:'pen', pen}, null, null, pid && pid + '/pen');
       lastTD = td;
     });
   });
-  if (E.ins.end) E.ins.end.forEach(q2 => { plays.push(q2); want.push(null); });   // added by hand after their last row
+  if (E.ins.end) E.ins.end.forEach(q2 => { plays.push(q2); want.push(null); });
+  // Their crew times only the start of each drive, so a play with no time takes the next time known in its quarter
+  // (0:00 once the quarter is over): drives, and time of possession, come out as their sheet has them. Marked as
+  // worked out, so the play-by-play doesn't show it.
+  { let nxt = null;
+    for (let i = plays.length - 1; i >= 0; i--){
+      const p = plays[i];
+      if (p.t === 'endq' || p.t === 'final'){ nxt = 0; continue; }
+      if (p.clk != null){ nxt = p.clk; continue; }
+      if (nxt != null && !['set'].includes(p.t)) plays[i] = {...p, clk:nxt, clkGuess:true};
+    } }   // added by hand after their last row
   if (at(status, 'complete') === 'Y'){ while (q < 4){ plays.push({t:'endq', ps:`end${q}`}); want.push(null); q++; } plays.push({t:'endq', ps:`end${q}`}); want.push(null); plays.push({t:'final', ps:'final'}); want.push(null); }
 
   // The ball where their crew says it was before each play (the TurboStats import's way: a few passes, each replaying
@@ -2017,7 +2038,9 @@ function prestoGame(xml, ids, edits){
         return sc == null ? pc : pc == null ? sc : Math.min(sc, pc); })()),
     clkUsed:true, plays
   };
-  game.feed.clk = game.clk.s;   // the last time their crew set, so a later check can tell when it moves
+  game.feed.clk = game.clk.s;
+  const topOf = el => { const v = at(el && el.querySelector('totals misc'), 'top'), m = String(v).match(/^(\d+):(\d{2})$/); return m ? +m[1] * 60 + +m[2] : 0; };
+  if (topOf(tV) || topOf(tH)) game.topFix = {A:topOf(tV), H:topOf(tH)};   // the last time their crew set, so a later check can tell when it moves
   const theirs = {A:+at(tV && tV.querySelector('linescore'), 'score') || 0, H:+at(tH && tH.querySelector('linescore'), 'score') || 0};
   return {game, skipped, theirs, want};
 }
@@ -2045,7 +2068,7 @@ async function prestoImport(link){
   if (!ids) throw new Error('That isn’t a prestolivestats.com game link.');
   const {xml} = await prestoFetch(ids);
   const old = db.games[`ps-${ids.event}`];   // brought in again: built over once, then new plays only
-  const {game, skipped, theirs} = prestoGame(xml, ids, old && old.feed && old.feed.edits);
+  const {game, skipped, theirs} = prestoGame(xml, ids);   // brought in again: read fresh, the way their final sheet has it
   if (old){ game.created = old.created || game.created; game.date = game.set.date = old.date || game.date; }
   db.games[game.id] = game; g = game; resetUi(); save(); refresh();
   const ours = replay(game).st.score, A = game.teams.A, H = game.teams.H;
@@ -2090,6 +2113,7 @@ async function prestoTick(){
           ['A', 'H'].forEach(s => { x.teams[s].roster = {...game.teams[s].roster, ...(x.teams[s].roster || {})}; });
           x.roster = {A:x.teams.A.roster, H:x.teams.H.roster}; x.set.roster = x.roster; x.clkUsed = true;
           x.feed = {...x.feed, done:game.feed.done, clk:game.clk.s, named:!prestoMissing(x, game)};
+          if (game.topFix) x.topFix = game.topFix;
           x.updated = Date.now(); db.games[x.id] = x; persist(); syncPush(x, 0);
           if (g && g.id === x.id) refresh();
           continue;
