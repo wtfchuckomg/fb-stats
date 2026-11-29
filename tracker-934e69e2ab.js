@@ -1896,7 +1896,7 @@ function prestoGame(xml, ids, edits){
   const qtrs = [...xml.querySelectorAll('plays > qtr')];
   qtrs.forEach(qel => {
     const qn = +at(qel, 'number') || q + 1;
-    while (q && q < qn){ plays.push({t:'endq'}); want.push(null); q++; }
+    while (q && q < qn){ plays.push({t:'endq', ps:`end${q}`}); want.push(null); q++; }
     q = qn;
     qel.querySelectorAll('play').forEach(pl => {
       const pid = at(pl, 'playid') || null;
@@ -1990,30 +1990,19 @@ function prestoGame(xml, ids, edits){
     });
   });
   if (E.ins.end) E.ins.end.forEach(q2 => { plays.push(q2); want.push(null); });   // added by hand after their last row
-  if (at(status, 'complete') === 'Y'){ while (q < 4){ plays.push({t:'endq'}); want.push(null); q++; } plays.push({t:'endq'}); want.push(null); plays.push({t:'final'}); want.push(null); }
+  if (at(status, 'complete') === 'Y'){ while (q < 4){ plays.push({t:'endq', ps:`end${q}`}); want.push(null); q++; } plays.push({t:'endq', ps:`end${q}`}); want.push(null); plays.push({t:'final', ps:'final'}); want.push(null); }
 
   // The ball where their crew says it was before each play (the TurboStats import's way: a few passes, each replaying
   // the game once and putting a "set" wherever the reading has drifted).
   const firstK = xml.querySelector('play[type="K"]'), fk = firstK && ctx(at(firstK, 'context'));
   const shell = {set:{qtr:+at(xml.querySelector('rules'), 'mins') || 12, men:11, firstKick:fk ? fk.poss : 'H'},
     teams:{A:{name:'A', abbr:'A', roster:{}}, H:{name:'H', abbr:'H', roster:{}}}};
-  for (let pass = 0; pass < 8; pass++){
-    const log = replay({...shell, plays}).log, ins = [];
-    log.forEach(e => {
-      const wt = want[e.i]; if (!wt) return;
-      if (e.phase === 'try'){ ins.push([e.i, {t:'try', kind:'kick', res:'no'}]); return; }
-      if (e.phase !== 'play') return;
-      if (e.poss === wt.poss && e.spot === wt.spot && e.down === wt.down) return;
-      ins.push([e.i, {t:'set', poss:wt.poss, spot:wt.spot, down:wt.down, ...(wt.togo ? {togo:wt.togo} : {goal:1})}]);
-    });
-    if (!ins.length) break;
-    ins.reverse().forEach(([i, p]) => { plays.splice(i, 0, p); want.splice(i, 0, null); });
-  }
+  prestoSquare(shell, plays, want);
 
   const date = turboDate(at(venue, 'date'));
   const game = {
     id:`ps-${ids.event}`, created:Date.now(), updated:Date.now(), share:true, from:'presto', src:prestoUrl(ids),
-    feed:{presto:ids, done:at(status, 'complete') === 'Y', ...(edits ? {edits} : {})},
+    feed:{presto:ids, done:at(status, 'complete') === 'Y', append:true, ...(edits ? {edits} : {})},
     teams:{A:{...team(tV, 'A'), roster:roster.A}, H:{...team(tH, 'H'), roster:roster.H}},
     set:{...shell.set, date, roster:{A:roster.A, H:roster.H}}, roster:{A:roster.A, H:roster.H},
     // The clock their crew is running (Chuck, 2026-11-28: "it's not updating the time"), not just the times on plays.
@@ -2026,7 +2015,24 @@ function prestoGame(xml, ids, edits){
   };
   game.feed.clk = game.clk.s;   // the last time their crew set, so a later check can tell when it moves
   const theirs = {A:+at(tV && tV.querySelector('linescore'), 'score') || 0, H:+at(tH && tH.querySelector('linescore'), 'score') || 0};
-  return {game, skipped, theirs};
+  return {game, skipped, theirs, want};
+}
+
+// Put the ball where their crew says it was before each play that has a "want", replaying a few times and putting a
+// "set" ahead of any play where the reading has drifted. plays and want change in place.
+function prestoSquare(shell, plays, want){
+  for (let pass = 0; pass < 8; pass++){
+    const log = replay({...shell, plays}).log, ins = [];
+    log.forEach(e => {
+      const wt = want[e.i]; if (!wt) return;
+      if (e.phase === 'try'){ ins.push([e.i, {t:'try', kind:'kick', res:'no'}]); return; }
+      if (e.phase !== 'play') return;
+      if (e.poss === wt.poss && e.spot === wt.spot && e.down === wt.down) return;
+      ins.push([e.i, {t:'set', poss:wt.poss, spot:wt.spot, down:wt.down, ...(wt.togo ? {togo:wt.togo} : {goal:1})}]);
+    });
+    if (!ins.length) break;
+    ins.reverse().forEach(([i, p]) => { plays.splice(i, 0, p); want.splice(i, 0, null); });
+  }
 }
 
 /* ---------- bringing one in, and keeping up with it ---------- */
@@ -2034,7 +2040,7 @@ async function prestoImport(link){
   const ids = prestoIds(link);
   if (!ids) throw new Error('That isn’t a prestolivestats.com game link.');
   const {xml} = await prestoFetch(ids);
-  const old = db.games[`ps-${ids.event}`];
+  const old = db.games[`ps-${ids.event}`];   // brought in again: built over once, then new plays only
   const {game, skipped, theirs} = prestoGame(xml, ids, old && old.feed && old.feed.edits);
   if (old){ game.created = old.created || game.created; game.date = game.set.date = old.date || game.date; }
   db.games[game.id] = game; g = game; resetUi(); save(); refresh();
@@ -2059,7 +2065,29 @@ async function prestoTick(){
         if (g && g.id === x.id && (ui.editing != null || ui.type || ui.qtext || ui.qedit)) continue;
         if (prestoFollow.seen[x.id] === text) continue;   // nothing new, not even the clock
         prestoFollow.seen[x.id] = text;
-        const {game} = prestoGame(xml, x.feed.presto, x.feed.edits);
+        // The one rebuild reads their feed fresh: a fix saved before this was often the reset box saving their own version.
+        const {game, want} = prestoGame(xml, x.feed.presto, x.feed.append ? x.feed.edits : null);
+        // Every play is final once it's in (Chuck, 2026-11-28: "the refresh only adds new plays but does not affect previous
+        // entries. Only manual changes can change previous plays"): a read only adds what's new. The first read after this
+        // came in builds the game once over, so every play carries their id to be known by.
+        if (x.feed.append){
+          const known = new Set(x.plays.map(p => p.ps).filter(Boolean)), add = [], addW = [];
+          game.plays.forEach((p, k) => { if (p.ps && !known.has(p.ps)){ add.push(p); addW.push(want[k]); } });
+          const sameClk2 = x.feed.clk === game.clk.s;
+          if (!add.length && sameClk2 && !!game.feed.done === !!x.feed.done) continue;
+          if (add.length){
+            const plays = x.plays.concat(add), w = x.plays.map(() => null).concat(addW);
+            prestoSquare({set:{...x.set}, teams:{A:{name:'A', abbr:'A', roster:{}}, H:{name:'H', abbr:'H', roster:{}}}}, plays, w);
+            x.plays = plays;
+          }
+          if (!sameClk2) x.clk = game.clk;
+          x.clkUsed = true; x.roster = game.roster; ['A', 'H'].forEach(s => { x.teams[s].roster = game.teams[s].roster; });
+          x.set.roster = game.set.roster;
+          x.feed = {...x.feed, done:game.feed.done, clk:game.clk.s};
+          x.updated = Date.now(); db.games[x.id] = x; persist(); syncPush(x, 0);
+          if (g && g.id === x.id) refresh();
+          continue;
+        }
         const sameSet = ['firstKick', 'qtr', 'men'].every(k => x.set[k] === game.set[k]);
         // Their crew sets the time only at a change of possession, a score or a timeout (Chuck, 2026-11-28): their clock
         // replaces ours only when theirs moves, so a time set or a clock run by hand in between stays.
@@ -2069,7 +2097,7 @@ async function prestoTick(){
         // plays are built for the real one (5A, 2026-11-28: Blue Valley had Carroll's ball until this was copied over).
         x.plays = game.plays; x.roster = game.roster; x.clkUsed = true;
         if (!sameClk) x.clk = game.clk;
-        x.feed = {...game.feed, clk:game.clk.s, ...(x.feed.edits ? {edits:x.feed.edits} : {})};
+        x.feed = {...game.feed, clk:game.clk.s, append:true};
         Object.assign(x.set, {firstKick:game.set.firstKick, qtr:game.set.qtr, men:game.set.men, roster:game.set.roster});
         ['A', 'H'].forEach(s => { x.teams[s].roster = game.teams[s].roster; });
         x.updated = Date.now(); db.games[x.id] = x; persist(); syncPush(x, 0);
