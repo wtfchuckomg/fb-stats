@@ -1838,14 +1838,14 @@ function prestoGame(xml, ids, edits){
   const playersOf = (el, vh) => [...(el ? el.querySelectorAll('player') : []), ...[...xml.querySelectorAll('fbgame > dnp')].filter(d => at(d, 'vh') === vh).flatMap(d => [...d.querySelectorAll('player')])];
   [['A', tV, 'V'], ['H', tH, 'H']].forEach(([s, el, vh]) => playersOf(el, vh).forEach(p => {
     const n = at(p, 'uni'), nm = at(p, 'name').trim();
-    if (!/^\d{1,2}$/.test(n) || !nm || /^team$/i.test(nm)) return;
+    if (!/^\d{1,2}[A-Z]?$/i.test(n) || !nm || /^team$/i.test(nm)) return;   // "1A": a second #1 (Blue Valley, 2026-11-28)
     roster[s][n] = nm;
     const k = nm.toLowerCase();
     if (!byName.has(k)) byName.set(k, {side:s, n}); else if (byName.get(k) && byName.get(k).side !== s) byName.set(k, null);   // the same name on both sides: no guess
   }));
   const num = nm => { const w = byName.get(String(nm || '').trim().toLowerCase()); return w ? w.n : null; };
   const sideOfName = nm => { const w = byName.get(String(nm || '').trim().toLowerCase()); return w ? w.side : null; };
-  const codeSide = c => { const u = String(c || '').trim().toUpperCase(); return u === id.A.toUpperCase() ? 'A' : u === id.H.toUpperCase() ? 'H' : null; };
+  const codeSide = c => { const u = String(c || '').trim().toUpperCase(); return u === id.A.trim().toUpperCase() ? 'A' : u === id.H.trim().toUpperCase() ? 'H' : null; };
   const nameSide = nm => { const n = canonSchool(nm); return n === canonSchool(at(tV, 'name')) || n === canonSchool(school(at(tV, 'name'))) ? 'A'
     : n === canonSchool(at(tH, 'name')) || n === canonSchool(school(at(tH, 'name'))) ? 'H' : null; };
 
@@ -1857,7 +1857,7 @@ function prestoGame(xml, ids, edits){
   };
   // "SHAWNEE-47", "DERBY15", "50 yardline": a spot in the text, as {side, n}.
   const rx = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const SPOT = new RegExp(`(${rx(id.A)}|${rx(id.H)})(\\d{1,2})|50 yardline`, 'i');
+  const SPOT = new RegExp(`(${rx(id.A.trim())}|${rx(id.H.trim())})\\s?(\\d{1,2})|50 yardline`, 'i');   // "DERBY15" or "OP-BLUE 35"
   const spotIn = t => { const m = String(t || '').match(SPOT); if (!m) return null; return m[1] ? {side:codeSide(m[1]), n:+m[2]} : {side:null, n:FL / 2}; };
   const posIn = (sp, s) => sp ? (sp.side == null ? FL / 2 : sp.side === s ? sp.n : FL - sp.n) : null;   // yards from s's own goal
   const yardsIn = t => { const m = String(t).match(/for (no gain|loss of (\d+) yards?|(-?\d+) yards?)/i); return m ? (m[2] ? -m[2] : m[3] ? +m[3] : 0) : null; };
@@ -1871,11 +1871,14 @@ function prestoGame(xml, ids, edits){
   };
   // "fumble by X recovered by DERBY Y at SHAWNEE-37"
   const fumIn = (t, carrierSide) => {
-    const m = String(t).match(/fumble by (.+?) recovered by (\S+) (.+?) at (?:the )?(\S+?\d{1,2}|50 yardline)/i);
+    const m = String(t).match(/fumble by (.+?) recovered by (\S+) (.+?) at (?:the )?(\S+? ?\d{1,2}|50 yardline)/i);
     if (!/fumble by/i.test(t)) return null;
     if (!m) return {lost:false};
     const rs = codeSide(m[2]), by = num(m[3]), sp = spotIn(m[4]);
-    return {lost:rs ? rs !== carrierSide : false, ...(by ? {by} : {}), ...(sp && sp.side ? {at:sp} : {})};
+    // "Aedyn Acosta return 6 yards to the OP-BLUE 29": the run back after the recovery (5A, 2026-11-28).
+    const back = String(t).slice(m.index + m[0].length).match(/^,? (.+?) return (-?\d+|loss of (\d+)) yards?/i);
+    const ry = back ? (back[3] ? -back[3] : +back[2]) : 0;
+    return {lost:rs ? rs !== carrierSide : false, ...(by ? {by} : {}), ...(sp && sp.side ? {at:sp} : {}), ...(ry ? {ry} : {})};
   };
 
   const plays = [], want = [];
@@ -1909,7 +1912,8 @@ function prestoGame(xml, ids, edits){
       }
       if (/^(Start|End) of /i.test(t)) return;               // the quarters come from their own groups
       const td = /TOUCHDOWN/.test(t), noPlay = /NO PLAY/i.test(t), pen = penIn(t);
-      if (noPlay && pen){ add({t:'pen', pen}, w, clk, pid); lastTD = false; return; }
+      // A flag between a touchdown and its try belongs to the try: no spot of its own, and the try still comes.
+      if (noPlay && pen){ add({t:'pen', pen}, lastTD ? null : w, clk, pid); if (!lastTD) lastTD = false; return; }
       let p = null;
       if (type === 'R' || type === 'P'){
         const first = t.match(/^(.+?) (?:rush|pass|sacked)\b/i), who = first && num(first[1]);
@@ -1928,7 +1932,7 @@ function prestoGame(xml, ids, edits){
           p = {t:'pass', ...(who ? {qb:who} : {}), res:'s', sy:safety && c0 ? c0.spot : Math.abs(y || 0)};
           const by = tacklers(t); if (by.length) p.by = by;
         } else if (/ pass intercepted /i.test(t)){
-          const m = t.match(/intercepted by (.+?) at (?:the )?(\S+?\d{1,2}|50 yardline)/i), ib = m && num(m[1]);
+          const m = t.match(/intercepted by (.+?) at (?:the )?(\S+? ?\d{1,2}|50 yardline)/i), ib = m && num(m[1]);
           const caught = m ? posIn(spotIn(m[2]), O) : null;
           const r = t.match(/return (-?\d+|loss of (\d+)) yards?/i), ry = r ? (r[2] ? -r[2] : +r[1]) : 0;
           p = {t:'pass', ...(who ? {qb:who} : {}), res:'x', at:caught != null && c0 ? caught - c0.spot : 0, ry:td && caught != null ? caught : ry, ...(ib ? {ib} : {})};
@@ -1966,12 +1970,18 @@ function prestoGame(xml, ids, edits){
         const m = t.match(/^(.+?) field goal attempt from (\d+) (GOOD|MISSED|BLOCKED|NO GOOD)/i), k = m && num(m[1]);
         p = {t:'fg', ...(k ? {k} : {}), ...(m ? {d:+m[2]} : {}), res:m && /good/i.test(m[3]) && !/no good/i.test(m[3]) ? 'good' : m && /block/i.test(m[3]) ? 'blk' : 'no'};
       } else if (type === 'X'){
-        const m = t.match(/^(.+?) kick attempt (good|failed|blocked|no good)/i), k = m && num(m[1]);
-        add({t:'try', kind:'kick', ...(k ? {k} : {}), res:m && /^good/i.test(m[2]) ? 'good' : m && /block/i.test(m[2]) ? 'blk' : 'no'}, null, clk, pid);
+        // "kick attempt good", and the two-point tries their crew files with them: "Cooper Herrman rush attempt good",
+        // "X pass attempt to Y failed" (5A, 2026-11-28: Carroll's 2 points read as a missed kick).
+        const m = t.match(/^(.+?) (kick|rush|pass) attempt(?: to (.+?))? (good|failed|blocked|no good)/i), k = m && num(m[1]);
+        const res = m && /^good/i.test(m[4]) ? 'good' : m && /block/i.test(m[4]) ? 'blk' : 'no', how = m ? m[2].toLowerCase() : 'kick';
+        const to = m && m[3] && num(m[3]);
+        add(how === 'rush' ? {t:'try', kind:'run', ...(k ? {r:k} : {}), res:res === 'blk' ? 'no' : res}
+          : how === 'pass' ? {t:'try', kind:'pass', ...(k ? {qb:k} : {}), ...(to ? {to} : {}), res:res === 'blk' ? 'no' : res}
+          : {t:'try', kind:'kick', ...(k ? {k} : {}), res}, null, clk, pid);
         lastTD = false; return;
       } else if (type === 'E'){
         if (!pen){ skipped.push(t); return; }
-        add({t:'pen', pen}, w, clk, pid); return;
+        add({t:'pen', pen}, lastTD ? null : w, clk, pid); return;
       } else { skipped.push(t); return; }
       // A flag that didn't wipe the play out: the play counts, and the flag follows it.
       add(p, w, clk, pid);
@@ -2045,6 +2055,8 @@ async function prestoTick(){
     for (const x of list){
       try {
         const {xml, text} = await prestoFetch(x.feed.presto);
+        // He's fixing a play in this game right now: wait, or the redraw resets the box he's typing in.
+        if (g && g.id === x.id && (ui.editing != null || ui.type || ui.qtext || ui.qedit)) continue;
         if (prestoFollow.seen[x.id] === text) continue;   // nothing new, not even the clock
         prestoFollow.seen[x.id] = text;
         const {game} = prestoGame(xml, x.feed.presto, x.feed.edits);
