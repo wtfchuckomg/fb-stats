@@ -1837,12 +1837,16 @@ function prestoGame(xml, ids, edits){
   // Players who haven't been in yet sit in <dnp vh="V"> until they are: both lists make the roster.
   const playersOf = (el, vh) => [...(el ? el.querySelectorAll('player') : []), ...[...xml.querySelectorAll('fbgame > dnp')].filter(d => at(d, 'vh') === vh).flatMap(d => [...d.querySelectorAll('player')])];
   [['A', tV, 'V'], ['H', tH, 'H']].forEach(([s, el, vh]) => playersOf(el, vh).forEach(p => {
-    const n = at(p, 'uni'), nm = at(p, 'name').trim();
-    if (!/^\d{1,2}[A-Z]?$/i.test(n) || !nm || /^team$/i.test(nm)) return;   // "1A": a second #1 (Blue Valley, 2026-11-28)
-    roster[s][n] = nm;
+    // "1A", "9A", "3X": a host's way of keeping two players with one number apart. The jersey says 1 (Chuck, 2026-11-28:
+    // "No random letters"), so the number is the digits; where two share it, the one who has played is on the roster.
+    const n = at(p, 'uni').replace(/^(\d{1,2})[A-Z]$/i, '$1'), nm = at(p, 'name').trim(), played = at(p, 'gp') !== '0';
+    if (!/^\d{1,2}$/.test(n) || !nm || /^team$/i.test(nm)) return;
+    if (!roster[s][n] || (played && !roster[s]['~' + n])) roster[s][n] = nm;
+    if (played) roster[s]['~' + n] = 1;
     const k = nm.toLowerCase();
     if (!byName.has(k)) byName.set(k, {side:s, n}); else if (byName.get(k) && byName.get(k).side !== s) byName.set(k, null);   // the same name on both sides: no guess
   }));
+  ['A', 'H'].forEach(s => Object.keys(roster[s]).forEach(k => { if (k[0] === '~') delete roster[s][k]; }));
   const num = nm => { const w = byName.get(String(nm || '').trim().toLowerCase()); return w ? w.n : null; };
   const sideOfName = nm => { const w = byName.get(String(nm || '').trim().toLowerCase()); return w ? w.side : null; };
   const codeSide = c => { const u = String(c || '').trim().toUpperCase(); return u === id.A.trim().toUpperCase() ? 'A' : u === id.H.trim().toUpperCase() ? 'H' : null; };
@@ -2074,15 +2078,18 @@ async function prestoTick(){
           const known = new Set(x.plays.map(p => p.ps).filter(Boolean)), add = [], addW = [];
           game.plays.forEach((p, k) => { if (p.ps && !known.has(p.ps)){ add.push(p); addW.push(want[k]); } });
           const sameClk2 = x.feed.clk === game.clk.s;
-          if (!add.length && sameClk2 && !!game.feed.done === !!x.feed.done) continue;
+          const lettered = /"\d{1,2}[A-Z]"/i.test(JSON.stringify(x.plays)) || ['A', 'H'].some(s => Object.keys(x.teams[s].roster || {}).some(k => /^\d{1,2}[A-Z]$/i.test(k)));
+          if (lettered) x.plays = x.plays.map(unletterPlay);
+          if (!add.length && !lettered && sameClk2 && !!game.feed.done === !!x.feed.done) continue;
           if (add.length){
             const plays = x.plays.concat(add), w = x.plays.map(() => null).concat(addW);
             prestoSquare({set:{...x.set}, teams:{A:{name:'A', abbr:'A', roster:{}}, H:{name:'H', abbr:'H', roster:{}}}}, plays, w);
             x.plays = plays;
           }
           if (!sameClk2) x.clk = game.clk;
-          x.clkUsed = true; x.roster = game.roster; ['A', 'H'].forEach(s => { x.teams[s].roster = game.teams[s].roster; });
-          x.set.roster = game.set.roster;
+          // The roster only gains players: a name he fixed by hand stays as he typed it.
+          ['A', 'H'].forEach(s => { x.teams[s].roster = {...game.teams[s].roster, ...stripLetters(x.teams[s].roster || {})}; });
+          x.roster = {A:x.teams.A.roster, H:x.teams.H.roster}; x.set.roster = x.roster; x.clkUsed = true;
           x.feed = {...x.feed, done:game.feed.done, clk:game.clk.s};
           x.updated = Date.now(); db.games[x.id] = x; persist(); syncPush(x, 0);
           if (g && g.id === x.id) refresh();
@@ -2129,4 +2136,20 @@ function feedEdit(kind, i, p){
     if (old.ps) E.fix[old.ps] = 'del';
     else if (old.psIns) dropIns(old);
   }
+}
+
+// "1A" → "1" on a play already in, everywhere a player's number sits (the plays from before letters were dropped).
+const unNum = v => typeof v === 'string' ? v.replace(/^(\d{1,2})[A-Z]$/i, '$1') : v;
+function unletterPlay(p){
+  const q = {...p};
+  ['r', 'qb', 'to', 'ib', 'k', 'ret', 'by', 'pbu'].forEach(k => { if (Array.isArray(q[k])) q[k] = q[k].map(unNum); else if (q[k] != null) q[k] = unNum(q[k]); });
+  if (q.tk) q.tk = q.tk.map(unNum);
+  if (q.pen && q.pen.n) q.pen = {...q.pen, n:unNum(q.pen.n)};
+  if (q.fum){ q.fum = {...q.fum, ...(q.fum.by ? {by:unNum(q.fum.by)} : {}), ...(q.fum.ff ? {ff:unNum(q.fum.ff)} : {})}; }
+  return q;
+}
+function stripLetters(r){
+  const out = {};
+  Object.entries(r).forEach(([k, v]) => { const n = unNum(k); if (n !== k && out[n] == null && r[n] == null) out[n] = v; else if (n === k) out[k] = v; });
+  return out;
 }
