@@ -51,7 +51,7 @@
     ]
   },
   "sites": {
-    "_": "Where a later round was played: year \u2192 class \u2192 round \u2192 site.",
+    "_": "Where a later round was played: year → class → round → site.",
     "1969": {
       "5A": {
         "State": "Cessna Stadium, Wichita State"
@@ -1358,10 +1358,39 @@
       "6M": {
         "State": "Greensburg"
       }
+    },
+    "2026": {
+      "6A": {
+        "State": "BG Products Veterans Stadium, Butler CC"
+      },
+      "5A": {
+        "State": "BG Products Veterans Stadium, Butler CC"
+      },
+      "4A": {
+        "State": "BG Products Veterans Stadium, Butler CC"
+      },
+      "3A": {
+        "State": "Gowans Stadium, Hutch CC"
+      },
+      "2A": {
+        "State": "Gowans Stadium, Hutch CC"
+      },
+      "1A": {
+        "State": "Gowans Stadium, Hutch CC"
+      },
+      "8M-I": {
+        "State": "Greensburg"
+      },
+      "8M-II": {
+        "State": "Greensburg"
+      },
+      "6M": {
+        "State": "Greensburg"
+      }
     }
   },
   "notes": {
-    "_": "A line under a bracket: year \u2192 class \u2192 text.",
+    "_": "A line under a bracket: year → class → text.",
     "1969": {
       "5A": "There was no official playoff. Two regional winners were picked for the championship game."
     },
@@ -1418,7 +1447,7 @@
     ]
   },
   "rounds": {
-    "_": "What each round was called that year: year \u2192 class \u2192 names, first round to final.",
+    "_": "What each round was called that year: year → class → names, first round to final.",
     "1969": {
       "5A": [
         "Region",
@@ -3095,7 +3124,7 @@
     ]
   },
   "labels": {
-    "_": "A name over a game: year \u2192 class \u2192 a team in that game (first round) \u2192 label.",
+    "_": "A name over a game: year → class → a team in that game (first round) → label.",
     "1969": {
       "5A": {
         "Wichita North": "Region I",
@@ -3458,7 +3487,7 @@
     ]
   },
   "added": {
-    "_": "Games the archive does not have: year \u2192 class \u2192 [round, game line, winner, winner points, loser points] (points null = not known yet)."
+    "_": "Games the archive does not have: year → class → [round, game line, winner, winner points, loser points] (points null = not known yet)."
   },
   "1982": {
     "6A": [
@@ -8105,6 +8134,11 @@
       "South Barber at Golden Plains",
       "Tescott at Cunningham",
       "Golden Plains at Weskan"
+    ]
+  },
+  "2026": {
+    "5A": [
+      "Kapaun Mt Carmel vs. Bishop Carroll at Equity Bank Park, Wichita"
     ]
   }
 }
