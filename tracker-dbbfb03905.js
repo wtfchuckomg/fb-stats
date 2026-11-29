@@ -1992,7 +1992,13 @@ function prestoGame(xml, ids){
     feed:{presto:ids, done:at(status, 'complete') === 'Y'},
     teams:{A:{...team(tV, 'A'), roster:roster.A}, H:{...team(tH, 'H'), roster:roster.H}},
     set:{...shell.set, date, roster:{A:roster.A, H:roster.H}}, roster:{A:roster.A, H:roster.H},
-    date, clk:{s:shell.set.qtr * 60, run:false, at:0}, plays
+    // The clock their crew is running (Chuck, 2026-11-28: "it's not updating the time"), not just the times on plays.
+    // Their status clock can trail the times on their plays: whichever is later in the quarter wins.
+    date, clk:(c => c != null ? {s:c, run:at(status, 'running') === 'T' && c > 0, at:Date.now()} : {s:shell.set.qtr * 60, run:false, at:0})(
+      (() => { const sc = clockIn('clock ' + at(status, 'clock')); let pc = null;
+        for (let i = plays.length - 1; i >= 0 && plays[i].t !== 'endq'; i--) if (plays[i].clk != null){ pc = plays[i].clk; break; }
+        return sc == null ? pc : pc == null ? sc : Math.min(sc, pc); })()),
+    clkUsed:true, plays
   };
   const theirs = {A:+at(tV && tV.querySelector('linescore'), 'score') || 0, H:+at(tH && tH.querySelector('linescore'), 'score') || 0};
   return {game, skipped, theirs};
@@ -2024,14 +2030,16 @@ async function prestoTick(){
     for (const x of list){
       try {
         const {xml, text} = await prestoFetch(x.feed.presto);
-        if (prestoFollow.seen[x.id] === text.length + '|' + text.slice(-200)) continue;   // nothing new
-        prestoFollow.seen[x.id] = text.length + '|' + text.slice(-200);
+        if (prestoFollow.seen[x.id] === text) continue;   // nothing new, not even the clock
+        prestoFollow.seen[x.id] = text;
         const {game} = prestoGame(xml, x.feed.presto);
         const sameSet = ['firstKick', 'qtr', 'men'].every(k => x.set[k] === game.set[k]);
-        if (sameSet && JSON.stringify(game.plays) === JSON.stringify(x.plays) && !!game.feed.done === !!x.feed.done) continue;
+        const sameClk = x.clk && x.clk.s === game.clk.s && !!x.clk.run === !!game.clk.run;
+        if (sameSet && sameClk && JSON.stringify(game.plays) === JSON.stringify(x.plays) && !!game.feed.done === !!x.feed.done) continue;
         // Who kicked off first isn't in their feed until the kickoff is: a game brought in before it guessed, and the
         // plays are built for the real one (5A, 2026-11-28: Blue Valley had Carroll's ball until this was copied over).
-        x.plays = game.plays; x.feed = game.feed; x.roster = game.roster;
+        x.plays = game.plays; x.feed = game.feed; x.roster = game.roster; x.clkUsed = true;
+        if (!sameClk) x.clk = game.clk;
         Object.assign(x.set, {firstKick:game.set.firstKick, qtr:game.set.qtr, men:game.set.men, roster:game.set.roster});
         ['A', 'H'].forEach(s => { x.teams[s].roster = game.teams[s].roster; });
         x.updated = Date.now(); db.games[x.id] = x; persist(); syncPush(x, 0);
