@@ -2000,6 +2000,7 @@ function prestoGame(xml, ids){
         return sc == null ? pc : pc == null ? sc : Math.min(sc, pc); })()),
     clkUsed:true, plays
   };
+  game.feed.clk = game.clk.s;   // the last time their crew set, so a later check can tell when it moves
   const theirs = {A:+at(tV && tV.querySelector('linescore'), 'score') || 0, H:+at(tH && tH.querySelector('linescore'), 'score') || 0};
   return {game, skipped, theirs};
 }
@@ -2034,12 +2035,15 @@ async function prestoTick(){
         prestoFollow.seen[x.id] = text;
         const {game} = prestoGame(xml, x.feed.presto);
         const sameSet = ['firstKick', 'qtr', 'men'].every(k => x.set[k] === game.set[k]);
-        const sameClk = x.clk && x.clk.s === game.clk.s && !!x.clk.run === !!game.clk.run;
+        // Their crew sets the time only at a change of possession, a score or a timeout (Chuck, 2026-11-28): their clock
+        // replaces ours only when theirs moves, so a time set or a clock run by hand in between stays.
+        const sameClk = x.feed.clk === game.clk.s;
         if (sameSet && sameClk && JSON.stringify(game.plays) === JSON.stringify(x.plays) && !!game.feed.done === !!x.feed.done) continue;
         // Who kicked off first isn't in their feed until the kickoff is: a game brought in before it guessed, and the
         // plays are built for the real one (5A, 2026-11-28: Blue Valley had Carroll's ball until this was copied over).
-        x.plays = game.plays; x.feed = game.feed; x.roster = game.roster; x.clkUsed = true;
+        x.plays = game.plays; x.roster = game.roster; x.clkUsed = true;
         if (!sameClk) x.clk = game.clk;
+        x.feed = {...game.feed, clk:game.clk.s};
         Object.assign(x.set, {firstKick:game.set.firstKick, qtr:game.set.qtr, men:game.set.men, roster:game.set.roster});
         ['A', 'H'].forEach(s => { x.teams[s].roster = game.teams[s].roster; });
         x.updated = Date.now(); db.games[x.id] = x; persist(); syncPush(x, 0);
