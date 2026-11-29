@@ -2027,8 +2027,12 @@ async function prestoTick(){
         if (prestoFollow.seen[x.id] === text.length + '|' + text.slice(-200)) continue;   // nothing new
         prestoFollow.seen[x.id] = text.length + '|' + text.slice(-200);
         const {game} = prestoGame(xml, x.feed.presto);
-        if (JSON.stringify(game.plays) === JSON.stringify(x.plays) && !!game.feed.done === !!x.feed.done) continue;
-        x.plays = game.plays; x.feed = game.feed; x.roster = game.roster; x.set.roster = game.set.roster;
+        const sameSet = ['firstKick', 'qtr', 'men'].every(k => x.set[k] === game.set[k]);
+        if (sameSet && JSON.stringify(game.plays) === JSON.stringify(x.plays) && !!game.feed.done === !!x.feed.done) continue;
+        // Who kicked off first isn't in their feed until the kickoff is: a game brought in before it guessed, and the
+        // plays are built for the real one (5A, 2026-11-28: Blue Valley had Carroll's ball until this was copied over).
+        x.plays = game.plays; x.feed = game.feed; x.roster = game.roster;
+        Object.assign(x.set, {firstKick:game.set.firstKick, qtr:game.set.qtr, men:game.set.men, roster:game.set.roster});
         ['A', 'H'].forEach(s => { x.teams[s].roster = game.teams[s].roster; });
         x.updated = Date.now(); db.games[x.id] = x; persist(); syncPush(x, 0);
         if (g && g.id === x.id) refresh();
