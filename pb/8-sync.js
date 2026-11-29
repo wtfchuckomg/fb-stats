@@ -340,6 +340,8 @@ async function startViewer(id){
     let game; try { game = soundGame(JSON.parse(d.json)); } catch (e) { return; }
     if (!game) return gone();   // a half-written copy: nothing to show, and it must not break the page
     g = game; $('#tabs').hidden = false;
+    // The admin sees every play's shorthand on a game's own page too (Chuck, 2026-11-28): that needs the tracker's reader.
+    if (asAdmin && !ui.admin){ ui.admin = true; loadTracker(() => { if (typeof renderView === 'function') renderView(); }); }
     refresh(); viewerTools(id, asAdmin && d.owner === ADMIN_UID);
     const [hi, lo] = R.st.score.H > R.st.score.A ? ['H', 'A'] : ['A', 'H'];   // the higher score first, like the link's preview
     document.title = `${schoolName(g.teams[hi].name)} ${R.st.score[hi]}, ${schoolName(g.teams[lo].name)} ${R.st.score[lo]} · ${SITE_TITLE}`;

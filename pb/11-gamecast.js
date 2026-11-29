@@ -154,7 +154,7 @@ function playsList(oldFirst = false){
     const tags = ui.viewer ? e.tags.filter(([, t]) => t !== 'Spot') : e.tags;
     let h = `<button type="button" class="pl ${open ? 'open' : ''}" data-row="${e.i}">
       <div><div class="pl-clk">${e.clk != null ? mmss(e.clk) : '—'}</div><span class="pl-no">Play ${num[e.i]}</span></div>
-      <div><div class="pl-sit">${['endq', 'final'].includes(e.t) ? '' : esc(e.sit)}${e.src && !ui.viewer ? ` <code class="qsrc">${esc(e.src)}</code>` : ''}</div>
+      <div><div class="pl-sit">${['endq', 'final'].includes(e.t) ? '' : esc(e.sit)}${(() => { const q = playSrc(e); return q ? ` <code class="qsrc">${esc(q)}</code>` : ''; })()}</div>
       <div class="pl-txt">${e.wiped ? `<s>${esc(e.wiped)}</s> ` : ''}${esc(e.text)}${tags.length ? `<span class="tags">${tagHtml(tags)}</span>` : ''}</div></div></button>`;
     // Editing a play, or adding one before it, opens the entry box right there in the log (Chuck, 2026-11-05);
     // renderView moves #pad into the slot. A play put in before this one lands on its earlier side.
@@ -466,4 +466,15 @@ function renderView(){
   if (pad && slot) slot.append(pad);
   if (typing && document.activeElement !== act && act.isConnected){ act.focus({preventScroll:true}); try { act.setSelectionRange(...sel); } catch (e) {} }
   renderField();
+}
+
+// A play's shorthand beside it in the play-by-play: what was typed, or for a play that came in some other way (a
+// host's Presto feed) the line that would make it. The scorer sees it in the tracker; the admin sees it everywhere
+// (Chuck, 2026-11-28: "I should be able to see this on every play since I am admin").
+function playSrc(e){
+  if (ui.viewer && !ui.admin) return '';
+  if (e.src) return e.src;
+  if (['set', 'endq', 'final', 'note'].includes(e.t) || typeof playShort !== 'function' || typeof quickTeams !== 'function') return '';
+  const p = g.plays[e.i]; if (!p) return '';
+  try { return playShort(p, {poss:e.poss, spot:e.spot, down:e.down, kickKind:e.phase === 'kick' && /free/i.test(e.text || '') ? 'free' : 'kickoff'}); } catch (err) { return ''; }
 }
