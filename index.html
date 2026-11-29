@@ -3721,21 +3721,52 @@ function startEdit(i){
   // A play typed in shorthand is edited by retyping its line. So is any play when he's working in shorthand (Chuck,
   // 2026-11-28: "I don't want this box. i want short hand"), the line written out for him where it can be exactly.
   const quick = !!p.q || ui.mode === 'quick';
-  ui.qedit = quick; ui.qtext = p.q || (quick ? playShort(p) : ''); ui.draft = quick ? null : toDraft(p, ui.ctx.st);
+  ui.qedit = quick; ui.qtext = p.q || (quick ? playShort(p, ui.ctx.st) : ''); ui.draft = quick ? null : toDraft(p, ui.ctx.st);
   renderPad(); renderView(); $('#pad').scrollIntoView({behavior:'smooth', block:'nearest'});
   if (quick) focusQuick();
 }
-// A play as shorthand, for the ones that read back the same way: runs, catches, incompletions, sacks. Anything else
-// starts the box empty for him to type.
-function playShort(p){
+// A play as shorthand (Chuck, 2026-11-28: "I want the plays in the short form in the box when editing"), in the forms
+// the entry box reads back as the very same play. st: the situation before it. Anything it can't say exactly is ''.
+function playShort(p, st){
+  const {key} = quickTeams(), FL = rulesOf(g).len;
   const tk = (p.tk || []).filter(Boolean).map(n => ` @${n}`).join(''), clk = p.clk != null ? ` ${mmss(p.clk)}` : '';
-  if (p.fum || p.pen || p.lat) return '';
+  if (p.fum || p.lat || (p.pen && p.t !== 'pen') || p.pen2) return '';
+  // A jersey with a letter in it ("1A", a second #1 on a host's roster) can't be typed, and a free kick reads as a kickoff.
+  if (/\d[A-Z]/i.test(JSON.stringify([p.r, p.qb, p.to, p.ib, p.k, p.ret, p.tk, p.by, p.pen && p.pen.n])) || (st && st.kickKind === 'free')) return '';
+  const norm = x => String(x || '').toLowerCase().replace(/[^a-z]/g, '');
+  const code = name => Object.keys(PEN_CODES).find(c => norm(PEN_CODES[c]) === norm(name));
   if (p.t === 'run' && p.r && p.r !== 'team' && p.y != null) return `${p.r}-${p.y}${tk}${clk}`;
   if (p.t === 'pass' && p.qb){
     if (p.res === 'c' && p.to && p.y != null) return `${p.qb}-${p.to}-${p.y}${tk}${clk}`;
-    if (p.res === 'i') return `${p.qb} inc${p.to ? ' ' + p.to : ''}${clk}`;
-    if (p.res === 's') return `${p.qb} sack ${p.sy || 0}${clk}`;
+    if (p.res === 'i') return `${p.qb}-inc${p.to ? '-' + p.to : ''}${clk}`;
+    if (p.res === 's') return `${p.qb}-sack-${p.sy || 0}${(p.by || []).filter(Boolean).length ? '-' + p.by.filter(Boolean).join('-') : ''}${clk}`;
+    if (p.res === 'x' && p.ib && st){
+      const O = st.poss, D = O === 'A' ? 'H' : 'A', at = st.spot + (+p.at || 0);
+      const yl = at <= FL / 2 ? `${key[O]}${at}` : `${key[D]}${FL - at}`;
+      return `${p.qb}-int-${p.ib}-${yl}${+p.ry ? '-' + p.ry : ''}${clk}`;
+    }
   }
+  if (p.t === 'ko' && p.k){
+    if (p.res === 'tb') return `${p.k}-ko-tb${clk}`;
+    if (p.res === 'oob') return `${p.k}-ko-oob${clk}`;
+    if (p.res === 'ret' && p.ret && p.d != null) return `${p.k}-ko-${p.d}-${p.ret}-${p.ry || 0}${tk}${clk}`;
+  }
+  if (p.t === 'punt' && p.k){
+    if (p.res === 'tb') return `${p.k}-punt-tb${clk}`;
+    if (p.res === 'ret' && p.ret && p.d != null) return `${p.k}-punt-${p.d}-${p.ret}-${p.ry || 0}${tk}${clk}`;
+  }
+  if (p.t === 'fg' && p.k && (p.res === 'good' || p.res === 'no')) return `${p.k}-fg${p.res === 'no' ? '-no' : ''}${clk}`;
+  if (p.t === 'try'){
+    const no = p.res === 'good' ? '' : '-no';
+    if (p.kind === 'kick' && p.k) return `${p.k}-xp${no}`;
+    if (p.kind === 'run' && p.r) return `${p.r}${no}`;
+    if (p.kind === 'pass' && p.qb && p.to) return `${p.qb}-${p.to}${no}`;
+  }
+  if (p.t === 'pen' && p.pen && (p.pen.enf === 'acc' || !p.pen.enf)){
+    const c = code(p.pen.name);
+    return `pen ${key[p.pen.side]} ${p.pen.y}${c ? ' ' + c : ''}${p.pen.n ? ' ' + p.pen.n : ''}${p.pen.a ? ' 1st' : ''}${clk}`;
+  }
+  if (p.t === 'to' && p.side) return `to ${key[p.side]}`;
   return '';
 }
 function editClock(){
