@@ -964,12 +964,14 @@ function recordQuick(){
   const p = JSON.parse(JSON.stringify(r.play));
   if (ui.editing != null && ui.ins){
     if (p.clk == null) p.clk = insClock(ui.editing);
+    feedEdit('ins', ui.editing, p);
     g.plays.splice(ui.editing, 0, p); ui.editing = null; ui.ins = false; ui.open = null;
     save(); refresh(); return toast('Play added');
   }
   if (ui.editing != null){
     const old = g.plays[ui.editing];
     if (p.clk == null && old.clk != null) p.clk = old.clk;
+    feedEdit('edit', ui.editing, p);
     g.plays[ui.editing] = p; ui.editing = null; ui.qedit = false; ui.open = null;
     save(); refresh(); return toast('Play updated');
   }

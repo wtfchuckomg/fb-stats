@@ -964,12 +964,14 @@ function recordQuick(){
   const p = JSON.parse(JSON.stringify(r.play));
   if (ui.editing != null && ui.ins){
     if (p.clk == null) p.clk = insClock(ui.editing);
+    feedEdit('ins', ui.editing, p);
     g.plays.splice(ui.editing, 0, p); ui.editing = null; ui.ins = false; ui.open = null;
     save(); refresh(); return toast('Play added');
   }
   if (ui.editing != null){
     const old = g.plays[ui.editing];
     if (p.clk == null && old.clk != null) p.clk = old.clk;
+    feedEdit('edit', ui.editing, p);
     g.plays[ui.editing] = p; ui.editing = null; ui.qedit = false; ui.open = null;
     save(); refresh(); return toast('Play updated');
   }
@@ -1806,7 +1808,8 @@ async function prestoFetch(ids){
 }
 
 /* ---------- their game as this site's game ---------- */
-function prestoGame(xml, ids){
+function prestoGame(xml, ids, edits){
+  const E = {fix:{}, ins:{}, ...(edits || {})}, insDone = new Set();
   const at = (el, k) => (el && el.getAttribute(k)) || '';
   const venue = xml.querySelector('venue'), status = xml.querySelector('status');
   const teamEls = [...xml.querySelectorAll('fbgame > team')];
@@ -1877,13 +1880,23 @@ function prestoGame(xml, ids){
 
   const plays = [], want = [];
   let nextClk = null, q = 0, lastTD = false;
-  const add = (p, w, clk) => { const c = clk != null ? clk : nextClk; nextClk = null; plays.push(c != null ? {...p, clk:c} : p); want.push(w || null); };
+  // pid: their play's id. A play fixed by hand (feedEdit) takes the place of what their row says, a deleted one stays
+  // out, and plays added by hand go back in ahead of the row they were put in front of.
+  const add = (p, w, clk, pid) => {
+    if (pid && E.ins[pid] && !insDone.has(pid)){ insDone.add(pid); E.ins[pid].forEach(q => { plays.push(q); want.push(null); }); }
+    const c = clk != null ? clk : nextClk; nextClk = null;
+    if (pid && E.fix[pid] === 'del') return;
+    const fixed = pid && E.fix[pid];
+    const q = fixed ? {...fixed, ps:pid} : {...(c != null ? {...p, clk:c} : p), ...(pid ? {ps:pid} : {})};
+    plays.push(q); want.push(w || null);
+  };
   const qtrs = [...xml.querySelectorAll('plays > qtr')];
   qtrs.forEach(qel => {
     const qn = +at(qel, 'number') || q + 1;
     while (q && q < qn){ plays.push({t:'endq'}); want.push(null); q++; }
     q = qn;
     qel.querySelectorAll('play').forEach(pl => {
+      const pid = at(pl, 'playid') || null;
       const t = at(pl, 'text').replace(/\s+/g, ' ').trim(), type = at(pl, 'type'), c0 = ctx(at(pl, 'context')), O = c0 && c0.poss;
       const clk = at(pl, 'clock') ? clockIn('clock ' + at(pl, 'clock')) : clockIn(t);
       const toGoal = c0 ? FL - c0.spot : null, w = c0 && c0.down ? c0 : null;
@@ -1891,19 +1904,19 @@ function prestoGame(xml, ids){
         const ds = t.match(/drive start at (\d{1,2}):(\d{2})/i);
         if (ds){ nextClk = +ds[1] * 60 + +ds[2]; return; }
         const to = t.match(/^Timeout (.+?),/i);
-        if (to){ const s = nameSide(to[1]); if (s) add({t:'to', side:s}, null, clk); return; }
+        if (to){ const s = nameSide(to[1]); if (s) add({t:'to', side:s}, null, clk, pid); return; }
         return;                                              // "ball on", "Start of", "End of": the situation lines
       }
       if (/^(Start|End) of /i.test(t)) return;               // the quarters come from their own groups
       const td = /TOUCHDOWN/.test(t), noPlay = /NO PLAY/i.test(t), pen = penIn(t);
-      if (noPlay && pen){ add({t:'pen', pen}, w, clk); lastTD = false; return; }
+      if (noPlay && pen){ add({t:'pen', pen}, w, clk, pid); lastTD = false; return; }
       let p = null;
       if (type === 'R' || type === 'P'){
         const first = t.match(/^(.+?) (?:rush|pass|sacked)\b/i), who = first && num(first[1]);
         if (lastTD){                                         // a two-point try
           const good = /\b(good|successful|success)\b/i.test(t) && !/fail/i.test(t);
           p = type === 'R' ? {t:'try', kind:'run', ...(who ? {r:who} : {}), res:good ? 'good' : 'no'} : {t:'try', kind:'pass', ...(who ? {qb:who} : {}), res:good ? 'good' : 'no'};
-          lastTD = false; add(p, null, clk); return;
+          lastTD = false; add(p, null, clk, pid); return;
         }
         const fum = fumIn(t, O);
         if (/ rush /i.test(t)){
@@ -1938,7 +1951,7 @@ function prestoGame(xml, ids){
         else if (/fair catch/i.test(t)){ const f = t.match(/fair catch by ([^,.]+)/i), ret = f && num(f[1]); Object.assign(p, {res:'fc', ...(ret ? {ret} : {})}); }
         else p.res = 'spot';
         const fum = fumIn(t, O === 'A' ? 'H' : 'A'); if (fum) p.fum = fum;
-        add(p, null, clk); lastTD = false; return;          // a kickoff stands on its own
+        add(p, null, clk, pid); lastTD = false; return;          // a kickoff stands on its own
       } else if (type === 'U'){
         const m = t.match(/^(.+?) punt (\d+) yards? to the/i), k = m && num(m[1]);
         p = {t:'punt', ...(k ? {k} : {}), ...(m ? {d:+m[2]} : {})};
@@ -1954,18 +1967,19 @@ function prestoGame(xml, ids){
         p = {t:'fg', ...(k ? {k} : {}), ...(m ? {d:+m[2]} : {}), res:m && /good/i.test(m[3]) && !/no good/i.test(m[3]) ? 'good' : m && /block/i.test(m[3]) ? 'blk' : 'no'};
       } else if (type === 'X'){
         const m = t.match(/^(.+?) kick attempt (good|failed|blocked|no good)/i), k = m && num(m[1]);
-        add({t:'try', kind:'kick', ...(k ? {k} : {}), res:m && /^good/i.test(m[2]) ? 'good' : m && /block/i.test(m[2]) ? 'blk' : 'no'}, null, clk);
+        add({t:'try', kind:'kick', ...(k ? {k} : {}), res:m && /^good/i.test(m[2]) ? 'good' : m && /block/i.test(m[2]) ? 'blk' : 'no'}, null, clk, pid);
         lastTD = false; return;
       } else if (type === 'E'){
         if (!pen){ skipped.push(t); return; }
-        add({t:'pen', pen}, w, clk); return;
+        add({t:'pen', pen}, w, clk, pid); return;
       } else { skipped.push(t); return; }
       // A flag that didn't wipe the play out: the play counts, and the flag follows it.
-      add(p, w, clk);
-      if (pen && !noPlay) add({t:'pen', pen}, null);
+      add(p, w, clk, pid);
+      if (pen && !noPlay) add({t:'pen', pen}, null, null, pid && pid + '/pen');
       lastTD = td;
     });
   });
+  if (E.ins.end) E.ins.end.forEach(q2 => { plays.push(q2); want.push(null); });   // added by hand after their last row
   if (at(status, 'complete') === 'Y'){ while (q < 4){ plays.push({t:'endq'}); want.push(null); q++; } plays.push({t:'endq'}); want.push(null); plays.push({t:'final'}); want.push(null); }
 
   // The ball where their crew says it was before each play (the TurboStats import's way: a few passes, each replaying
@@ -1989,7 +2003,7 @@ function prestoGame(xml, ids){
   const date = turboDate(at(venue, 'date'));
   const game = {
     id:`ps-${ids.event}`, created:Date.now(), updated:Date.now(), share:true, from:'presto', src:prestoUrl(ids),
-    feed:{presto:ids, done:at(status, 'complete') === 'Y'},
+    feed:{presto:ids, done:at(status, 'complete') === 'Y', ...(edits ? {edits} : {})},
     teams:{A:{...team(tV, 'A'), roster:roster.A}, H:{...team(tH, 'H'), roster:roster.H}},
     set:{...shell.set, date, roster:{A:roster.A, H:roster.H}}, roster:{A:roster.A, H:roster.H},
     // The clock their crew is running (Chuck, 2026-11-28: "it's not updating the time"), not just the times on plays.
@@ -2010,8 +2024,8 @@ async function prestoImport(link){
   const ids = prestoIds(link);
   if (!ids) throw new Error('That isn’t a prestolivestats.com game link.');
   const {xml} = await prestoFetch(ids);
-  const {game, skipped, theirs} = prestoGame(xml, ids);
-  const old = db.games[game.id];
+  const old = db.games[`ps-${ids.event}`];
+  const {game, skipped, theirs} = prestoGame(xml, ids, old && old.feed && old.feed.edits);
   if (old){ game.created = old.created || game.created; game.date = game.set.date = old.date || game.date; }
   db.games[game.id] = game; g = game; resetUi(); save(); refresh();
   const ours = replay(game).st.score, A = game.teams.A, H = game.teams.H;
@@ -2033,7 +2047,7 @@ async function prestoTick(){
         const {xml, text} = await prestoFetch(x.feed.presto);
         if (prestoFollow.seen[x.id] === text) continue;   // nothing new, not even the clock
         prestoFollow.seen[x.id] = text;
-        const {game} = prestoGame(xml, x.feed.presto);
+        const {game} = prestoGame(xml, x.feed.presto, x.feed.edits);
         const sameSet = ['firstKick', 'qtr', 'men'].every(k => x.set[k] === game.set[k]);
         // Their crew sets the time only at a change of possession, a score or a timeout (Chuck, 2026-11-28): their clock
         // replaces ours only when theirs moves, so a time set or a clock run by hand in between stays.
@@ -2043,7 +2057,7 @@ async function prestoTick(){
         // plays are built for the real one (5A, 2026-11-28: Blue Valley had Carroll's ball until this was copied over).
         x.plays = game.plays; x.roster = game.roster; x.clkUsed = true;
         if (!sameClk) x.clk = game.clk;
-        x.feed = {...game.feed, clk:game.clk.s};
+        x.feed = {...game.feed, clk:game.clk.s, ...(x.feed.edits ? {edits:x.feed.edits} : {})};
         Object.assign(x.set, {firstKick:game.set.firstKick, qtr:game.set.qtr, men:game.set.men, roster:game.set.roster});
         ['A', 'H'].forEach(s => { x.teams[s].roster = game.teams[s].roster; });
         x.updated = Date.now(); db.games[x.id] = x; persist(); syncPush(x, 0);
@@ -2053,3 +2067,26 @@ async function prestoTick(){
   } finally { prestoFollow.busy = false; }
 }
 setInterval(prestoTick, 5000);   // every 5 seconds (Chuck, 2026-11-28)
+
+// The scorer fixing a followed game (Chuck, 2026-11-28: "I need to be able to edit the play by play from the link. it
+// has some errors"): the change is kept against their play's id, so the next read of their feed builds it in again
+// instead of putting their version back. kind: 'edit' (i, the new play), 'del' (i), 'ins' (i, the new play, put in
+// ahead of play i).
+function feedEdit(kind, i, p){
+  if (!g || !g.feed || !g.feed.presto) return;
+  const E = g.feed.edits || (g.feed.edits = {fix:{}, ins:{}});
+  const old = g.plays[i], same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const dropIns = q => { const l = E.ins[q.psIns]; if (!l) return -1; const k = l.findIndex(x => same(x, q)); if (k >= 0) l.splice(k, 1); return k; };
+  if (kind === 'ins'){
+    let key = 'end', before = 0;
+    for (let k = i; k < g.plays.length; k++) if (g.plays[k].ps){ key = g.plays[k].ps.replace(/\/pen$/, ''); break; }
+    for (let k = i - 1; k >= 0 && !g.plays[k].ps; k--) if (g.plays[k].psIns === key) before++;
+    p.psIns = key; (E.ins[key] = E.ins[key] || []).splice(before, 0, p);
+  } else if (kind === 'edit' && old){
+    if (old.ps){ p.ps = old.ps; E.fix[old.ps] = p; }
+    else if (old.psIns){ const k = dropIns(old); p.psIns = old.psIns; (E.ins[old.psIns] = E.ins[old.psIns] || []).splice(Math.max(0, k), 0, p); }
+  } else if (kind === 'del' && old){
+    if (old.ps) E.fix[old.ps] = 'del';
+    else if (old.psIns) dropIns(old);
+  }
+}

@@ -360,11 +360,13 @@ function record(){
     const c = parseClock(ui.draft.clkTxt || '');
     p.clk = c != null ? c : insClock(ui.editing);
     if (c != null) p.clkMan = true;
+    typeof feedEdit === 'function' && feedEdit('ins', ui.editing, p);   // a game following a host's feed keeps it (36c-presto.js)
     g.plays.splice(ui.editing, 0, p); ui.editing = null; ui.ins = false; ui.open = null; toast('Play added');
   } else if (ui.editing != null){
     const c = parseClock(ui.draft.clkTxt || ''), was = g.plays[ui.editing];
     if (c != null) p.clk = c;
     if (c != null && c !== was.clk) p.clkMan = true; else if (was.clkMan) p.clkMan = true;   // a time he changed by hand stays
+    typeof feedEdit === 'function' && feedEdit('edit', ui.editing, p);
     g.plays[ui.editing] = p; ui.editing = null; ui.open = null; toast('Play updated');
   } else {
     if (R.st.q <= 4 && clockUsed(g)) p.clk = Math.ceil(clockNow());
@@ -374,7 +376,7 @@ function record(){
   if (!['run', 'pass'].includes(ui.type)) ui.type = null;
   ui.draft = null; save(); refresh();
 }
-function undo(){ if (!g.plays.length) return; g.plays.pop(); resetUi(); save(); refresh(); toast('Last play removed'); }
+function undo(){ if (!g.plays.length) return; typeof feedEdit === 'function' && feedEdit('del', g.plays.length - 1); g.plays.pop(); resetUi(); save(); refresh(); toast('Last play removed'); }
 function endq(v, src){
   const q = R.st.q, p = {t:'endq', clk:0};
   if (src) p.q = src;
@@ -508,6 +510,7 @@ document.addEventListener('click', e => {
   if (d.del){
     const i = +d.del;
     if (ui.confirm !== i){ ui.confirm = i; return renderView(); }
+    typeof feedEdit === 'function' && feedEdit('del', i);
     g.plays.splice(i, 1); resetUi(); save(); refresh(); return toast('Play deleted');
   }
   if (d.side){ ui.side = d.side; return renderView(); }
