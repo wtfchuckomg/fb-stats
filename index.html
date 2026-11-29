@@ -3718,10 +3718,25 @@ function keyHint(src, s){
 }
 function startEdit(i){
   const p = g.plays[i]; ui.editing = i; ui.ins = false; ui.ctx = replay(g, i); ui.type = p.t; ui.open = null;
-  // A play typed in shorthand is edited by retyping its line; others use the form.
-  ui.qedit = !!p.q; ui.qtext = p.q || ''; ui.draft = p.q ? null : toDraft(p, ui.ctx.st);
+  // A play typed in shorthand is edited by retyping its line. So is any play when he's working in shorthand (Chuck,
+  // 2026-11-28: "I don't want this box. i want short hand"), the line written out for him where it can be exactly.
+  const quick = !!p.q || ui.mode === 'quick';
+  ui.qedit = quick; ui.qtext = p.q || (quick ? playShort(p) : ''); ui.draft = quick ? null : toDraft(p, ui.ctx.st);
   renderPad(); renderView(); $('#pad').scrollIntoView({behavior:'smooth', block:'nearest'});
-  if (p.q) focusQuick();
+  if (quick) focusQuick();
+}
+// A play as shorthand, for the ones that read back the same way: runs, catches, incompletions, sacks. Anything else
+// starts the box empty for him to type.
+function playShort(p){
+  const tk = (p.tk || []).filter(Boolean).map(n => ` @${n}`).join(''), clk = p.clk != null ? ` ${mmss(p.clk)}` : '';
+  if (p.fum || p.pen || p.lat) return '';
+  if (p.t === 'run' && p.r && p.r !== 'team' && p.y != null) return `${p.r}-${p.y}${tk}${clk}`;
+  if (p.t === 'pass' && p.qb){
+    if (p.res === 'c' && p.to && p.y != null) return `${p.qb}-${p.to}-${p.y}${tk}${clk}`;
+    if (p.res === 'i') return `${p.qb} inc${p.to ? ' ' + p.to : ''}${clk}`;
+    if (p.res === 's') return `${p.qb} sack ${p.sy || 0}${clk}`;
+  }
+  return '';
 }
 function editClock(){
   const b = $('#clk'), inp = document.createElement('input');
