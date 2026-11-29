@@ -1789,7 +1789,7 @@ async function hudlImport(link){
    Stat Crew's football XML, which other sites may read. Every play in it carries its text ("Arieus Finley rush for
    14 yards to the DERBY31 (Blue Zambo).") and the situation before it and after it ("H,1,10,H17"), so the game is
    built the way the TurboStats import builds one: the plays from the text, then the ball put wherever their crew
-   says it was before each play. The admin's tracker then reads the feed again every 15 seconds and saves any
+   says it was before each play. The admin's tracker then reads the feed again every 5 seconds and saves any
    change, so the gamecast, box score and stats follow the host's crew play by play.
    ================================================================ */
 const PRESTO_RE = /prestolivestats\.com\/([a-z0-9]{8,})\/([a-z0-9]{8,})/i;
@@ -2011,9 +2011,9 @@ async function prestoImport(link){
   return `${A.name} ${ours.A} at ${H.name} ${ours.H} — following the host's Presto stats, ${game.plays.length} plays so far.`
     + (ours.A === theirs.A && ours.H === theirs.H ? ' The score matches theirs.' : ` Their stats say ${theirs.A}-${theirs.H}: check the play-by-play.`)
     + (skipped.length ? ` ${skipped.length} ${skipped.length === 1 ? 'play' : 'plays'} couldn’t be read.` : '')
-    + ' New plays come in on their own while this page is open.';
+    + ' New plays come in on their own, every 5 seconds, while this page is open.';
 }
-// Every 15 seconds, each followed game that isn't over is read again; anything new is saved, so the boards follow.
+// Every 5 seconds, each followed game that isn't over is read again; anything new is saved, so the boards follow.
 const prestoFollow = {busy:false, seen:{}};
 async function prestoTick(){
   if (prestoFollow.busy || !sync.user || sync.user.uid !== ADMIN_UID) return;
@@ -2040,4 +2040,4 @@ async function prestoTick(){
     }
   } finally { prestoFollow.busy = false; }
 }
-setInterval(prestoTick, 15000);
+setInterval(prestoTick, 5000);   // every 5 seconds (Chuck, 2026-11-28)
