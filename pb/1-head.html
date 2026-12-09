@@ -1544,42 +1544,54 @@ body.viewer .pl:hover{background:none}
   @page{size:letter;margin:.6in .55in}
 }
 #printsheet{display:none}
-#printsheet{font:10.5pt/1.45 Menlo,Consolas,"DejaVu Sans Mono","Courier New",monospace;color:#000;background:#fff;
+/* PrestoSports' newer print sheet (Chuck, 2026-12-09): Verdana, black on white, gray bands on every other row */
+#printsheet{font:8.8pt/1.25 Verdana,Geneva,"DejaVu Sans",sans-serif;color:#000;background:#fff;
   -webkit-print-color-adjust:exact;print-color-adjust:exact}
 #printsheet *{color:#000}
 #printsheet .ps-page{break-before:page}
-#printsheet .ps-kicker{text-align:center;color:#555!important;letter-spacing:.06em;font-size:10pt}
-#printsheet .ps-title{text-align:center;font-size:15pt;margin:4px 0 6px;line-height:1.25}
-#printsheet .ps-sub{text-align:center;margin-bottom:10px}
-#printsheet .ps-thick{border:0;border-top:2.5px solid #000;margin:10px 0 18px}
-#printsheet .ps-rule{border:0;border-top:1px solid #000;margin:0 0 10px}
-#printsheet .ps-h{text-align:center;font-size:12pt;margin:14px 0 6px}
+#printsheet .ps-title{text-align:center;font-size:13pt;line-height:1.45}
+#printsheet .ps-first>.ps-title:nth-child(2){margin-bottom:22px}
+#printsheet .ps-page>.ps-title{margin-bottom:18px}
+#printsheet .ps-h2{font-size:11.5pt;margin:22px 0 16px}
+#printsheet .ps-top{display:flex;justify-content:space-between;align-items:flex-start;gap:24px}
+#printsheet .ps-facts b{font-weight:400}
+#printsheet .ps-ls{border-collapse:collapse;width:46%}
+#printsheet .ps-ls th{font-weight:400;text-align:right;padding:0 5px 1px}
+#printsheet .ps-ls td{border:1px solid #000;text-align:right;padding:2px 5px;min-width:2.4em}
+#printsheet .ps-ls .l{text-align:left;width:40%}
 #printsheet .ps-t{width:100%;border-collapse:collapse}
-#printsheet .ps-t th{font-weight:700;text-align:right;padding:5px 6px;border-bottom:1px solid #000;white-space:nowrap}
-#printsheet .ps-t td{text-align:right;padding:4px 6px;vertical-align:top}
+#printsheet .ps-t th{font-weight:400;text-align:right;padding:2px 5px;border-bottom:1px solid #000;white-space:nowrap;vertical-align:bottom}
+#printsheet .ps-t td{text-align:right;padding:2px 5px;vertical-align:bottom;border:0}
 #printsheet .ps-t .l{text-align:left}
-#printsheet .ps-ls{width:75%;margin:0 auto;border-top:1px solid #000}
-#printsheet .ps-sc{border-top:1px solid #000}
-#printsheet .ps-sc td{padding:5px 6px}
-#printsheet .ps-play{width:100%}
+#printsheet .ps-t .c{text-align:center}
+#printsheet .ps-t tbody tr:nth-child(even){background:#e4e4e4}
+#printsheet .ps-t tr{break-inside:avoid}
+#printsheet .ps-sc{margin-bottom:22px}
+#printsheet .ps-sc td{white-space:nowrap}
+#printsheet .ps-sc td.ps-play{white-space:normal;width:100%}
+#printsheet .ps-sc td:nth-last-child(-n+2),#printsheet .ps-sc th:nth-last-child(-n+2){width:4.5em}
+#printsheet .ps-ts{width:44%;margin:0 auto}
+#printsheet .ps-ts td.l{white-space:nowrap}
+#printsheet .ps-ts td.in{padding-left:2.2em}
+#printsheet .ps-ts td:not(.l),#printsheet .ps-ts th:not(.l){width:22%}
+#printsheet .ps-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:44px}
+#printsheet .ps-names{text-align:center;font-size:11pt;margin-bottom:20px}
+#printsheet .ps-grp{margin-bottom:24px;break-inside:avoid}
+#printsheet .ps-pl td{white-space:nowrap}
+#printsheet .ps-pl td.l{width:100%}
+#printsheet .ps-ret{font-size:8pt}
+#printsheet .ps-ret th,#printsheet .ps-ret td{padding-left:3px;padding-right:3px}
+#printsheet .ps-pl tfoot td{border-top:1px solid #000;font-weight:400}
+#printsheet .ps-sup th{border-bottom:0}
+#printsheet .ps-pl .e{border-right:1px solid #000}
+#printsheet .ps-dc .e0{border-left:1px solid #000}
+#printsheet .ps-dc td,#printsheet .ps-dc th{padding-left:8px}
+#printsheet .ps-qh{text-align:center;font-size:10.5pt;margin:20px 0 8px}
+#printsheet .ps-pbp tbody tr:nth-child(even){background:none}
+#printsheet .ps-pbp td{padding:1px 8px 1px 2px;vertical-align:top}
+#printsheet .ps-pbp td:first-child{width:24%}
+#printsheet .ps-dr td{padding-top:22px;font-size:10pt}
+#printsheet .ps-dr td:last-child{border-bottom:1px solid #000}
+#printsheet .ps-dr td:first-child{border-bottom:1px solid #000}
 #printsheet .ps-nw{white-space:nowrap}
-#printsheet .ps-sc tr,#printsheet .ps-ts tr,#printsheet .ps-pl tr{break-inside:avoid}
-#printsheet .ps-ts{border-top:1px solid #000}
-#printsheet .ps-ts th,#printsheet .ps-ts td{text-align:center;width:33%}
-#printsheet .ps-ts thead{display:table-header-group}
-#printsheet .ps-ts tr.b td:not(.lab){font-weight:700}
-#printsheet .ps-ts tr.i .lab{font-style:italic}
-#printsheet .ps-grp{margin-bottom:22px;break-inside:avoid}
-#printsheet .ps-gt{font-weight:700;border-bottom:1px solid #888;padding-bottom:4px;margin-bottom:10px}
-#printsheet .ps-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
-#printsheet .ps-pl{font-size:9.5pt}
-#printsheet .ps-pl th,#printsheet .ps-pl td{padding-left:3px;padding-right:3px}
-#printsheet .ps-pl td:not(.l){white-space:nowrap}
-#printsheet .ps-pbp{font-size:9.5pt;margin-bottom:14px}
-#printsheet .ps-pbp td{padding:2px 14px 2px 0}
-#printsheet .ps-pbp tr{break-inside:avoid}
-#printsheet .ps-dr td{font-weight:700;padding-top:9px}
-#printsheet .ps-tm{font-weight:700;font-size:11.5pt;margin-bottom:4px}
-#printsheet .ps-pl td.no,#printsheet .ps-pl th.no{text-align:left;width:2.2em;padding-right:2px}
-#printsheet .ps-pl tfoot td{font-weight:700;border-top:1px solid #000}
 </style>

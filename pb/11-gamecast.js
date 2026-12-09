@@ -368,20 +368,22 @@ function driveClocks(){
     return {t0, t1, top:t0 != null && t1 != null ? Math.max(0, (d.endQ - d.q) * qSec + t0 - t1) : null};
   });
 }
+// How a drive's team got the ball: a kickoff between the two drives, or how the other team's drive ended.
+// The drive chart and the printed sheet both ask this.
+function driveHow(d, prev){
+  const P = g.plays;
+  if (d.q > 4) return 'OT';
+  if (!prev) return 'Kickoff';
+  for (let i = prev.i1 + 1; i < d.i0; i++) if (P[i] && P[i].t === 'ko') return P[i].res === 'onside' ? 'Onside' : 'Kickoff';
+  // After a score or the half the ball comes by a kick, even when the scorer only typed where the drive began.
+  if (['TD', 'FG', 'Half'].includes(prev.res)) return 'Kickoff';
+  if (prev.res === 'Safety') return 'Free kick';
+  return ['Punt', 'Downs', 'INT', 'Fumble', 'Missed FG', 'Blocked FG'].includes(prev.res) ? prev.res : '—';
+}
 function driveChart(){
   const D = R.drives, P = g.plays;
   if (!D.length) return '<div class="empty">No drives yet.</div>';
-  const CK = driveClocks();
-  // How the ball was obtained: a kickoff between the two drives, or how the other team's drive ended.
-  const how = (d, prev) => {
-    if (d.q > 4) return 'OT';
-    if (!prev) return 'Kickoff';
-    for (let i = prev.i1 + 1; i < d.i0; i++) if (P[i] && P[i].t === 'ko') return P[i].res === 'onside' ? 'Onside' : 'Kickoff';
-    // After a score or the half the ball comes by a kick, even when the scorer only typed where the drive began.
-    if (['TD', 'FG', 'Half'].includes(prev.res)) return 'Kickoff';
-    if (prev.res === 'Safety') return 'Free kick';
-    return ['Punt', 'Downs', 'INT', 'Fumble', 'Missed FG', 'Blocked FG'].includes(prev.res) ? prev.res : '—';
-  };
+  const CK = driveClocks(), how = driveHow;
   const badge = r => ['TD', 'FG'].includes(r) ? 'score' : ['INT', 'Fumble', 'Downs', 'Safety'].includes(r) ? 'to' : '';
   let rows = '', dash = false;
   const tm = v => { if (v == null){ dash = true; return '—'; } return mmss(v); };

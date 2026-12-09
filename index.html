@@ -1524,44 +1524,56 @@ body.viewer .pl:hover{background:none}
   @page{size:letter;margin:.6in .55in}
 }
 #printsheet{display:none}
-#printsheet{font:10.5pt/1.45 Menlo,Consolas,"DejaVu Sans Mono","Courier New",monospace;color:#000;background:#fff;
+/* PrestoSports' newer print sheet (Chuck, 2026-12-09): Verdana, black on white, gray bands on every other row */
+#printsheet{font:8.8pt/1.25 Verdana,Geneva,"DejaVu Sans",sans-serif;color:#000;background:#fff;
   -webkit-print-color-adjust:exact;print-color-adjust:exact}
 #printsheet *{color:#000}
 #printsheet .ps-page{break-before:page}
-#printsheet .ps-kicker{text-align:center;color:#555!important;letter-spacing:.06em;font-size:10pt}
-#printsheet .ps-title{text-align:center;font-size:15pt;margin:4px 0 6px;line-height:1.25}
-#printsheet .ps-sub{text-align:center;margin-bottom:10px}
-#printsheet .ps-thick{border:0;border-top:2.5px solid #000;margin:10px 0 18px}
-#printsheet .ps-rule{border:0;border-top:1px solid #000;margin:0 0 10px}
-#printsheet .ps-h{text-align:center;font-size:12pt;margin:14px 0 6px}
+#printsheet .ps-title{text-align:center;font-size:13pt;line-height:1.45}
+#printsheet .ps-first>.ps-title:nth-child(2){margin-bottom:22px}
+#printsheet .ps-page>.ps-title{margin-bottom:18px}
+#printsheet .ps-h2{font-size:11.5pt;margin:22px 0 16px}
+#printsheet .ps-top{display:flex;justify-content:space-between;align-items:flex-start;gap:24px}
+#printsheet .ps-facts b{font-weight:400}
+#printsheet .ps-ls{border-collapse:collapse;width:46%}
+#printsheet .ps-ls th{font-weight:400;text-align:right;padding:0 5px 1px}
+#printsheet .ps-ls td{border:1px solid #000;text-align:right;padding:2px 5px;min-width:2.4em}
+#printsheet .ps-ls .l{text-align:left;width:40%}
 #printsheet .ps-t{width:100%;border-collapse:collapse}
-#printsheet .ps-t th{font-weight:700;text-align:right;padding:5px 6px;border-bottom:1px solid #000;white-space:nowrap}
-#printsheet .ps-t td{text-align:right;padding:4px 6px;vertical-align:top}
+#printsheet .ps-t th{font-weight:400;text-align:right;padding:2px 5px;border-bottom:1px solid #000;white-space:nowrap;vertical-align:bottom}
+#printsheet .ps-t td{text-align:right;padding:2px 5px;vertical-align:bottom;border:0}
 #printsheet .ps-t .l{text-align:left}
-#printsheet .ps-ls{width:75%;margin:0 auto;border-top:1px solid #000}
-#printsheet .ps-sc{border-top:1px solid #000}
-#printsheet .ps-sc td{padding:5px 6px}
-#printsheet .ps-play{width:100%}
+#printsheet .ps-t .c{text-align:center}
+#printsheet .ps-t tbody tr:nth-child(even){background:#e4e4e4}
+#printsheet .ps-t tr{break-inside:avoid}
+#printsheet .ps-sc{margin-bottom:22px}
+#printsheet .ps-sc td{white-space:nowrap}
+#printsheet .ps-sc td.ps-play{white-space:normal;width:100%}
+#printsheet .ps-sc td:nth-last-child(-n+2),#printsheet .ps-sc th:nth-last-child(-n+2){width:4.5em}
+#printsheet .ps-ts{width:44%;margin:0 auto}
+#printsheet .ps-ts td.l{white-space:nowrap}
+#printsheet .ps-ts td.in{padding-left:2.2em}
+#printsheet .ps-ts td:not(.l),#printsheet .ps-ts th:not(.l){width:22%}
+#printsheet .ps-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:44px}
+#printsheet .ps-names{text-align:center;font-size:11pt;margin-bottom:20px}
+#printsheet .ps-grp{margin-bottom:24px;break-inside:avoid}
+#printsheet .ps-pl td{white-space:nowrap}
+#printsheet .ps-pl td.l{width:100%}
+#printsheet .ps-ret{font-size:8pt}
+#printsheet .ps-ret th,#printsheet .ps-ret td{padding-left:3px;padding-right:3px}
+#printsheet .ps-pl tfoot td{border-top:1px solid #000;font-weight:400}
+#printsheet .ps-sup th{border-bottom:0}
+#printsheet .ps-pl .e{border-right:1px solid #000}
+#printsheet .ps-dc .e0{border-left:1px solid #000}
+#printsheet .ps-dc td,#printsheet .ps-dc th{padding-left:8px}
+#printsheet .ps-qh{text-align:center;font-size:10.5pt;margin:20px 0 8px}
+#printsheet .ps-pbp tbody tr:nth-child(even){background:none}
+#printsheet .ps-pbp td{padding:1px 8px 1px 2px;vertical-align:top}
+#printsheet .ps-pbp td:first-child{width:24%}
+#printsheet .ps-dr td{padding-top:22px;font-size:10pt}
+#printsheet .ps-dr td:last-child{border-bottom:1px solid #000}
+#printsheet .ps-dr td:first-child{border-bottom:1px solid #000}
 #printsheet .ps-nw{white-space:nowrap}
-#printsheet .ps-sc tr,#printsheet .ps-ts tr,#printsheet .ps-pl tr{break-inside:avoid}
-#printsheet .ps-ts{border-top:1px solid #000}
-#printsheet .ps-ts th,#printsheet .ps-ts td{text-align:center;width:33%}
-#printsheet .ps-ts thead{display:table-header-group}
-#printsheet .ps-ts tr.b td:not(.lab){font-weight:700}
-#printsheet .ps-ts tr.i .lab{font-style:italic}
-#printsheet .ps-grp{margin-bottom:22px;break-inside:avoid}
-#printsheet .ps-gt{font-weight:700;border-bottom:1px solid #888;padding-bottom:4px;margin-bottom:10px}
-#printsheet .ps-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
-#printsheet .ps-pl{font-size:9.5pt}
-#printsheet .ps-pl th,#printsheet .ps-pl td{padding-left:3px;padding-right:3px}
-#printsheet .ps-pl td:not(.l){white-space:nowrap}
-#printsheet .ps-pbp{font-size:9.5pt;margin-bottom:14px}
-#printsheet .ps-pbp td{padding:2px 14px 2px 0}
-#printsheet .ps-pbp tr{break-inside:avoid}
-#printsheet .ps-dr td{font-weight:700;padding-top:9px}
-#printsheet .ps-tm{font-weight:700;font-size:11.5pt;margin-bottom:4px}
-#printsheet .ps-pl td.no,#printsheet .ps-pl th.no{text-align:left;width:2.2em;padding-right:2px}
-#printsheet .ps-pl tfoot td{font-weight:700;border-top:1px solid #000}
 </style>
 <style>
 /* ---------- phones: the site links fold into a menu button on the right of the bar ---------- */
@@ -4480,20 +4492,22 @@ function driveClocks(){
     return {t0, t1, top:t0 != null && t1 != null ? Math.max(0, (d.endQ - d.q) * qSec + t0 - t1) : null};
   });
 }
+// How a drive's team got the ball: a kickoff between the two drives, or how the other team's drive ended.
+// The drive chart and the printed sheet both ask this.
+function driveHow(d, prev){
+  const P = g.plays;
+  if (d.q > 4) return 'OT';
+  if (!prev) return 'Kickoff';
+  for (let i = prev.i1 + 1; i < d.i0; i++) if (P[i] && P[i].t === 'ko') return P[i].res === 'onside' ? 'Onside' : 'Kickoff';
+  // After a score or the half the ball comes by a kick, even when the scorer only typed where the drive began.
+  if (['TD', 'FG', 'Half'].includes(prev.res)) return 'Kickoff';
+  if (prev.res === 'Safety') return 'Free kick';
+  return ['Punt', 'Downs', 'INT', 'Fumble', 'Missed FG', 'Blocked FG'].includes(prev.res) ? prev.res : '—';
+}
 function driveChart(){
   const D = R.drives, P = g.plays;
   if (!D.length) return '<div class="empty">No drives yet.</div>';
-  const CK = driveClocks();
-  // How the ball was obtained: a kickoff between the two drives, or how the other team's drive ended.
-  const how = (d, prev) => {
-    if (d.q > 4) return 'OT';
-    if (!prev) return 'Kickoff';
-    for (let i = prev.i1 + 1; i < d.i0; i++) if (P[i] && P[i].t === 'ko') return P[i].res === 'onside' ? 'Onside' : 'Kickoff';
-    // After a score or the half the ball comes by a kick, even when the scorer only typed where the drive began.
-    if (['TD', 'FG', 'Half'].includes(prev.res)) return 'Kickoff';
-    if (prev.res === 'Safety') return 'Free kick';
-    return ['Punt', 'Downs', 'INT', 'Fumble', 'Missed FG', 'Blocked FG'].includes(prev.res) ? prev.res : '—';
-  };
+  const CK = driveClocks(), how = driveHow;
   const badge = r => ['TD', 'FG'].includes(r) ? 'score' : ['INT', 'Fumble', 'Downs', 'Safety'].includes(r) ? 'to' : '';
   let rows = '', dash = false;
   const tm = v => { if (v == null){ dash = true; return '—'; } return mmss(v); };
@@ -4591,139 +4605,223 @@ function playSrc(e){
   try { return playShort(p, {poss:e.poss, spot:e.spot, down:e.down, kickKind:e.phase === 'kick' && /free/i.test(e.text || '') ? 'free' : 'kickoff'}); } catch (err) { return ''; }
 }
 /* ================================================================
-   The printed box score (Chuck, 2026-10-19, Butler CC's "Print Version" PDF: "I want it to look like this").
-   Monospace, black on white: the header, score by quarters, scoring summary, then Team Statistics,
-   Individual Offense and Individual Defense, each starting a new page. Drawn into #printsheet, which is
-   the only thing on the page while printing (pb/1-head.html, @media print).
+   The printed box score. Chuck, 2026-12-09, sent PrestoSports' newer print PDF (Colorado at Georgia Tech) and said
+   "I'd like to change the PDFs to look like this". It replaced the 2026-10-19 monospace Butler CC sheet.
+   Verdana, black on white, gray bands on every other row. The pages are: the summary (title, score by quarters,
+   scoring summary), Team Statistics, Individual Offense, Individual Defensive, the Drive Chart and the Play By Play,
+   each starting a new page. Drawn into #printsheet, which is the only thing on the page while printing
+   (pb/1-head.html, @media print).
    ================================================================ */
 const psNum = x => x % 1 ? x.toFixed(1) : String(x);
-const psPct = (m, a) => `${a ? Math.round(m / a * 100) : 0}% (${m} of ${a})`;
+const psClk = s => s == null ? '' : mmss(s).padStart(5, '0');          // 02:03, as the sheet sets times
+const psDash = v => v ? v : '—';                                        // the defense page dashes its zeros
+const psAb = s => esc(String(ab(s)).toUpperCase());
+// The scorer's clock sticks until it's changed, so a time shows only on the play where it was set.
+function psClockSet(e){
+  const P = g.plays;
+  return clockUsed(g) && e.q <= 4 && typeof (P[e.i] || {}).clk === 'number' && (!e.i || R.log[e.i - 1].q !== e.q || P[e.i].clk !== P[e.i - 1].clk);
+}
 
+/* ---- Page 1: the title, score by quarters and scoring summary ---- */
 function psHeader(){
-  const T = g.teams, d = gameDay(g);
-  const date = `${d.getMonth() + 1}/${d.getDate()}/${d.getFullYear()}`;
-  return `<div class="ps-kicker">Football Box Score</div>
-    <h1 class="ps-title">${esc(schoolName(T.A.name).toUpperCase())} VS. ${esc(schoolName(T.H.name).toUpperCase())}</h1>
-    <div class="ps-sub">${date}</div><hr class="ps-thick">`;
+  const T = g.teams, d = gameDay(g), fin = R.st.final;
+  const date = `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}/${d.getFullYear()}`;
+  const rec = s => { const r = recordText(T[s], s, !fin, gameWeek(g), R.st.score).split(',')[0]; return r ? ` (${esc(r)})` : ''; };
+  return `<div class="ps-title">${esc(schoolName(T.A.name))}${rec('A')} -vs- ${esc(schoolName(T.H.name))}${rec('H')}</div>
+    <div class="ps-title">${date}</div>`;
 }
 function psLines(){
-  const st = R.st, T = g.teams, cols = lineCols(st);
-  return `<h2 class="ps-h">Score by Quarters</h2><table class="ps-t ps-ls">
-    <thead><tr><th class="l">Team</th>${cols.map(i => `<th>${colLabel(i)}</th>`).join('')}<th>Final</th></tr></thead>
-    <tbody>${['A', 'H'].map(s => `<tr><td class="l">${esc(schoolName(T[s].name))}</td>${cols.map(i => `<td>${qCell(st, s, i)}</td>`).join('')}<td><b>${st.score[s]}</b></td></tr>`).join('')}</tbody></table>`;
+  const st = R.st, cols = lineCols(st), lab = i => i < 4 ? ord(i + 1) : colLabel(i), d = gameDay(g);
+  const date = `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}/${d.getFullYear()}`;
+  return `<div class="ps-top"><div class="ps-facts"><div><b>Date:</b> ${date}</div></div>
+    <table class="ps-ls"><thead><tr><th class="l">Score By Quarters</th>${cols.map(i => `<th>${lab(i)}</th>`).join('')}<th>Total</th></tr></thead>
+    <tbody>${['A', 'H'].map(s => `<tr><td class="l">${psAb(s)}</td>${cols.map(i => `<td>${qCell(st, s, i)}</td>`).join('')}<td><b>${st.score[s]}</b></td></tr>`).join('')}</tbody></table></div>`;
 }
 function psScoring(){
   if (!R.scoring.length) return '';
-  let q = null;
+  const CK = R.drives.length ? driveClocks() : [];
   const rows = R.scoring.map(e => {
-    const d = R.drives.find(x => x.i1 === e.i && x.team === e.side);
-    // The drive's time only when the clock was really kept and both ends of it are in the same quarter.
-    const used = d && clockUsed(g) && d.q === e.q && d.clk != null && e.clk != null && d.clk >= e.clk ? ` in ${mmss(d.clk - e.clk)}` : '';
-    const drive = d ? `<div>Drive: ${plural2(d.plays, 'play')}, ${plural2(Math.round(d.last - d.start), 'yard')}${used}.</div>` : '';
-    const qq = e.q !== q ? perShort(e.q) : ''; q = e.q;
-    const clk = e.clk != null && e.q <= 4 && (g.box || clockUsed(g)) ? mmss(e.clk) : '';
-    return `<tr><td class="l">${qq}</td><td class="l">${clk}</td><td class="l ps-play"><div><b>${esc(schoolName(g.teams[e.side].name))}</b> – ${esc(e.desc)}</div>${drive}</td><td class="ps-nw">${e.A} - ${e.H}</td></tr>`;
+    const k = R.drives.findIndex(x => x.i1 === e.i && x.team === e.side), d = R.drives[k];
+    const top = d && CK[k] && CK[k].top != null ? `, TOP ${psClk(CK[k].top)}` : '';
+    const drive = d ? `, ${plural2(d.plays, 'play')}, ${plural2(Math.round(d.last - d.start), 'yard')}${top}` : '';
+    const clk = e.clk != null && e.q <= 4 && (g.box || clockUsed(g)) ? psClk(e.clk) : '';
+    return `<tr><td class="l">${perShort(e.q)}</td><td class="l">${clk}</td><td class="l ps-play">${psAb(e.side)} - ${esc(e.desc)}${drive}</td><td>${e.A}</td><td>${e.H}</td></tr>`;
   }).join('');
-  return `<h2 class="ps-h">Scoring Summary</h2><table class="ps-t ps-sc">
-    <thead><tr><th class="l">Qtr</th><th class="l">Time</th><th class="l">Scoring Play</th><th>Score</th></tr></thead><tbody>${rows}</tbody></table>`;
+  return `<div class="ps-h2">Scoring Summary</div><table class="ps-t ps-sc">
+    <thead><tr><th class="l">Qtr</th><th class="l">Time</th><th class="l">Scoring Play</th><th>${psAb('A')}</th><th>${psAb('H')}</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
-// Team Statistics: headline rows bold, the lines under them in italics, as the PDF sets them.
+/* ---- Team Statistics: headings in capitals, the lines under them stepped in ---- */
 function psTeam(){
   const S = R.S.team, P = s => Object.values(R.S.pl[s]), sum = (s, k) => P(s).reduce((t, p) => t + (p[k] || 0), 0);
   const o = s => s === 'A' ? 'H' : 'A';
   const rows = [
-    ['FIRST DOWNS', 'b', s => S[s].fd],
-    ['Rushing', 'i', s => S[s].fdR], ['Passing', 'i', s => S[s].fdP], ['Penalty', 'i', s => S[s].fdX],
-    ['NET YARDS RUSHING', 'b', s => S[s].rushY],
-    ['Attempts', 'i', s => S[s].rushN], ['Avg. Per Rush', 'i', s => avg(S[s].rushY, S[s].rushN)], ['Rushing TDs', 'i', s => sum(s, 'rtd')],
-    ['NET YARDS PASSING', 'b', s => S[s].passY],
-    ['Comp.-Att.-Int.', 'i', s => `${S[s].passC}-${S[s].passA}-${S[s].passInt}`], ['Avg. / Att.', 'i', s => avg(S[s].passY, S[s].passA)],
-    ['Avg. / Comp.', 'i', s => avg(S[s].passY, S[s].passC)], ['TDs', 'i', s => S[s].passTD || sum(s, 'ptd')],
-    ['TOTAL OFFENSE YARDS', 'b', s => S[s].rushY + S[s].passY],
-    ['Plays', 'i', s => S[s].rushN + S[s].passA], ['Avg. / Play', 'i', s => avg(S[s].rushY + S[s].passY, S[s].rushN + S[s].passA)],
-    ['Fumbles-Lost', 'i', s => `${S[s].fum}-${S[s].fumL}`],
-    ['Penalties-Yards', 'i', s => `${S[s].pen}-${psNum(S[s].penY)}`],
-    ['Punts-Yards', '', s => `${S[s].pnt}-${S[s].pntY}`], ['Avg. / Punt', 'i', s => avg(S[s].pntY, S[s].pnt - S[s].pntBlk)],
-    ['Inside 20', 'i', s => sum(s, 'pi20')], ['Touchbacks', 'i', s => S[s].pntTB],
-    ['Kickoffs-Yards', '', s => `${S[s].koN}-${S[s].koY}`], ['Avg. / Kickoff', 'i', s => avg(S[s].koY, S[s].koN)], ['Touchbacks', 'i', s => S[s].koTB],
-    ['Punt Returns: No-Yds-TD', '', s => `${S[s].prN}-${S[s].prY}-${sum(s, 'prtd')}`], ['Avg. / Return', 'i', s => avg(S[s].prY, S[s].prN)],
-    ['Kickoff Returns: No-Yds-TD', '', s => `${S[s].krN}-${S[s].krY}-${sum(s, 'krtd')}`], ['Avg. / Return', 'i', s => avg(S[s].krY, S[s].krN)],
-    ['Int Returns: No-Yds', '', s => `${S[s].intN}-${S[s].intY}`],
-    ['Sacks By: Number-Yards', '', s => `${psNum(S[o(s)].sk)}-${S[o(s)].skY}`],
-    ['Field Goals', '', s => `${sum(s, 'fgm')}-${sum(s, 'fga')}`], ['PAT Kicks', '', s => `${sum(s, 'xpm')}-${sum(s, 'xpa')}`]];
-  if (S.A.top || S.H.top) rows.push(['POSSESSION TIME', 'b', s => mmss(S[s].top)]);
-  rows.push(['Third-Down Conversions', '', s => psPct(S[s].d3m, S[s].d3a)], ['Fourth-Down Conversions', '', s => psPct(S[s].d4m, S[s].d4a)]);
+    ['FIRST DOWNS', 0, s => S[s].fd],
+    ['Rushing', 1, s => S[s].fdR], ['Passing', 1, s => S[s].fdP], ['Penalty', 1, s => S[s].fdX],
+    ['NET YARDS RUSHING', 0, s => S[s].rushY],
+    ['Attempts', 1, s => S[s].rushN], ['Avg. Per Rush', 1, s => avg(S[s].rushY, S[s].rushN)], ['Rushing TDs', 1, s => sum(s, 'rtd')],
+    ['NET YARDS PASSING', 0, s => S[s].passY],
+    ['Comp. - Att. - Int.', 1, s => `${S[s].passC}-${S[s].passA}-${S[s].passInt}`], ['Avg. / Att.', 1, s => avg(S[s].passY, S[s].passA)],
+    ['Avg. / Comp.', 1, s => avg(S[s].passY, S[s].passC)], ['TDs', 1, s => S[s].passTD || sum(s, 'ptd')],
+    ['TOTAL OFFENSE YARDS', 0, s => S[s].rushY + S[s].passY],
+    ['Plays', 1, s => S[s].rushN + S[s].passA], ['Avg. / Play', 1, s => avg(S[s].rushY + S[s].passY, S[s].rushN + S[s].passA)],
+    ['Fumbles - Lost', 1, s => `${S[s].fum}-${S[s].fumL}`],
+    ['Penalties - Yards', 1, s => `${S[s].pen}-${psNum(S[s].penY)}`],
+    ['PUNTS-YARDS', 0, s => `${S[s].pnt}-${S[s].pntY}`], ['Avg. / Punt', 1, s => avg(S[s].pntY, S[s].pnt - S[s].pntBlk)],
+    ['Inside 20', 1, s => sum(s, 'pi20')], ['Touchbacks', 1, s => S[s].pntTB],
+    ['KICKOFFS-YARDS', 0, s => `${S[s].koN}-${S[s].koY}`], ['Avg. Yards / Kickoff', 1, s => avg(S[s].koY, S[s].koN)], ['Touchbacks', 1, s => S[s].koTB],
+    ['RETURNS', 0, () => ''],
+    ['Punt: Total - Yards - TDs', 1, s => `${S[s].prN}-${S[s].prY}-${sum(s, 'prtd')}`], ['Punt: Avg. / Return', 1, s => avg(S[s].prY, S[s].prN)],
+    ['Kickoff: Total - Yards - TDs', 1, s => `${S[s].krN}-${S[s].krY}-${sum(s, 'krtd')}`], ['Kickoff: Avg. / Return', 1, s => avg(S[s].krY, S[s].krN)],
+    ['INT: Total - Yards', 1, s => `${S[s].intN}-${S[s].intY}`],
+    ['MISCELLANEOUS', 0, () => '']];
+  if (S.A.top || S.H.top) rows.push(['Possession Time', 1, s => mmss(S[s].top)]);
+  rows.push(['3rd Down Conversions', 1, s => `${S[s].d3m} of ${S[s].d3a}`], ['4th Down Conversions', 1, s => `${S[s].d4m} of ${S[s].d4a}`],
+    ['Sacks: Total - Yards', 1, s => `${psNum(S[o(s)].sk)}-${S[o(s)].skY}`],
+    ['PAT: Total - Made', 1, s => `${sum(s, 'xpa')}-${sum(s, 'xpm')}`], ['Field Goals: Total - Made', 1, s => `${sum(s, 'fga')}-${sum(s, 'fgm')}`]);
   // A pasted box score carries only what the paper printed: rows with nothing in them for either side go.
   // So do averages with no yards behind them (a scorer who kept kickoffs but not how far they went).
   const empty = v => !/[1-9]/.test(String(v));
-  const keep = rows.filter(r => !((g.box || r[0].startsWith('Avg.')) && empty(r[2]('A')) && empty(r[2]('H'))));
-  const T = g.teams;
-  return `<section class="ps-page"><h2 class="ps-h">Team Statistics</h2><table class="ps-t ps-ts">
-    <thead><tr><th>${esc(schoolName(T.A.name))}</th><th></th><th>${esc(schoolName(T.H.name))}</th></tr></thead>
-    <tbody>${keep.map(([l, k, f]) => `<tr class="${k}"><td>${f('A')}</td><td class="lab">${l}</td><td>${f('H')}</td></tr>`).join('')}</tbody></table></section>`;
+  const keep = rows.filter(r => r[2]('A') === '' || !((g.box || r[0].startsWith('Avg.')) && empty(r[2]('A')) && empty(r[2]('H'))));
+  return `<section class="ps-page"><table class="ps-t ps-ts">
+    <thead><tr><th class="l">Team Statistics</th><th>${psAb('A')}</th><th>${psAb('H')}</th></tr></thead>
+    <tbody>${keep.map(([l, k, f]) => `<tr><td class="l${k ? ' in' : ''}">${l}</td><td>${f('A')}</td><td>${f('H')}</td></tr>`).join('')}</tbody></table></section>`;
 }
 
-// One stat group: both teams side by side, a player per row with his number, and a Totals row where the PDF has one.
-// A group neither team has anything in is left off; one side empty says "None." as the PDF does.
-function psGroup(title, heads, keep, row, sort, total){
+/* ---- Individual Offense: both teams side by side, one table per stat group, a Totals row under each ---- */
+// cols: [heading, value(p)]; tot(list) gives the Totals cells, or nothing for a group without one.
+function psSide(s, title, cols, keep, sort, tot, opt = {}){
+  const list = Object.values(R.S.pl[s]).filter(keep).sort((a, b) => (a.n === 'team') - (b.n === 'team') || sort(b) - sort(a));
+  // What the team line has that no player does (a kneel or a snap over the punter's head) goes on a TEAM row, as the PDF
+  // does, so the Totals match Team Statistics.
+  const left = opt.rest && !list.some(p => p.n === 'team') ? opt.rest(s, list) : null;
+  if (left) list.push(Object.assign({n:'team'}, left));
+  const head = opt.head || `<tr><th class="l">${title}</th>${cols.map(c => `<th>${c[0]}</th>`).join('')}</tr>`;
+  const body = list.map(p => `<tr><td class="l">${p.n === 'team' ? 'TEAM' : esc(PT(s, p.n))}</td>${cols.map(c => `<td${opt.cls ? ` class="${opt.cls(c)}"` : ''}>${c[1](p)}</td>`).join('')}</tr>`).join('');
+  const t = list.length && tot ? tot(list) : null;
+  return `<table class="ps-t ps-pl${opt.tcls ? ` ${opt.tcls}` : ''}"><thead>${head}</thead><tbody>${body}</tbody>
+    ${t ? `<tfoot><tr><td class="l">${opt.total || 'Totals'}</td>${t.map((v, i) => `<td${opt.cls ? ` class="${opt.cls(cols[i])}"` : ''}>${v}</td>`).join('')}</tr></tfoot>` : ''}</table>`;
+}
+function psGroup(title, cols, keep, sort, tot, opt){
   if (!['A', 'H'].some(s => Object.values(R.S.pl[s]).some(keep))) return '';
-  const T = g.teams, side = s => {
-    const list = Object.values(R.S.pl[s]).filter(keep).sort((a, b) => (a.n === 'team') - (b.n === 'team') || sort(b) - sort(a));
-    const head = `<tr><th class="no"></th><th class="l">Player</th>${heads.map(h => `<th>${h}</th>`).join('')}</tr>`;
-    if (!list.length) return `<div><div class="ps-tm">${esc(schoolName(T[s].name))}</div><table class="ps-t ps-pl"><thead>${head}</thead><tbody><tr><td class="l" colspan="${heads.length + 2}">None.</td></tr></tbody></table></div>`;
-    const no = p => /^\d+$/.test(p.n) ? p.n : '';
-    const tot = total ? total(list) : null;
-    return `<div><div class="ps-tm">${esc(schoolName(T[s].name))}</div><table class="ps-t ps-pl"><thead>${head}</thead>
-      <tbody>${list.map(p => `<tr><td class="no">${no(p)}</td><td class="l">${esc(PT(s, p.n))}</td>${row(p).map(v => `<td>${v}</td>`).join('')}</tr>`).join('')}</tbody>
-      ${tot ? `<tfoot><tr><td class="l" colspan="2">Totals</td>${tot.map(v => `<td>${v}</td>`).join('')}</tr></tfoot>` : ''}</table></div>`;
-  };
-  return `<div class="ps-grp"><div class="ps-gt">${title}</div><div class="ps-two">${side('A')}${side('H')}</div></div>`;
+  return `<div class="ps-two ps-grp">${['A', 'H'].map(s => `<div>${psSide(s, title, cols, keep, sort, tot, opt)}</div>`).join('')}</div>`;
 }
-function psPlayers(){
+// Every field goal tried, in order, from the play-by-play: quarter, clock where it was set, distance and result.
+function psFieldGoals(){
+  const P = g.plays, att = {A:[], H:[]};
+  for (const e of R.log){
+    const p = P[e.i];
+    if (!p || p.t !== 'fg' || !e.poss) continue;
+    const m = /(\d+)-yard field goal/.exec(e.text || '');
+    att[e.poss].push({k:p.k, q:e.q, clk:psClockSet(e) ? p.clk : null, d:p.d || (m ? m[1] : ''), res:p.res === 'good' ? 'GOOD' : p.res === 'blk' ? 'BLKD' : 'MISSED'});
+  }
+  if (!att.A.length && !att.H.length) return '';
+  const side = s => `<table class="ps-t ps-pl"><thead><tr><th class="l">Field Goals</th><th>Qtr.</th><th>Clock</th><th>Yds.</th><th class="l">Result</th></tr></thead>
+    <tbody>${att[s].map(a => `<tr><td class="l">${esc(a.k ? PT(s, String(a.k)) : 'Team')}</td><td>${perShort(a.q)}</td><td>${psClk(a.clk)}</td><td>${a.d}</td><td class="l">${a.res}</td></tr>`).join('')}</tbody></table>`;
+  return `<div class="ps-two ps-grp"><div>${side('A')}</div><div>${side('H')}</div></div>`;
+}
+function psOffense(){
+  const add = (L, k) => L.reduce((t, p) => t + (p[k] || 0), 0), most = (L, k) => Math.max(0, ...L.map(p => p[k] || 0));
+  // A pasted box score has no longest gains: those columns go, as on the Box Score tab.
+  const lg = !(g.box || g.statBox), L = (a, v) => lg ? a.concat([v]) : a;
+  const T = g.teams;
+  const groups = [
+    psGroup('Passing', L([['Cmp', p => p.pc], ['Att.', p => p.pa], ['Yds.', p => p.py], ['TD', p => p.ptd], ['INT', p => p.pint]], ['Long', p => p.plg || 0]).concat([['Sack', p => p.psk || 0]]),
+      p => p.pa, p => p.pa * 1000 + p.py, a => L([add(a, 'pc'), add(a, 'pa'), add(a, 'py'), add(a, 'ptd'), add(a, 'pint')], most(a, 'plg')).concat([add(a, 'psk')])),
+    psGroup('Rushing', L([['Att.', p => p.ru], ['Net', p => p.ry], ['TD', p => p.rtd]], ['Lg.', p => p.rlg || 0]).concat([['Avg.', p => avg(p.ry, p.ru)]]),
+      p => p.ru, p => p.ry, a => L([add(a, 'ru'), add(a, 'ry'), add(a, 'rtd')], most(a, 'rlg')).concat([avg(add(a, 'ry'), add(a, 'ru'))]),
+      {rest:(s, list) => { const t = R.S.team[s], n = t.rushN - add(list, 'ru'), y = t.rushY - add(list, 'ry'); return n > 0 ? {ru:n, ry:y, rtd:0, rlg:0} : null; }}),
+    psGroup('Receiving', L([['Rec.', p => p.re], ['Yds', p => p.rey], ['TD', p => p.retd]], ['Long.', p => p.relg || 0]),
+      p => p.re, p => p.rey, a => L([add(a, 're'), add(a, 'rey'), add(a, 'retd')], most(a, 'relg'))),
+    psGroup('Punting', [['Punts', p => p.pu], ['Yds.', p => p.puy], ['Avg.', p => avg(p.puy, p.pu)], ['Long', p => p.pulg || 0], ['In. 20', p => p.pi20 || 0], ['TB', p => p.ptb || 0]],
+      p => p.pu, p => p.pu, a => [add(a, 'pu'), add(a, 'puy'), avg(add(a, 'puy'), add(a, 'pu')), most(a, 'pulg'), add(a, 'pi20'), add(a, 'ptb')]),
+    psReturns(lg, add, most),
+    psFieldGoals(),
+    psGroup('Kickoffs', [['No.', p => p.ko], ['Yds.', p => p.koy], ['TB', p => p.ktb || 0], ['Avg.', p => avg(p.koy, p.ko)]], p => p.ko, p => p.ko, null)];
+  return `<section class="ps-page"><div class="ps-title">Individual Offense</div>
+    <div class="ps-two ps-names"><div>${esc(schoolName(T.A.name))}</div><div>${esc(schoolName(T.H.name))}</div></div>${groups.join('')}</section>`;
+}
+// All Returns: punts, kickoffs and interceptions in one table, a rule between the three.
+function psReturns(lg, add, most){
+  const keep = p => p.pr || p.kr || p.dint;
+  const cols = [['No.', p => p.pr || 0, 'pr'], ['Yds.', p => p.pry || 0, 'pr'], ...(lg ? [['Lg', p => p.prlg || 0, 'pr e']] : []),
+    ['No.', p => p.kr || 0, 'kr'], ['Yds.', p => p.kry || 0, 'kr'], ...(lg ? [['Lg', p => p.krlg || 0, 'kr e']] : []),
+    ['No.', p => p.dint || 0, 'in'], ['Yds.', p => p.dintY || 0, 'in']];
+  if (!lg){ cols[1][2] += ' e'; cols[3][2] += ' e'; }
+  const n = lg ? 3 : 2;
+  const head = `<tr class="ps-sup"><th></th><th colspan="${n}" class="c e">Punts</th><th colspan="${n}" class="c e">Kickoffs</th><th colspan="2" class="c">Interceptions</th></tr>
+    <tr><th class="l">All Returns</th>${cols.map(c => `<th class="${c[2].includes('e') ? 'e' : ''}">${c[0]}</th>`).join('')}</tr>`;
+  const tot = a => [add(a, 'pr'), add(a, 'pry'), ...(lg ? [most(a, 'prlg')] : []), add(a, 'kr'), add(a, 'kry'), ...(lg ? [most(a, 'krlg')] : []), add(a, 'dint'), add(a, 'dintY')];
+  return psGroup('All Returns', cols, keep, p => (p.pry || 0) + (p.kry || 0) + (p.dintY || 0), tot,
+    {head, total:'Total', tcls:'ps-ret', cls:c => c[2].includes('e') ? 'e' : ''});
+}
+
+/* ---- Individual Defensive: a full-width table for each team, zeros as dashes ---- */
+function psDefense(){
+  const keep = p => p.tk || p.ast || p.sk || p.tfl || p.dint || p.pbu || p.ff || p.fr || p.bk;
+  if (!['A', 'H'].some(s => Object.values(R.S.pl[s]).some(keep))) return '';
   const add = (L, k) => L.reduce((t, p) => t + (p[k] || 0), 0);
-  // A pasted box score has no longest gains: that column goes, as on the Box Score tab.
-  const lg = !(g.box || g.statBox), L = (a, v) => lg ? a.concat(v) : a;
-  const off = [
-    psGroup('Passing', L(['Att', 'Cmp', 'Int', 'Yds', 'TD'], 'Lg'), p => p.pa, p => L([p.pa, p.pc, p.pint, p.py, p.ptd], p.plg), p => p.py,
-      a => L([add(a, 'pa'), add(a, 'pc'), add(a, 'pint'), add(a, 'py'), add(a, 'ptd')], '')),
-    psGroup('Rushing', L(['Att', 'Yds', 'Avg', 'TD'], 'Lg'), p => p.ru, p => L([p.ru, p.ry, avg(p.ry, p.ru), p.rtd], p.rlg), p => p.ry,
-      a => L([add(a, 'ru'), add(a, 'ry'), avg(add(a, 'ry'), add(a, 'ru')), add(a, 'rtd')], '')),
-    psGroup('Receiving', L(['No', 'Yds', 'Avg', 'TD'], 'Lg'), p => p.re, p => L([p.re, p.rey, avg(p.rey, p.re), p.retd], p.relg), p => p.rey,
-      a => L([add(a, 're'), add(a, 'rey'), avg(add(a, 'rey'), add(a, 're')), add(a, 'retd')], '')),
-    psGroup('Kicking', ['FGA', 'FGM', 'Lg', 'PAT-A', 'PAT-M'], p => p.fga || p.xpa, p => [p.fga, p.fgm, p.fglg || '', p.xpa, p.xpm], p => p.fga * 10 + p.xpa),
-    psGroup('Punting', ['No', 'Yds', 'Avg', 'Lg', 'In20'], p => p.pu, p => [p.pu, p.puy, avg(p.puy, p.pu), p.pulg || '', p.pi20], p => p.pu),
-    psGroup('Kick Returns', L(['No', 'Yds', 'TD'], 'Lg'), p => p.kr, p => L([p.kr, p.kry, p.krtd], p.krlg), p => p.kry),
-    psGroup('Punt Returns', L(['No', 'Yds', 'TD'], 'Lg'), p => p.pr, p => L([p.pr, p.pry, p.prtd], p.prlg), p => p.pry)];
-  const tackled = ['A', 'H'].some(s => Object.values(R.S.pl[s]).some(p => p.tk || p.ast || p.sk || p.dint || p.pbu));
-  const def = [
-    tackled ? psGroup('Tackles', ['Solo', 'Ast', 'Total', 'TFL', 'Sacks', 'PD'], p => p.tk || p.ast || p.sk || p.tfl || p.pbu,
-      p => [p.tk, p.ast, p.tk + p.ast, p.tfl ? psNum(p.tfl) : '', p.sk ? psNum(p.sk) : '', p.pbu || ''], p => (p.tk + p.ast) * 100 + p.tk) : '',
-    psGroup('Interceptions', ['No', 'Yds'], p => p.dint, p => [p.dint, p.dintY], p => p.dint, a => [add(a, 'dint'), add(a, 'dintY')]),
-    psGroup('Fumbles', ['No', 'Lost'], p => p.fum, p => [p.fum, p.fuml || 0], p => p.fum, a => [add(a, 'fum'), add(a, 'fuml')])];
-  return `<section class="ps-page"><h2 class="ps-h">Individual Offense</h2><hr class="ps-rule">${off.join('')}</section>
-    <section class="ps-page"><h2 class="ps-h">Individual Defense</h2><hr class="ps-rule">${def.join('')}</section>`;
+  const cols = [['Solo', p => psDash(p.tk)], ['Ast', p => psDash(p.ast)], ['Tot', p => psDash(p.tk + p.ast)], ['TFL', p => psDash(p.tfl && psNum(p.tfl))],
+    ['Sack', p => psDash(p.sk && psNum(p.sk))], ['FF', p => psDash(p.ff)], ['FR', p => psDash(p.fr)], ['INT', p => psDash(p.dint)], ['BrUp', p => psDash(p.pbu)], ['Blkd', p => psDash(p.bk)]];
+  const tot = a => [add(a, 'tk'), add(a, 'ast'), add(a, 'tk') + add(a, 'ast'), psNum(add(a, 'tfl')), psNum(add(a, 'sk')), add(a, 'ff'), add(a, 'fr'), add(a, 'dint'), add(a, 'pbu'), add(a, 'bk')].map(psDash);
+  const T = g.teams;
+  return `<section class="ps-page"><div class="ps-title">Individual Defensive</div>
+    ${['A', 'H'].map(s => `<div class="ps-grp">${psSide(s, esc(schoolName(T[s].name)), cols, keep, p => (p.tk + p.ast) * 100 + p.tk, tot)}</div>`).join('')}</section>`;
 }
-// Play-by-Play: every play first to last, by quarter, a line where each drive begins (games scored play by play).
+
+/* ---- Drive Chart: each team's drives, how they began, how they ended, what they used ---- */
+const PS_HOW = {Kickoff:'KO', Onside:'ONSIDE', 'Free kick':'FREE KICK', Punt:'PUNT', Downs:'DOWNS', INT:'INT', Fumble:'FUMB', 'Missed FG':'FGA',
+  'Blocked FG':'FGA', TD:'TD', FG:'FG', Safety:'SAFETY', Half:'HALF', 'End of game':'END', 'End of OT':'END', OT:'OT'};
+function psDrives(){
+  const D = R.drives;
+  if (!D.length) return '';
+  const CK = driveClocks(), T = g.teams, how = r => PS_HOW[r] || String(r || '—').toUpperCase();
+  const pyds = d => { const y = Math.round(d.last - d.start); return `${d.plays}-${y < 0 ? `(${y})` : y}`; };
+  const team = s => {
+    const rows = D.map((d, k) => [d, k]).filter(([d]) => d.team === s).map(([d, k]) => {
+      const {t0, t1, top} = CK[k], ot = d.q > 4;
+      const lost = d.open ? (R.st.final ? '—' : '') : how(d.res);
+      return `<tr><td class="l">${perShort(d.q)}</td><td class="c e0">${esc(R.yl(d.team, d.start))}</td><td class="l">${ot ? '' : psClk(t0)}</td><td class="l">${how(driveHow(d, D[k - 1]))}</td>
+        <td class="c e0">${esc(R.yl(d.team, d.last))}</td><td class="l">${d.open || ot ? '' : psClk(t1)}</td><td class="l">${lost}</td>
+        <td class="c e0">${pyds(d)}</td><td class="l">${d.open || ot ? '' : psClk(top)}</td></tr>`;
+    }).join('');
+    return `<div class="ps-h2">${esc(schoolName(T[s].name))}</div><table class="ps-t ps-dc">
+      <thead><tr class="ps-sup"><th></th><th colspan="3" class="c e0">Drive Started</th><th colspan="3" class="c e0">Drive Ended</th><th colspan="2" class="c e0">Consumed</th></tr>
+      <tr><th class="l">Qtr</th><th class="c e0">Spot</th><th class="l">Time</th><th class="l">Obtained</th><th class="c e0">Spot</th><th class="l">Time</th><th class="l">How Lost</th><th class="c e0">Plays-Yds.</th><th class="l">TOP</th></tr></thead>
+      <tbody>${rows}</tbody></table>`;
+  };
+  return `<section class="ps-page"><div class="ps-title">Drive Chart</div>${team('A')}${team('H')}</section>`;
+}
+
+/* ---- Play By Play: by quarter, a heading where each drive begins, down and distance beside every play ---- */
 function psPbp(){
   const L = R.log.filter(e => e.t !== 'set');
   if (!L.length) return '';
-  const driveOf = [];
-  R.drives.forEach(d => { if (d.i0 == null) return; const end = d.open || d.i1 == null ? R.log.length - 1 : d.i1; for (let i = d.i0; i <= end; i++) driveOf[i] = d; });
-  // The scorer's clock sticks until it's changed, so a time shows only on the play where it was set.
-  const clk = clockUsed(g), P = g.plays;
-  const set = e => clk && e.q <= 4 && typeof (P[e.i] || {}).clk === 'number' && (!e.i || R.log[e.i - 1].q !== e.q || P[e.i].clk !== P[e.i - 1].clk);
+  const driveOf = [], CK = driveClocks();
+  R.drives.forEach((d, k) => { if (d.i0 == null) return; const end = d.open || d.i1 == null ? R.log.length - 1 : d.i1; for (let i = d.i0; i <= end; i++) driveOf[i] = [d, k]; });
+  // "CU · 1st & 10 at CU 12" reads "1st and 10 at CU 12"; a kick or a try says just that.
+  const sit = e => {
+    if (['endq', 'final'].includes(e.t)) return '';
+    const s = String(e.sit || '');
+    if (/^(Kickoff|Free kick)/.test(s)) return s.split(' · ')[0];
+    if (/^Try/.test(s)) return 'PAT';
+    return s.replace(/^[^·]*·\s*/, '').replace(' & ', ' and ');
+  };
   let h = '', q = null, lastD = null;
   for (const e of L){
-    if (e.q !== q){ h += `${q != null ? '</tbody></table>' : ''}<div class="ps-gt">${qName(e.q)}</div><table class="ps-t ps-pbp"><tbody>`; q = e.q; lastD = null; }
-    const d = driveOf[e.i] || null;
-    if (d && d !== lastD) h += `<tr class="ps-dr"><td class="l" colspan="3">${esc(schoolName(g.teams[d.team].name))} drive at ${esc(R.yl(d.team, d.start))}</td></tr>`;
+    if (e.q !== q){ h += `${q != null ? '</tbody></table>' : ''}<div class="ps-qh">Start of ${qName(e.q)}</div><table class="ps-t ps-pbp"><tbody>`; q = e.q; lastD = null; }
+    const dk = driveOf[e.i] || null, d = dk && dk[0];
+    if (d && d !== lastD){
+      const t0 = CK[dk[1]] && CK[dk[1]].t0;
+      h += `<tr class="ps-dr"><td></td><td class="l">${esc(schoolName(g.teams[d.team].name))}${t0 != null && d.q <= 4 ? ` at ${psClk(t0)}` : ''}</td></tr>`;
+    }
     lastD = d;
-    h += `<tr><td class="l ps-nw">${set(e) ? mmss(P[e.i].clk) : ''}</td><td class="l ps-nw">${['endq', 'final'].includes(e.t) ? '' : esc(e.sit || '')}</td><td class="l">${e.wiped ? `<s>${esc(e.wiped)}</s> ` : ''}${esc(e.text)}</td></tr>`;
+    const clk = psClockSet(e) ? `(${psClk(g.plays[e.i].clk)}) ` : '';
+    h += `<tr><td class="l ps-nw">${esc(sit(e))}</td><td class="l">${clk}${e.wiped ? `<s>${esc(e.wiped)}</s> ` : ''}${esc(e.text)}</td></tr>`;
   }
-  return `<section class="ps-page"><h2 class="ps-h">Play-by-Play</h2><hr class="ps-rule">${h}</tbody></table></section>`;
+  return `<section class="ps-page"><div class="ps-title">Play By Play</div>${h}</tbody></table></section>`;
 }
-const printSheet = () => `<section class="ps-first">${psHeader()}${psLines()}${psScoring()}</section>${psTeam()}${psPlayers()}${g.box ? '' : psPbp()}`;
+const printSheet = () => `<section class="ps-first">${psHeader()}${psLines()}${psScoring()}</section>${psTeam()}${psOffense()}${psDefense()}${g.box ? '' : psDrives() + psPbp()}`;
 /* ================================================================
    AVCTL — the Ark Valley-Chisholm Trail League and its four
    divisions, with the pages Butler County has: a scoreboard,
