@@ -100,13 +100,17 @@ function pushLocalScores(){
 }
 
 // From the account: whichever copy was saved last wins, and a deletion sticks.
+// Says whether it changed anything; the caller saves and redraws once for the whole batch. Doing both here, score by score,
+// froze the tracker at sign-in on any device without them yet: 890 saves and redraws in a row (Chuck, 2026-12-30).
 function mergeScore(id, d){
   const lib = qsLib(), a = lib[id], ru = d.updated || 0, lu = a ? a.updated || 0 : -1;
   if (ru > lu){
     if (d.deleted) lib[id] = {id, kind:'score', deleted:true, updated:ru};
-    else { try { lib[id] = JSON.parse(d.json); } catch (e) { return; } }
-    persist(); renderScores();
-  } else if (a && lu > ru) pushScore(a);
+    else { try { lib[id] = JSON.parse(d.json); } catch (e) { return false; } }
+    return true;
+  }
+  if (a && lu > ru) pushScore(a);
+  return false;
 }
 // A new score goes on today, unless the strip is showing another week: then on that week's Friday.
 function scoreDefaultDate(){

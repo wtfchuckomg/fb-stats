@@ -195,7 +195,10 @@ const replayOnce = x => { const k = `${x.id}:${x.updated || 0}:${(x.plays || [])
 function dlgGames(){
   // A record without teams (half-written, or part-way in from another device) is skipped rather than shown.
   const list = Object.values(db.games).filter(x => x && x.teams && x.teams.A && x.teams.H).sort((a, b) => (b.updated || 0) - (a.updated || 0));
-  const items = list.map(x => { const r = replayOnce(x);
+  // The newest 50, then 100 more at a tap: each row's score is worked out from its game, and 1,150 of them at once held a
+  // phone up for ten seconds at every sign-in (2026-12-30).
+  const max = ui.gamesMax || 50;
+  const items = list.slice(0, max).map(x => { const r = replayOnce(x);
     return `<div class="gitem"><div><b>${esc(x.teams.A.abbr)} ${r.st.score.A} at ${esc(x.teams.H.abbr)} ${r.st.score.H}</b>${x.id === g.id ? '<span class="cur-tag">Open</span>' : ''}${x.sample ? '<span class="cur-tag" style="color:var(--flag-ink)">Sample</span>' : ''}${x.foreign ? '<span class="cur-tag" style="color:var(--flag-ink)">Someone else’s</span>' : ''}
       <div class="meta">${esc(x.teams.A.name)} at ${esc(x.teams.H.name)} · ${rulesOf(x).men !== 11 ? menLabel(rulesOf(x).men) + ' · ' : ''}${gameDay(x).toLocaleDateString()} · ${r.st.final ? 'Final' : perLabel(r.st.q)} · ${x.box ? 'box score' : `${x.plays.length} plays`}</div></div>
       <div class="acts">${x.id !== g.id ? `<button class="btn small" data-open-game="${x.id}">Open</button>` : ''}<button class="btn small danger" data-del-game="${x.id}">${ui.confirm === 'g:' + x.id ? 'Tap again' : 'Delete'}</button></div></div>`; }).join('');
@@ -204,7 +207,7 @@ function dlgGames(){
   // cluttered — "This is what we had and I want it back": Live, Games, Teams, Setup, Line score, Edit).
   const adm = !!(sync.user && sync.user.uid === ADMIN_UID);
   return `${dlgHead('Games')}<div class="dlg-ft top"><button class="btn" data-open="export">Export</button>${adm ? '<button class="btn" data-open="others">Others</button><button class="btn" data-open="schools">Schools</button>' : ''}<span style="margin-right:auto"></span><button class="btn" data-box-new>Paste a box score</button><button class="btn primary" data-open="new">New game</button></div>
-    <div class="dlg-bd">${syncBlock()}${typeof turboBlock === 'function' ? turboBlock() : ''}<div class="grp"><h3>Games</h3><div class="glist">${items}</div></div>
+    <div class="dlg-bd">${syncBlock()}${typeof turboBlock === 'function' ? turboBlock() : ''}<div class="grp"><h3>Games</h3><div class="glist">${items}</div>${list.length > max ? `<button type="button" class="btn" data-games-more>Show more (${list.length - max})</button>` : ''}</div>
     <p class="hint" id="g-saved">${savedWhere()}</p></div>`;
 }
 // The live look-in: a link anyone can open to watch this game, read-only.
@@ -316,10 +319,28 @@ function mergeStored(){
     return changed;
   } catch (e) { return false; }
 }
+// A browser keeps about 5 MB for a site (half that on an iPhone), and an account can hold more games than fit. Then the
+// device keeps the open game, everything the account doesn't have yet, and the newest of the rest; the others are in the
+// account and come back at sign-in. Until the account has answered nothing is left out, since nothing is known to be safe.
+let storeSlim = false;
+const STORE_ROOM = 1600000;
+function slimStore(){
+  if (!sync.user || !sync.remote) return db;
+  const waiting = x => !sync.remote.has(x.id) || sync.failed.has(x.id) || !!sync.timers[x.id];
+  const all = Object.values(db.games).filter(Boolean), games = {}; let used = 0;
+  const first = all.filter(x => x.id === db.cur || waiting(x)), kept = new Set(first);
+  first.forEach(x => { games[x.id] = x; used += JSON.stringify(x).length; });
+  for (const x of all.filter(y => !kept.has(y)).sort((a, b) => (b.updated || 0) - (a.updated || 0))){
+    used += JSON.stringify(x).length; if (used > STORE_ROOM) break;
+    games[x.id] = x;
+  }
+  return {...db, games};
+}
 function persist(){
   try {
     mergeStored();
-    localStorage.setItem(STORE, JSON.stringify(db));
+    try { if (storeSlim) throw 0; localStorage.setItem(STORE, JSON.stringify(db)); }
+    catch (e) { localStorage.setItem(STORE, JSON.stringify(slimStore())); storeSlim = true; }
     storeRev = Date.now(); localStorage.setItem(STORE + '.rev', String(storeRev));
   } catch (e) {}
 }
@@ -573,6 +594,7 @@ document.addEventListener('click', e => {
   if ('linesSave' in d) return saveLines();
   if ('linesClear' in d) return clearLines();
   if (d.openGame){ g = db.games[d.openGame]; resetUi(); setCurrent(); closeDialog(); return refresh(); }
+  if ('gamesMore' in d){ ui.gamesMax = (ui.gamesMax || 50) + 100; dlg().innerHTML = dlgGames(); return; }
   if ('sync' in d) return sync.state === 'signed-out' ? signIn() : openDialog('games');
   if ('signin' in d) return signIn();
   if ('signout' in d) return signOutSync();

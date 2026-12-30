@@ -1,10 +1,10 @@
 /* Press Box offline cache.
-   Built by build.py, which stamps 7a207e12ec0c with the page's own hash, so every new build is a new cache.
+   Built by build.py, which stamps 2db518601d42 with the page's own hash, so every new build is a new cache.
 
    The page is one big file. Keep the last good copy of it, and of the season files the pages read, so the
    site opens at a field with no signal. The network is still asked first whenever it can answer quickly:
    a cached app that won't update is worse than a slow one. */
-const VER = '7a207e12ec0c';
+const VER = '2db518601d42';
 // Another state's page has caches of its own; build.py fills in its folder and the script and styles it shares.
 const PRE = 'pb-', HOME = '/', MORE = [];
 const SHELL = PRE + 'shell-' + VER, DATA = PRE + 'data-' + VER;

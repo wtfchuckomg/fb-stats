@@ -121,7 +121,7 @@ function listen(){
   const {fsM, fsdb} = sync.api;
   const q = fsM.query(fsM.collection(fsdb, 'pressbox'), fsM.where('owner', '==', sync.user.uid));
   sync.unsub = fsM.onSnapshot(q, snap => {
-    let changed = false, current = null;
+    let changed = false, scored = false, current = null;
     if (!snap.metadata.fromCache) sync.remote = new Set(snap.docs.map(d => d.id));
     snap.docChanges().forEach(ch => {
       if (ch.type === 'removed' || ch.doc.metadata.hasPendingWrites) return;
@@ -130,7 +130,7 @@ function listen(){
       if (id === teamsDocId()) return mergeTeams(d.json);        // the saved-teams library, not a game
       if (id === mySchoolsDocId() || d.kind === 'my-schools') return mergeMySchools(d.json);   // schools this scorer added, not a game
       if (id === HIDE_DOC || id === RECS_DOC || id === MINS_DOC || d.kind === 'user' || d.kind === 'roster' || d.kind === 'massey' || d.kind === 'flips') return;   // hidden games, team records, stat minimums, shared rosters, the old Massey lines, coin flips: not games
-      if (d.kind === 'score') return mergeScore(id, d);           // a quick score, not a game
+      if (d.kind === 'score'){ if (mergeScore(id, d)) scored = true; return; }   // a quick score, not a game
       const lu = local ? local.updated || 0 : -1, ru = d.updated || 0;
       if (ru > lu){
         if (d.deleted){ if (local){ delete db.games[id]; changed = true; if (g && g.id === id) current = 'gone'; } return; }
@@ -164,7 +164,9 @@ function listen(){
     }
     if (current === 'updated') g = db.games[g.id];
     if (current === 'gone'){ g = newestGame() || sampleGame(); resetUi(); ui.start = idleGame(g); }
-    if (changed){ db.games[g.id] = g; db.cur = g.id; persist(); }
+    if (changed){ db.games[g.id] = g; db.cur = g.id; }
+    if (changed || scored) persist();
+    if (scored) renderScores();
     if (current){
       if (ui.editing != null && ui.editing >= g.plays.length) resetUi();
       refresh();
