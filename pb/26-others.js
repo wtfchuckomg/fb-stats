@@ -120,6 +120,7 @@ const scorerName = uid => `scorer ${String(uid || '').slice(0, 6)}`;
 // load and froze the browser (Chuck, 2026-10-30). Now: once a day per device, games saved in the last ten days only,
 // and a breath between games so the page can still draw and scroll.
 async function pushPrivateFinals(){
+  if (quietNow()) return;   // between seasons a private game stays private (0-site.js)
   if (!sync.api || !sync.user || sync.user.uid !== ADMIN_UID) return;
   const day = new Date().toDateString();
   try { if (localStorage.getItem('pressbox.finalsCheck' + stTag) === day) return; localStorage.setItem('pressbox.finalsCheck' + stTag, day); } catch (e) { return; }
@@ -132,7 +133,7 @@ async function pushPrivateFinals(){
       if (v.deleted || !v.json || otherSt(v) || v.finalLive || v.owner === ADMIN_UID || v.kind || (v.updated || 0) < since) continue;
       await new Promise(r => setTimeout(r, 30));
       let x; try { x = Object.assign(JSON.parse(v.json), {id:d.id}); } catch (e) { continue; }
-      if (!x.teams || !x.teams.A || !x.teams.H || x.sample || x.finalLive) continue;
+      if (!x.teams || !x.teams.A || !x.teams.H || x.sample || x.finalLive || quietGame(x)) continue;
       let fin = false; try { fin = !!summary(Object.assign({plays:[]}, x)).fin; } catch (e) {}
       if (!fin) continue;
       await patchDoc(fsM, fsM.doc(fsdb, 'pressbox', d.id), {public:true, finalLive:true, week:gameWeek(x)});
@@ -170,7 +171,7 @@ async function pushOthersLive(id){
   const on = !o.shared;
   try {
     const {fsM, fsdb} = sync.api;
-    await patchDoc(fsM, fsM.doc(fsdb, 'pressbox', id), {public:on, week:gameWeek(o.x)});
+    await patchDoc(fsM, fsM.doc(fsdb, 'pressbox', id), {public:on, week:gameWeek(o.x), ...(on ? {finalLive:true} : {})});
     // A game taken off the scoreboards by hand shouldn't come back as hidden as well.
     if (on && hideList.ids.has(id)) toggleHide(id);
     toast(on ? `${o.x.teams.A.name} at ${o.x.teams.H.name} is live on the scoreboards` : 'Taken off the scoreboards');

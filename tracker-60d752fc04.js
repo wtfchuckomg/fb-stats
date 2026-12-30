@@ -1506,7 +1506,7 @@ async function turboGame(feed, id){
   // Who kicked off first, so the engine opens the game the same way they did.
   const firstKo = rows.find(r => String(r.type).trim() === 'Kickoff');
   const game = {
-    id:`tg-${id}`, created:Date.now(), updated:Date.now(), share:true, from:'turbostats', src:turboUrl(id),   // the boards are the whole point of bringing one in
+    id:`tg-${id}`, created:Date.now(), updated:Date.now(), share:!quietNow(), from:'turbostats', src:turboUrl(id),   // the boards are the whole point of bringing one in
     teams:{A:{...team(gi.visName, gi.visId), roster:roster.A}, H:{...team(gi.homeName, gi.homeId), roster:roster.H}},
     set:{qtr:12, men:11, firstKick:(firstKo && codeSide(firstKo.team)) || 'H',
       date:turboDate(gi.date), roster:{A:roster.A, H:roster.H}},
@@ -1517,7 +1517,7 @@ async function turboGame(feed, id){
   // carries now, so a date fixed by hand stays fixed when the gamecast is read again (Chuck, 2026-10-17: Winfield at
   // Buhler kept going back to Saturday, the date the crew's feed has, after he set it to Friday).
   const kept = turboSameGame(id, game.date, game.teams.A.name, game.teams.H.name);
-  if (kept){ game.id = kept.id; game.date = game.set.date = kept.date; }
+  if (kept){ game.share = kept.share || game.share; game.id = kept.id; game.date = game.set.date = kept.date; }
   else game.id = turboGameId(id, game.date, game.teams.A.name, game.teams.H.name);
   return {game, skipped};
 }
@@ -2026,7 +2026,7 @@ function prestoGame(xml, ids, edits){
 
   const date = turboDate(at(venue, 'date'));
   const game = {
-    id:`ps-${ids.event}`, created:Date.now(), updated:Date.now(), share:true, from:'presto', src:prestoUrl(ids),
+    id:`ps-${ids.event}`, created:Date.now(), updated:Date.now(), share:!quietNow(), from:'presto', src:prestoUrl(ids),
     feed:{presto:ids, done:at(status, 'complete') === 'Y', append:true, ...(edits ? {edits} : {})},
     teams:{A:{...team(tV, 'A'), roster:roster.A}, H:{...team(tH, 'H'), roster:roster.H}},
     set:{...shell.set, date, roster:{A:roster.A, H:roster.H}}, roster:{A:roster.A, H:roster.H},
@@ -2069,7 +2069,7 @@ async function prestoImport(link){
   const {xml} = await prestoFetch(ids);
   const old = db.games[`ps-${ids.event}`];   // brought in again: built over once, then new plays only
   const {game, skipped, theirs} = prestoGame(xml, ids);   // brought in again: read fresh, the way their final sheet has it
-  if (old){ game.created = old.created || game.created; game.date = game.set.date = old.date || game.date; }
+  if (old){ game.share = old.share || game.share; game.created = old.created || game.created; game.date = game.set.date = old.date || game.date; }
   db.games[game.id] = game; g = game; resetUi(); save(); refresh();
   const ours = replay(game).st.score, A = game.teams.A, H = game.teams.H;
   return `${A.name} ${ours.A} at ${H.name} ${ours.H} — following the host's Presto stats, ${game.plays.length} plays so far.`

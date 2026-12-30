@@ -241,7 +241,7 @@ function prestoGame(xml, ids, edits){
 
   const date = turboDate(at(venue, 'date'));
   const game = {
-    id:`ps-${ids.event}`, created:Date.now(), updated:Date.now(), share:true, from:'presto', src:prestoUrl(ids),
+    id:`ps-${ids.event}`, created:Date.now(), updated:Date.now(), share:!quietNow(), from:'presto', src:prestoUrl(ids),
     feed:{presto:ids, done:at(status, 'complete') === 'Y', append:true, ...(edits ? {edits} : {})},
     teams:{A:{...team(tV, 'A'), roster:roster.A}, H:{...team(tH, 'H'), roster:roster.H}},
     set:{...shell.set, date, roster:{A:roster.A, H:roster.H}}, roster:{A:roster.A, H:roster.H},
@@ -284,7 +284,7 @@ async function prestoImport(link){
   const {xml} = await prestoFetch(ids);
   const old = db.games[`ps-${ids.event}`];   // brought in again: built over once, then new plays only
   const {game, skipped, theirs} = prestoGame(xml, ids);   // brought in again: read fresh, the way their final sheet has it
-  if (old){ game.created = old.created || game.created; game.date = game.set.date = old.date || game.date; }
+  if (old){ game.share = old.share || game.share; game.created = old.created || game.created; game.date = game.set.date = old.date || game.date; }
   db.games[game.id] = game; g = game; resetUi(); save(); refresh();
   const ours = replay(game).st.score, A = game.teams.A, H = game.teams.H;
   return `${A.name} ${ours.A} at ${H.name} ${ours.H} — following the host's Presto stats, ${game.plays.length} plays so far.`

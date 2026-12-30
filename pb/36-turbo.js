@@ -280,7 +280,7 @@ async function turboGame(feed, id){
   // Who kicked off first, so the engine opens the game the same way they did.
   const firstKo = rows.find(r => String(r.type).trim() === 'Kickoff');
   const game = {
-    id:`tg-${id}`, created:Date.now(), updated:Date.now(), share:true, from:'turbostats', src:turboUrl(id),   // the boards are the whole point of bringing one in
+    id:`tg-${id}`, created:Date.now(), updated:Date.now(), share:!quietNow(), from:'turbostats', src:turboUrl(id),   // the boards are the whole point of bringing one in
     teams:{A:{...team(gi.visName, gi.visId), roster:roster.A}, H:{...team(gi.homeName, gi.homeId), roster:roster.H}},
     set:{qtr:12, men:11, firstKick:(firstKo && codeSide(firstKo.team)) || 'H',
       date:turboDate(gi.date), roster:{A:roster.A, H:roster.H}},
@@ -291,7 +291,7 @@ async function turboGame(feed, id){
   // carries now, so a date fixed by hand stays fixed when the gamecast is read again (Chuck, 2026-10-17: Winfield at
   // Buhler kept going back to Saturday, the date the crew's feed has, after he set it to Friday).
   const kept = turboSameGame(id, game.date, game.teams.A.name, game.teams.H.name);
-  if (kept){ game.id = kept.id; game.date = game.set.date = kept.date; }
+  if (kept){ game.share = kept.share || game.share; game.id = kept.id; game.date = game.set.date = kept.date; }
   else game.id = turboGameId(id, game.date, game.teams.A.name, game.teams.H.name);
   return {game, skipped};
 }

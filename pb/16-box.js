@@ -739,7 +739,7 @@ function boxPreview(p){
   const prior = ui.boxGame ? null : boxPrior(p, (from && from.date) || dateNow);
   const where = w => `${esc(w.teams.A.name)} at ${esc(w.teams.H.name)}, ${esc(weekLabel(gameWeek(w)))}`;
   const goes = ui.boxGame || (ui.boxFrom && !prior) ? '' : `<div class="muted">${prior ? `Updates your earlier box score for ${where(prior)}.`
-    : from ? `Replaces ${where(from)} on the scoreboard.` : 'Goes on the scoreboard as a new game.'}</div>`;
+    : from ? `Replaces ${where(from)} on the scoreboard.` : quietNow() ? 'Saved as a new game.' : 'Goes on the scoreboard as a new game.'}</div>`;
   const when = p.stage ? (p.stage === 2 ? 'Halftime' : `End of ${ord(p.stage)}`) : 'Final';
   return `<div class="bx-sum"><b>${esc(p.names[0])} ${p.total.A}, ${esc(p.names[1])} ${p.total.H}</b> · ${when}
       <div class="muted">${p.scoring.length} scoring plays · ${players} players with stats</div>${goes}</div>
@@ -753,7 +753,7 @@ function dlgBox(){
     <div class="fld"><label class="eyebrow" for="bx-txt">Box score · line score, scoring plays, then RUSHING, PASSING, RECEIVING</label>
       <textarea class="inp bx-txt" id="bx-txt" rows="12" spellcheck="false" placeholder="Andover 7 7 8 10 — 32&#10;Hutchinson 0 7 0 14 — 21&#10;And – Will Quinn 79 run (Pete Vega kick)&#10;…&#10;RUSHING: Andover — Vega 14-94; …&#10;PASSING (cmp-att-yds-td-int): Andover — Quinn 6-8-87-1-0; …&#10;RECEIVING: Andover — Goentzel 2-80, TD; …">${esc(src)}</textarea></div>
     <div class="bx-prev" id="bx-prev">${boxPreview(parseBox(src))}</div>
-    <div class="fld"><label class="eyebrow" for="bx-date">Game date</label><input class="inp" type="date" id="bx-date" value="${date}"></div></div>
+    <div class="fld"><label class="eyebrow" for="bx-date">Game date</label><input class="inp" type="date" id="bx-date" value="${date}"></div>${!old && quietNow() ? publicBox(!!from && from.share !== false) : ''}</div>
     <div class="dlg-ft"><button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn primary" data-box-save>Save box score</button></div>`;
 }
 // From the window, or handed the text by an import (a Hudl link): {txt, date, extra}.
@@ -787,7 +787,8 @@ function saveBox(given){
   const date = ui.boxGame || ui.boxFrom || touched ? typed : (from && from.date) || (old && old.date) || typed;
   const box = {lines:p.lines, total:p.total, scoring:p.scoring.map(({side, how, pts, desc, q}) => ({side, how, pts, desc, q})), pl:p.pl, team:p.team, src:txt, ...(p.stage ? {stage:p.stage} : {})};
   // A new one goes on everyone's scoreboard, where its Box Score opens.
-  const x = old || {id:'g' + Date.now().toString(36), created:Date.now(), set:{qtr:12, men:11, firstKick:'H'}, plays:[], clk:{s:0, run:false, at:0}, share:true};
+  const x = old || {id:'g' + Date.now().toString(36), created:Date.now(), set:{qtr:12, men:11, firstKick:'H'}, plays:[], clk:{s:0, run:false, at:0},
+    share:!quietNow() || (given ? !!from && from.share !== false : markedPublic())};   // between seasons, private unless marked public
   Object.assign(x, {teams:{A:team('A'), H:team('H')}, date, box, updated:Date.now()}, given && given.extra || {});
   db.games[x.id] = x; persist(); syncPush(x, 0);
   closeDialog();

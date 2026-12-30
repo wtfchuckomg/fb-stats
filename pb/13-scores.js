@@ -79,7 +79,7 @@ function pushScore(x){
   if (!x || !api || !uid) return;
   const {fsM, fsdb} = api;
   const doc = x.deleted ? {owner:uid, updated:x.updated, deleted:true, kind:'score', json:''}
-    : {owner:uid, updated:x.updated, public:true, week:gameWeek(x), kind:'score', title:`${x.teams.A.abbr} at ${x.teams.H.abbr}`, json:JSON.stringify(x)};
+    : {owner:uid, updated:x.updated, public:x.share !== false, week:gameWeek(x), kind:'score', title:`${x.teams.A.abbr} at ${x.teams.H.abbr}`, json:JSON.stringify(x)};
   putDoc(fsM, fsM.doc(fsdb, 'pressbox', x.id), doc).catch(e => {
     // A schedule entry another account already put up can't be written from this one; that's expected.
     if (x.sched && /permission/.test(e?.code || '')) return;
@@ -93,7 +93,7 @@ function pushLocalScores(){
   if (caughtUp || !ui.admin || !teamRecs.api || !allGames.list) return;
   caughtUp = true;
   const have = new Set(allGames.list.map(x => x.id));
-  const mine = Object.values(qsLib()).filter(x => x && !x.deleted && x.teams && x.teams.A && x.teams.H && !have.has(x.id));
+  const mine = Object.values(qsLib()).filter(x => x && !x.deleted && x.share !== false && x.teams && x.teams.A && x.teams.H && !have.has(x.id));
   if (!mine.length) return;
   mine.forEach(x => pushScore(x));
   toast(`Put ${plural2(mine.length, 'game')} up for everyone`);
@@ -132,7 +132,8 @@ function dlgScore(id){
 `;
   // On a school's page the admin is signed in beside the records, not through the tracker's sync.
   const upThere = !!sync.user || (ui.admin && !!teamRecs.api);
-  const note = upThere ? 'Shows on everyone’s scoreboard as soon as you save.'
+  const quiet = quietNow() && (!x || x.share === false);   // between seasons a new score is private unless marked public
+  const note = quiet ? 'Private scores show only to you.' : upThere ? 'Shows on everyone’s scoreboard as soon as you save.'
     : sync.state === 'unavailable' ? 'Saved on this device. From your own site, signed in, scores go on everyone’s scoreboard.'
     : `Saved on this device. Sign in to put it on everyone’s scoreboard.${sync.api ? ' <button type="button" class="linkbtn" data-signin>Sign in</button>' : ''}`;
   // The bigger jobs first, where they're seen: a box score or keeping stats; then the plain score.
@@ -145,7 +146,7 @@ function dlgScore(id){
     <div class="fld"${inQuarter(per) ? '' : ' hidden'}><label class="eyebrow" for="qs-clk">Time left, optional</label><input class="inp" id="qs-clk" inputmode="numeric" placeholder="4:12" value="${esc(x && x.clk || '')}"></div>
     <p class="hint" id="qs-ff"${per === 'ff' ? '' : ' hidden'}>A forfeit goes down as ${FORFEIT}-0. Put the ${FORFEIT} beside the team that was awarded the win.</p>
     <div class="fld"><label class="eyebrow" for="qs-date">Game date</label><input class="inp" type="date" id="qs-date" value="${date}"></div>
-    <p class="hint">${note}</p>
+    ${quiet ? publicBox(false) : ''}<p class="hint">${note}</p>
     </div>
     <div class="dlg-ft">${x ? `<button type="button" class="btn danger" data-qs-del="${esc(x.id)}" style="margin-right:auto">Delete</button>` : ''}
       <button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn primary" data-qs-save="${esc(x ? x.id : '')}">Save</button></div>`;
@@ -167,9 +168,10 @@ function saveScore(id){
     if (a === h) return toast(`Which team won it? Put ${FORFEIT} beside them and 0 beside the other`);
     [a, h] = a > h ? [FORFEIT, 0] : [0, FORFEIT];
   }
-  const x = Object.assign(old || {id:'s' + Date.now().toString(36), kind:'score', created:Date.now()}, {
+  const x = Object.assign(old || {id:'s' + Date.now().toString(36), kind:'score', created:Date.now(), ...(quietNow() ? {share:false} : {})}, {
     teams:{A:team('A', A, old && old.teams.A), H:team('H', H, old && old.teams.H)}, A:a, H:h,
     per, clk:inQuarter(per) && c != null ? mmss(c) : '', date, updated:Date.now()});
+  if (markedPublic()) delete x.share;
   lib[x.id] = x; persist(); pushScore(x); ui.qsPrefill = null; closeDialog();
   renderTeamPage();   // a school's page shows the new game straight away
   // Show the week it went into, in case that isn't the week on screen.
@@ -273,10 +275,10 @@ function weekGames(key, withHidden, withOpp){
   if (scores.ready === key) Object.entries(scores.docs).forEach(([id, x]) => { if (x && x.teams) out[id] = Object.assign(x, {id}); });
   else (allGames.list || []).forEach(x => { if (x && x.teams && gameWeek(x) === key) out[x.id] = x; });
   if (!ui.viewer){
-    Object.values(db.games).forEach(x => { if (x && x.teams && x.teams.A && x.teams.H && !x.sample && gameWeek(x) === key) out[x.id] = x; });
+    Object.values(db.games).forEach(x => { if (x && x.teams && x.teams.A && x.teams.H && !x.sample && gameWeek(x) === key && (x.share || !quietGame(x))) out[x.id] = x; });   // a private one made between seasons takes no real game's place
     Object.values(qsLib()).forEach(x => { if (x.deleted) delete out[x.id]; else if (x.teams && gameWeek(x) === key) out[x.id] = x; });
   }
-  if (g && !g.sample && gameWeek(g) === key) out[g.id] = g;
+  if (g && !g.sample && gameWeek(g) === key && (ui.viewer || g.share || !quietGame(g))) out[g.id] = g;
   schedMissing(Object.values(out), key).forEach(x => { out[x.id] = x; });   // the rest of the week, from the schedule file
   // A game someone is keeping stats on takes the place of its schedule entry or quick score.
   Object.entries(out).forEach(([id, x]) => { const f = kpFill(x); if (f !== x) out[id] = f; });

@@ -21,6 +21,15 @@ const otherSt = d => !!d && (d.st || '') !== SITE_ST;                 // a recor
 const stOnly = fsM => SITE_ST ? [fsM.where('st', '==', SITE_ST)] : [];
 const stRec = o => { if (!SITE_ST || o.kind === 'user') return o;
   const r = {...o, st:SITE_ST}; if (r.week) r.week = stWeek(r.week); if (r.kind === 'roster') r.kind += stTag; return r; };
+/* Between seasons (Chuck, 2026-12-30: "keep any game from now until August as private unless marked public … to prevent a
+   wrong game from going into the system"): a new game, pasted box score, import or typed-in score is private until
+   someone marks it public, stays private when it goes final, and its rosters aren't shared. The boards, stats and records
+   read public games only. Set the dates again next winter. */
+const QUIET_FROM = new Date(2026, 11, 30).getTime(), QUIET_UNTIL = new Date(2027, 7, 1).getTime();
+const quietNow = () => { const t = Date.now(); return t >= QUIET_FROM && t < QUIET_UNTIL; };
+const quietGame = x => !!x && (x.created || 0) >= QUIET_FROM && x.created < QUIET_UNTIL;   // made between seasons
+const publicBox = on => `<label style="display:flex;align-items:center;gap:8px;margin-top:10px;font:500 14px/1.3 var(--sans)"><input type="checkbox" id="s-public"${on ? ' checked' : ''}> Make this game public: on the scoreboard and in the stats and records</label>`;
+const markedPublic = () => !!($('#s-public') && $('#s-public').checked);
 const putDoc = (fsM, ref, o) => fsM.setDoc(ref, stRec(cleanRec(o)));
 const patchDoc = (fsM, ref, o) => { o = cleanRec(o); return fsM.updateDoc(ref, o.week ? {...o, week:stWeek(o.week)} : o); };
 // The nightly files (season.json, ratings, schedules, playoff history) are Kansas's: a state's page has none of them.

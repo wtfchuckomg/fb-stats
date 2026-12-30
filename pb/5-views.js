@@ -127,7 +127,7 @@ function dlgSetup(isNew){
       <div class="fld"><label class="eyebrow" for="s-qtr">Quarter, minutes</label><input class="inp" id="s-qtr" inputmode="numeric" value="${src.set.qtr}"></div></div>
       <div class="fld"><label class="eyebrow" for="s-date">Game date · sets its week on the scoreboard</label><input class="inp" type="date" id="s-date" value="${from && from.date ? from.date : isNew ? ymd(new Date()) : ymd(gameDay(g))}"></div>
       <p class="hint" id="s-rulehint">${ruleHint(ru.men)}</p>
-      ${isNew ? `<label style="display:flex;align-items:center;gap:8px;margin-top:10px;font:500 14px/1.3 var(--sans)"><input type="checkbox" id="s-private"> Keep this game private: off the scoreboard, with no live link</label>` : ''}</div></div>
+      ${isNew ? quietNow() ? publicBox(false) : `<label style="display:flex;align-items:center;gap:8px;margin-top:10px;font:500 14px/1.3 var(--sans)"><input type="checkbox" id="s-private"> Keep this game private: off the scoreboard, with no live link</label>` : ''}</div></div>
     <div class="dlg-ft"><button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn primary" data-save-setup="${isNew ? 1 : 0}">${isNew ? 'Start game' : 'Save'}</button></div>`;
 }
 function saveSetup(isNew){
@@ -151,18 +151,19 @@ function saveSetup(isNew){
   if (!isNew && g.set.toss && tossKicker(g.set.toss) === set.firstKick) set.toss = g.set.toss;   // changed by hand: the toss no longer says
   const teams = {A:team('A', 'Visitors'), H:team('H', 'Home')};
   const keptA = rememberTeam(teams.A), keptH = rememberTeam(teams.H);
-  shareRoster(teams.A); shareRoster(teams.H);   // up for everyone to use, when signed in
+  if (isNew ? !quietNow() || markedPublic() : g.share || !quietGame(g)){ shareRoster(teams.A); shareRoster(teams.H); }   // up for everyone to use, when signed in
   if (keptA || keptH) syncTeams();
   const date = /^\d{4}-\d\d-\d\d$/.test(v('s-date')) ? v('s-date') : ymd(new Date());
   // New games go live by default: on the scoreboard, with a link fans can follow (its card opens once plays come in).
   // The scorer keeps one to themselves with "Keep this game private", or Live → Make private later.
-  const keepPrivate = !!($('#s-private') && $('#s-private').checked);
+  // Between seasons it's the other way round: private unless marked public (0-site.js).
+  const keepPrivate = quietNow() ? !markedPublic() : !!($('#s-private') && $('#s-private').checked);
   if (isNew){ g = {id:'g' + Date.now().toString(36), created:Date.now(), date, teams, set, plays:[], clk:{s:set.qtr * 60, run:false, at:0}, share:!keepPrivate}; resetUi(); }
   else { if (!g.plays.length && set.qtr !== g.set.qtr) g.clk = {s:set.qtr * 60, run:false, at:0}; Object.assign(g, {teams, set, date}); }
   save(); closeDialog(); refresh();
   // Signed out, a change stays on this device and the scoreboards keep the old copy: say so (Chuck, 2026-10-17:
   // Winfield-Buhler's date "won't change" — it had, on his device only).
-  toast(!sync.user && !g.sample ? 'Saved on this device only. Sign in under Games to put it on the scoreboards.' : isNew ? 'Game started' : 'Setup saved');
+  toast(!sync.user && !g.sample ? 'Saved on this device only. Sign in under Games to put it on the scoreboards.' : isNew ? (g.share ? 'Game started' : 'Private game started') : 'Setup saved');
 }
 
 // The quarter-by-quarter summary, typed by hand: for a game the play-by-play doesn't tell the whole story of —
@@ -216,7 +217,7 @@ function dlgShare(){
   // switches its address to that when it does.)
   const link = `${location.origin}${location.pathname}?game=${encodeURIComponent(g.id)}`;
   let body;
-  if (g.sample) body = '<p class="hint">The sample game can’t go live. Start a real game and it goes live on its own.</p>';
+  if (g.sample) body = '<p class="hint">The sample game can’t go live. Start a real game to go live.</p>';
   else if (sync.state === 'unavailable') body = '<p class="hint">Live games work from your own site (football.pressrowlive.com), where games sync to your Google account.</p>';
   else if (!sync.user) body = `<div class="acct"><div><b>Sign in to go live</b><p class="hint">A live game is read from your account, so sign in with Google first. Until then it stays on this device.</p></div>
     <button class="btn small primary" data-signin>Sign in with Google</button></div>`;
@@ -357,7 +358,8 @@ function refresh(){
   if (!ui.viewer && R.st.final && ui.seen && ui.seen.id === g.id && !ui.seen.final){
     ui.start = true;
     // A private game goes on the scoreboards once it's final (Chuck, 2026-10-27), once: made private again after, it stays.
-    if (!g.share && !g.finalLive && !g.sample){ g.share = true; g.finalLive = true; save(); }
+    // Not between seasons: a private game then stays private.
+    if (!g.share && !g.finalLive && !g.sample && !quietNow() && !quietGame(g)){ g.share = true; g.finalLive = true; save(); }
   }
   ui.seen = {id:g.id, final:!!R.st.final};
   // A replay in progress (the Gamecast's Replay button): the whole page shows the game as of that play.
@@ -514,7 +516,9 @@ document.addEventListener('click', e => {
   if (ui.viewer && !d.tab && !d.pbp && !d.pbsort) return;     // viewers can switch tabs and nothing else
   if ('xlsx' in d) return downloadXlsx();
   if (d.share){
-    g.share = d.share === 'on'; save(); refresh(); toast(g.share ? 'Live on the scoreboard' : 'Private: off the scoreboard');
+    g.share = d.share === 'on';
+    if (g.share && quietGame(g)){ shareRoster(g.teams.A); shareRoster(g.teams.H); }   // held back while it was private
+    save(); refresh(); toast(g.share ? 'Live on the scoreboard' : 'Private: off the scoreboard');
     dlg().innerHTML = dlgShare();
     return toast(g.share ? 'Live link on' : 'Live link off');
   }
