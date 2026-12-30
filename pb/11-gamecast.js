@@ -280,7 +280,8 @@ function viewBoxTab(){
    One bar a row, split between the teams: the visitors' share striped and the home team's solid, each in its own
    color, so two schools in the same color still read apart. 3rd and 4th down as made/tried, split by the made. ---------- */
 // A color too pale to see on the white card (a gold, a silver) draws in the page's ink instead.
-function barInk(c){
+function barInk(c0){
+  const c = lift(c0);
   const m = /^#?([0-9a-f]{6})$/i.exec(String(c || ''));
   if (!m) return 'var(--ink-2)';
   const n = parseInt(m[1], 16), lum = (0.2126 * (n >> 16 & 255) + 0.7152 * (n >> 8 & 255) + 0.0722 * (n & 255)) / 255;

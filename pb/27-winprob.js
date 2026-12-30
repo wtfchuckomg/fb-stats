@@ -84,7 +84,7 @@ function cardWinProb(){
   const X = v => (v / maxX) * W, Y = wa => top + (1 - wa) * H;
   const line = pts.map((p, k) => `${k ? 'L' : 'M'}${X(p.x).toFixed(1)},${Y(p.wa).toFixed(1)}`).join('');
   const area = `${line}L${X(last.x).toFixed(1)},${mid}L0,${mid}Z`;
-  const colA = T.A.color || '#4A4B4D', colH = T.H.color || '#3772DF';
+  const {A:colA, H:colH} = liftPair(T.A.color || '#4A4B4D', T.H.color || '#3772DF');
   const qx = [1, 2, 3].map(q => X(q / 4));
   const pct = wa => `${(wa * 100).toFixed(1)}%`;
   const row = (s, wa) => `<div class="wp-team">${markFor(T[s], 30)}<span class="wp-ab">${esc(T[s].abbr || T[s].name)}</span><i class="wp-key" style="background:${s === 'A' ? colA : colH}"></i><b class="wp-pct" id="wp-${s}">${pct(wa)}</b></div>`;

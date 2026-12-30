@@ -142,8 +142,8 @@ function muResult(part){
   const ab = name => listAbbr(name) || shortName(name), mark = (name, size) => markFor({name, abbr:ab(name), color:'#4A4B4D'}, size);
   const R = 70, C = 2 * Math.PI * R;
   const ring = `<svg class="pg-ring" viewBox="0 0 180 180" role="img" aria-label="${esc(A)} ${(pA * 100).toFixed(1)} percent, ${esc(H)} ${(pH * 100).toFixed(1)} percent">
-      <circle cx="90" cy="90" r="${R}" fill="none" stroke="#A5A6A7" stroke-width="16"/>
-      <circle cx="90" cy="90" r="${R}" fill="none" stroke="#2B2C2D" stroke-width="16" stroke-dasharray="${(pA * C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 90 90) scale(1 -1) translate(0 -180)"/>
+      <circle cx="90" cy="90" r="${R}" fill="none" stroke="var(--mu-h)" stroke-width="16"/>
+      <circle cx="90" cy="90" r="${R}" fill="none" stroke="var(--mu-a)" stroke-width="16" stroke-dasharray="${(pA * C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 90 90) scale(1 -1) translate(0 -180)"/>
     </svg>`;
   const avgA = S.pts.A / n, avgH = S.pts.H / n, fav = avgH >= avgA ? H : A, by = Math.abs(avgH - avgA);
   const movA = S.w.A ? S.mov.A / S.w.A : 0, movH = S.w.H ? S.mov.H / S.w.H : 0;

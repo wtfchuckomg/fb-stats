@@ -1,0 +1,42 @@
+<style id="dark">
+/* Dark mode, as on basketball (Chuck, 2026-12-30). Every fixed gray in the styles is a variable: its light value here is the
+   color it always was, its dark one is below. A new hard-coded color needs both. Printing is always light. */
+:root{--fg-1f5fbf:#1F5FBF;--bg-ffffff:#FFFFFF;--bg-f1f2f3:#F1F2F3;--bd-ffffff:#FFFFFF;--bg-f5f6f7:#F5F6F7;--bg-f1f5fd:#F1F5FD;--fg-8a5a00:#8A5A00;--bg-eeeff1:#EEEFF1;--bg-e3e5e8:#E3E5E8;--bd-eeeff0:#EEEFF0;--bg-fafafb:#FAFAFB;--bg-e8f0fb:#E8F0FB;--fg-8a6a12:#8A6A12;--fg-0a66d6:#0A66D6;--fg-dd0000:#DD0000;--bg-fdecea:#FDECEA;--bg-e8f0fd:#E8F0FD;--bg-cbccce:#CBCCCE;--bd-cbccce:#CBCCCE;--bd-48494a:#48494A;--fg-48494a:#48494A;--fg-1e8e3e:#1E8E3E;--bg-f6f8fb:#F6F8FB;--bd-cecfcf:#CECFCF;--bg-fff4e5:#FFF4E5;--fg-8a5300:#8A5300;--bd-f0dcc0:#F0DCC0;--bg-8a5300:#8A5300;--fg-111111:#111111;--bg-f4f4f4:#F4F4F4;--bd-111111:#111111;--bg-fafafa:#FAFAFA;--fg-d6301e:#D6301E;--bg-ebebeb:#EBEBEB;}
+:root{--mu-a:#2B2C2D;--mu-h:#A5A6A7}
+.lookbtn{flex:none;display:grid;place-items:center;width:38px;height:38px;padding:0;border:0;border-radius:50%;background:none;color:var(--ink-2);cursor:pointer}
+.lookbtn:hover{background:var(--surface)}.lookbtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.lookbtn .sun,.mark .mk-d{display:none!important}
+html[data-theme="dark"] .lookbtn .sun{display:block!important}html[data-theme="dark"] .lookbtn .moon{display:none}
+@media (max-width:640px){.top-in{grid-template-columns:36px minmax(0,1fr) auto auto auto;gap:0 5px}.navlive{grid-row:1;grid-column:3}.topbar .lookbtn{grid-row:1;grid-column:4}.lookbtn{width:34px;height:34px}.allst{grid-column:5}}
+@media screen{
+html[data-theme="dark"]{--page:#101214;--card:#1A1C20;--ground:#1A1C20;--surface:#25282D;--surface-2:#30343A;--ink:#E2E5E9;--ink-2:#F7F8F9;--muted:#A2A8B1;--line:#33373D;--line-2:#292C31;
+  --pill:#33373D;--seg:#3A3E45;--blue:#76A5FF;--accent:#76A5FF;--blue-ink:#101214;--accent-ink:#101214;--acc:#76A5FF;--red:#FF6B5C;--to-off:#3F444C;--good:#4DC36B;--good-wash:#16301E;--bad:#FF7A6E;--bad-wash:#3B1D1B;--flag-wash:#382E10;--flag-ink:#F2D16A;
+  --fld-a:#23262B;--fld-b:#2A2E34;--fld-line:#454A52;--fld-num:#A2A8B1;--drive:#E2E5E9;--mu-a:#E2E5E9;--mu-h:#6B717A;
+  --fg-1f5fbf:#76A5FF;--bg-ffffff:#1A1C20;--bg-f1f2f3:#25282D;--bd-ffffff:#33373D;--bg-f5f6f7:#25282D;--bg-f1f5fd:#1D2738;--fg-8a5a00:#F0B968;--bg-eeeff1:#25282D;--bg-e3e5e8:#3A3E45;--bd-eeeff0:#33373D;--bg-fafafb:#1F2226;--bg-e8f0fb:#1E2C45;--fg-8a6a12:#F2D16A;--fg-0a66d6:#76A5FF;--fg-dd0000:#FF6B5C;--bg-fdecea:#3B1D1B;--bg-e8f0fd:#1E2C45;--bg-cbccce:#3A3E45;--bd-cbccce:#33373D;--bd-48494a:#D5D8DC;--fg-48494a:#F1F2F4;--fg-1e8e3e:#4DC36B;--bg-f6f8fb:#25282D;--bd-cecfcf:#33373D;--bg-fff4e5:#33260F;--fg-8a5300:#F0B968;--bd-f0dcc0:#4A3818;--bg-8a5300:#F0B968;--fg-111111:#F1F2F4;--bg-f4f4f4:#25282D;--bd-111111:#D5D8DC;--bg-fafafa:#25282D;--fg-d6301e:#FF6B5C;--bg-ebebeb:#25282D;color-scheme:dark;background:#101214}
+html[data-theme="dark"] .mark .mk-l{display:none}html[data-theme="dark"] .mark .mk-d{display:block!important}
+/* solid buttons keep the deeper blue, so white words read on them */
+html[data-theme="dark"] :is(.btn,.h-btn,.s-go).primary{background:#2F6BE0;border-color:#2F6BE0;color:#fff}
+html[data-theme="dark"] .tag.score{background:#23803C}
+html[data-theme="dark"] :is(.navmenu,.allst-m,.sch-sug){background:#212429;border-color:#3A3E45;box-shadow:0 10px 28px rgba(0,0,0,.5)}
+html[data-theme="dark"] :is(.sexsw a.on,.c-pills button.on){background:#3A3E45;border-color:transparent}
+html[data-theme="dark"] .sk{background-image:linear-gradient(90deg,transparent,rgba(255,255,255,.07),transparent)}
+html[data-theme="dark"] .pg-tbl .ctbl :is(th,td){border-color:var(--line)}
+/* a dark logo wears a crisp light edge: four hard one-pixel copies, no blur */
+html[data-theme="dark"] img.lo{filter:drop-shadow(.8px 0 0 #E8EAED) drop-shadow(-.8px 0 0 #E8EAED) drop-shadow(0 .8px 0 #E8EAED) drop-shadow(0 -.8px 0 #E8EAED)}
+html[data-theme="dark"] .st-wm{opacity:.2}html[data-theme="dark"] .st-wm img.lo{filter:brightness(1.9)}
+html[data-theme="dark"] .wp-play{background:#25282D;box-shadow:none}
+html[data-theme="dark"] .nh-hero{border-color:#33373D}
+}
+</style>
+<script>
+/* Dark or light, known before the first paint: what the person picked, else what the device is set to. */
+const darkNow = () => document.documentElement.dataset.theme === 'dark';
+function setTheme(t){ document.documentElement.dataset.theme = t; document.querySelector('meta[name="theme-color"]').content = t === 'dark' ? '#1A1C20' : '#FFFFFF'; nameLook(); }
+function nameLook(){ const b = document.getElementById('lookbtn'); if (b) b.title = b.ariaLabel = darkNow() ? 'Turn off dark mode' : 'Turn on dark mode'; }
+document.addEventListener('DOMContentLoaded', nameLook);
+{ const inside = /is-embed/.test(document.documentElement.className);   // inside someone else's page: always light
+  const kept = () => { try { return localStorage.getItem('pressbox.look') || ''; } catch (e) { return ''; } };
+  const t = new URLSearchParams(location.search).get('look') || kept(), mq = matchMedia('(prefers-color-scheme:dark)');
+  setTheme(inside ? 'light' : t === 'dark' || t === 'light' ? t : mq.matches ? 'dark' : 'light');
+  mq.addEventListener('change', e => { if (!kept() && !inside){ setTheme(e.matches ? 'dark' : 'light'); if (typeof redrawAll === 'function') redrawAll(); } }); }
+</script>

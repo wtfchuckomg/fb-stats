@@ -76,7 +76,7 @@ button{cursor:pointer}
 .avh-grid .bcard{margin:0}
 .avh-hd{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:8px}
 .avh-hd h2{margin:0;font:700 16px/1.2 var(--sans);color:var(--ink)}
-.avh-hd a{font-size:14px;font-weight:600;color:var(--blue,#1F5FBF);text-decoration:none;white-space:nowrap}
+.avh-hd a{font-size:14px;font-weight:600;color:var(--blue,var(--fg-1f5fbf));text-decoration:none;white-space:nowrap}
 .avh-list{list-style:none;margin:0;padding:0}
 .avh-list li{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
 .avh-list li:first-child{border-top:0}
@@ -96,8 +96,8 @@ button{cursor:pointer}
 .emb-row .line{display:flex;gap:8px;align-items:center}
 .inp.emb-url{font:500 13px/1 ui-monospace,"SF Mono",Menlo,monospace;flex:1;min-width:0}
 .emb-row h3{margin:0}
-.abtn{background:#FFFFFF;border:1px solid var(--line);color:var(--ink-2);border-radius:16px;padding:6px 12px;font:500 12px/1 var(--sans)}
-.abtn:hover{background:#F1F2F3}
+.abtn{background:var(--bg-ffffff);border:1px solid var(--line);color:var(--ink-2);border-radius:16px;padding:6px 12px;font:500 12px/1 var(--sans)}
+.abtn:hover{background:var(--bg-f1f2f3)}
 a.abtn{display:inline-block;text-decoration:none}
 /* a game's own page: Edit, for its scorer signed in on their device */
 .vbtns{display:flex;gap:6px;align-items:center}
@@ -126,10 +126,10 @@ a.abtn{display:inline-block;text-decoration:none}
 .navdrop{background:none;border-top:0;border-left:0;border-right:0;padding-left:0;padding-right:0;gap:7px;cursor:pointer}
 .navdrop svg{width:10px;height:6px;transition:transform .15s}
 .navdrop[aria-expanded="true"] svg{transform:rotate(180deg)}
-.navmenu{position:absolute;top:100%;z-index:50;min-width:240px;padding:8px 0;background:#FFFFFF;border-radius:0 0 6px 6px;box-shadow:0 10px 28px rgba(0,0,0,.25)}
-.navmenu::before{content:"";position:absolute;top:-8px;left:var(--notch,40px);border:8px solid transparent;border-top:0;border-bottom-color:#FFFFFF}
+.navmenu{position:absolute;top:100%;z-index:50;min-width:240px;padding:8px 0;background:var(--bg-ffffff);border-radius:0 0 6px 6px;box-shadow:0 10px 28px rgba(0,0,0,.25)}
+.navmenu::before{content:"";position:absolute;top:-8px;left:var(--notch,40px);border:8px solid transparent;border-top:0;border-bottom-color:var(--bd-ffffff)}
 .navmenu a{display:block;padding:12px 24px;font:400 13px/1.2 var(--sans);color:var(--muted);text-decoration:none;white-space:nowrap}
-.navmenu a:hover{background:#F1F2F3;color:var(--ink-2)}
+.navmenu a:hover{background:var(--bg-f1f2f3);color:var(--ink-2)}
 .navmenu a.on{color:var(--ink-2);font-weight:600}
 /* State › Leagues: a second list inside the State menu, swapped in by Leagues and out by the back link. */
 .navmenu .nm-go{float:right;margin-left:18px;font-weight:600}
@@ -179,14 +179,14 @@ body.bpage.signin .navtools{display:flex}
 .scores-in{max-width:1280px;margin:0 auto;display:flex}
 .sc-wk{flex:none;display:flex;align-items:center;padding:10px 14px 10px 16px;border-right:1px solid var(--line)}
 .sc-wk select{-webkit-appearance:none;appearance:none;border:1px solid var(--line);border-radius:20px;cursor:pointer;
-  background:#FFFFFF url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%233772DF' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 12px center;
+  background:var(--bg-ffffff) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%233772DF' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 12px center;
   padding:9px 32px 9px 14px;font:600 13px/1 var(--sans);color:var(--ink-2)}
 .sc-wrap{flex:1;min-width:0;position:relative}
 .sc-list{display:flex;overflow-x:auto;position:relative;scrollbar-width:none;height:100%}
 .sc-list::-webkit-scrollbar{display:none}
 .sc-game{flex:none;width:184px;padding:8px 14px 9px;border-right:1px solid var(--line);color:inherit;text-decoration:none}
-.sc-game:hover{background:#F5F6F7}
-.sc-game.cur{background:#F1F5FD;box-shadow:inset 0 -3px 0 var(--blue)}
+.sc-game:hover{background:var(--bg-f5f6f7)}
+.sc-game.cur{background:var(--bg-f1f5fd);box-shadow:inset 0 -3px 0 var(--blue)}
 .sc-st{display:flex;align-items:center;gap:6px;margin-bottom:5px;white-space:nowrap;font:700 12px/1.2 var(--sans);color:var(--ink-2)}
 .sc-game.live .sc-st{color:var(--red)}
 .sc-8{font:600 10px/1 var(--sans);color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
@@ -200,14 +200,14 @@ body.bpage.signin .navtools{display:flex}
 .sc-ball{flex:none;width:9px;height:6px;border-radius:50%;background:#7A3E1D}
 .sc-empty{display:flex;align-items:center;padding:14px 16px;color:var(--muted);font:500 13px/1.3 var(--sans)}
 .sc-arrow{position:absolute;top:0;bottom:0;width:44px;border:0;padding:0;display:grid;place-items:center;color:var(--ink-2);cursor:pointer;z-index:1}
-.sc-arrow.l{left:0;background:linear-gradient(90deg,var(--card) 60%,rgba(255,255,255,0))}
-.sc-arrow.r{right:0;background:linear-gradient(270deg,var(--card) 60%,rgba(255,255,255,0))}
+.sc-arrow.l{left:0;background:linear-gradient(90deg,var(--card) 60%,transparent)}
+.sc-arrow.r{right:0;background:linear-gradient(270deg,var(--card) 60%,transparent)}
 @media (hover:none){.sc-arrow{display:none}}
 div.sc-game{cursor:default}
 div.sc-game:hover{background:none}
 .sc-add{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:72px;border:0;border-left:1px solid var(--line);
   background:var(--card);color:var(--blue);font:700 12px/1 var(--sans);cursor:pointer}
-.sc-add:hover{background:#F1F5FD}
+.sc-add:hover{background:var(--bg-f1f5fd)}
 .sc-add svg{width:18px;height:18px}
 /* quick-score form */
 .qs-side{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:10px;align-items:end}
@@ -221,10 +221,10 @@ textarea.inp.bx-txt{min-height:220px;font:13px/1.45 ui-monospace,Menlo,Consolas,
 .bx-prev{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--surface)}
 .bx-sum{font:500 14px/1.4 var(--sans);color:var(--ink-2)}
 .bx-sum .muted{color:var(--muted);font-size:13px}
-.bx-warn{margin:8px 0 0;color:#8A5A00}
+.bx-warn{margin:8px 0 0;color:var(--fg-8a5a00)}
 .sc-full{flex:none;display:flex;align-items:center;justify-content:center;text-align:center;width:92px;padding:0 10px;border-left:1px solid var(--line);
   color:var(--blue);font:600 12px/1.35 var(--sans);text-decoration:none}
-.sc-full:hover{background:#F1F5FD}
+.sc-full:hover{background:var(--bg-f1f5fd)}
 @media (max-width:640px){.sc-full{width:66px;padding:0 6px;font-size:11px}.sc-add{width:52px}}
 
 /* ---------- the full scoreboard page (?scores), like ESPN's ---------- */
@@ -259,16 +259,16 @@ body.bpage .sample,body.bpage .strip,body.bpage .gtabs,body.bpage main.gc,body.b
 .c-tabs::-webkit-scrollbar{display:none}
 .c-tabs button,.c-tabs a{flex:1 0 auto;text-align:center;text-decoration:none;border:0;background:none;padding:11px 14px;border-bottom:3px solid transparent;font:600 13px/1 var(--sans);color:var(--muted);cursor:pointer;white-space:nowrap}
 .c-tabs button.on,.c-tabs a.on{color:var(--ink-2);border-bottom-color:var(--red)}
-.c-pills{display:inline-flex;background:#EEEFF1;border-radius:26px;padding:4px;margin:0 0 12px}
+.c-pills{display:inline-flex;background:var(--bg-eeeff1);border-radius:26px;padding:4px;margin:0 0 12px}
 .c-pills button{border:0;background:none;border-radius:22px;padding:9px 16px;font:600 12px/1 var(--sans);color:var(--ink-2);cursor:pointer}
-.c-pills button.on{background:#FFFFFF;color:var(--red);box-shadow:0 1px 5px rgba(0,0,0,.16)}
+.c-pills button.on{background:var(--bg-ffffff);color:var(--red);box-shadow:0 1px 5px rgba(0,0,0,.16)}
 .c-filters{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 12px}
-.sk{display:block;height:12px;border-radius:6px;background:#E3E5E8 linear-gradient(90deg,transparent,rgba(255,255,255,.6),transparent) no-repeat;background-size:40% 100%;animation:sk 1.3s ease-in-out infinite}
+.sk{display:block;height:12px;border-radius:6px;background:var(--bg-e3e5e8) linear-gradient(90deg,transparent,rgba(255,255,255,.6),transparent) no-repeat;background-size:40% 100%;animation:sk 1.3s ease-in-out infinite}
 @keyframes sk{from{background-position:-150% 0}to{background-position:250% 0}}
 @media (prefers-reduced-motion:reduce){.sk{animation:none}}
 .sk-dot{width:24px;height:24px;border-radius:50%;flex:none}
 .sk-hd{width:180px;height:16px;margin:2px 0 12px}
-.sk-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #EEEFF0}
+.sk-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--bd-eeeff0)}
 .sk-row:last-child{border-bottom:0}
 .sk-nums{margin-left:auto;display:flex;gap:20px}.sk-nums .sk{width:34px}
 .sk-game{display:flex;align-items:center;gap:16px;padding:16px 0;border-bottom:1px dotted var(--line)}
@@ -280,11 +280,11 @@ body.bpage .sample,body.bpage .strip,body.bpage .gtabs,body.bpage main.gc,body.b
 @media (max-width:640px){.sk-nums .sk:nth-child(n+3){display:none}}
 .skb{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
 .skb-r{display:flex;flex-direction:column;justify-content:space-around;gap:10px}
-.skb-m{display:grid;gap:8px;padding:10px;border:1px solid #EEEFF0;border-radius:8px}
+.skb-m{display:grid;gap:8px;padding:10px;border:1px solid var(--bd-eeeff0);border-radius:8px}
 @media (max-width:640px){.skb{grid-template-columns:repeat(2,minmax(0,1fr))}.skb-r:nth-child(n+3){display:none}}
 .c-filters .c-size{margin:0;padding:3px}.c-filters .c-size button{padding:6px 12px}
 .c-sel{-webkit-appearance:none;appearance:none;border:1px solid var(--line);border-radius:20px;cursor:pointer;padding:8px 30px 8px 12px;font:600 12px/1 var(--sans);color:var(--ink-2);
-  background:#FFFFFF url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%233772DF' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 11px center}
+  background:var(--bg-ffffff) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%233772DF' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 11px center}
 /* the table runs the full width of the card: clip it to the card's rounded corners, and leave the last
    row the same room at the bottom that the heading has at the top, so it doesn't sit on the edge */
 .ccard{padding:16px 0 14px;overflow:hidden}
@@ -410,10 +410,10 @@ body.bpage .sample,body.bpage .strip,body.bpage .gtabs,body.bpage main.gc,body.b
 .ctbl th{padding:10px 12px;border-bottom:1px solid var(--line);text-align:right;font:600 12px/1 var(--sans);text-transform:uppercase;letter-spacing:.03em;color:var(--ink-2);cursor:pointer;white-space:nowrap;user-select:none;background:var(--card)}
 .ctbl th.num span{text-decoration:underline;text-underline-offset:3px}
 .ctbl th i{font-style:normal;margin-left:4px;font-size:11px}
-.ctbl td{padding:8px 12px;border-bottom:1px solid #EEEFF0;text-align:right;color:var(--ink-2);white-space:nowrap;background:var(--card)}
-.ctbl tbody tr:nth-child(even) td{background:#FAFAFB}
-.ctbl th.on,.ctbl td.on,.ctbl tbody tr:nth-child(even) td.on{background:#E8F0FB}
-.ctbl tr.hi td,.ctbl tr.hi td.on{background:#F1F5FD}
+.ctbl td{padding:8px 12px;border-bottom:1px solid var(--bd-eeeff0);text-align:right;color:var(--ink-2);white-space:nowrap;background:var(--card)}
+.ctbl tbody tr:nth-child(even) td{background:var(--bg-fafafb)}
+.ctbl th.on,.ctbl td.on,.ctbl tbody tr:nth-child(even) td.on{background:var(--bg-e8f0fb)}
+.ctbl tr.hi td,.ctbl tr.hi td.on{background:var(--bg-f1f5fd)}
 .ctbl tr:last-child td{border-bottom:0}
 /* the name column sticks exactly at the rank column's edge, so nothing shows between them while scrolling */
 .ctbl .rk{position:sticky;left:0;z-index:1;width:48px;min-width:48px;max-width:48px;text-align:left;padding-left:16px;padding-right:4px;color:var(--muted);cursor:default}
@@ -558,7 +558,7 @@ table.pl-tbl{table-layout:fixed;width:100%}
 .bkt-pair.st{--bk-gold:#C9A23B;background:color-mix(in srgb,var(--bk-gold) 12%,var(--card));box-shadow:0 3px 14px color-mix(in srgb,var(--bk-gold) 30%,transparent)}
 .bkt-pair.st .bkp{border-color:color-mix(in srgb,var(--bk-gold) 55%,transparent)}
 .bkt-pair.st .bk-seed{display:none}   /* no district seeds in the title game (Chuck, 2026-11-28) */
-.bk-st-lbl{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:2px 2px 5px;font:800 9.5px/1.15 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:#8A6A12;text-align:center}
+.bk-st-lbl{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:2px 2px 5px;font:800 9.5px/1.15 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--fg-8a6a12);text-align:center}
 .bk-st-lbl svg{width:16px;height:16px;flex:none;fill:#C9A23B}
 .bkt-pair.st .bkp.bk-champ{border:2px solid var(--bk-gold);background:color-mix(in srgb,var(--bk-gold) 28%,var(--card));opacity:1}
 .bk-cup{display:inline-flex;flex:none;margin-left:auto}
@@ -629,7 +629,7 @@ table.pl-tbl{table-layout:fixed;width:100%}
 .bkp.lot .bk-nm a{color:inherit;text-decoration:none}
 .bkp.lot .bk-nm a:hover{text-decoration:underline}
 .bkp.lot .tlogo + .tlogo,.bkp.lot .tlogo + .tmono,.bkp.lot .tmono + .tlogo{margin-left:-14px}
-.bk-flipbtn{font:inherit;font-weight:700;color:var(--blue,#0a66d6);background:none;border:0;padding:0 2px;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.bk-flipbtn{font:inherit;font-weight:700;color:var(--blue,var(--fg-0a66d6));background:none;border:0;padding:0 2px;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 .bk-undo{font:500 12px/1 var(--sans);color:var(--muted);background:none;border:1px solid var(--line);border-radius:6px;padding:3px 6px;margin-left:4px;cursor:pointer}
 .bkp.bye{color:var(--muted);justify-content:center;border-style:dashed;font-style:italic}
 .bkc-side{padding:0 14px 6px}
@@ -708,7 +708,7 @@ a.ms-game:hover .ms-name{text-decoration:underline}
 .ms-row.lose b{color:var(--muted)}
 .ms-st{min-width:0;border-left:1px solid var(--line);padding-left:10px;display:grid;gap:3px;font:400 11px/13px var(--sans);color:var(--muted)}
 .ms-st b{font-weight:600;color:var(--ink-2)}
-.ms-game.live .ms-st b{color:#DD0000}
+.ms-game.live .ms-st b{color:var(--fg-dd0000)}
 a.ms-all{display:block;padding:12px 0;border-top:1px dotted var(--line);font:400 13px/1.2 var(--sans);color:var(--blue);text-decoration:none}
 a.ms-all:hover{text-decoration:underline}
 .h-hero{padding:0;overflow:hidden}
@@ -739,8 +739,8 @@ a.ms-all:hover{text-decoration:underline}
 .h-steps b,.h-mode b{color:var(--ink-2)}
 .h-modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:16px}
 .h-mode{border:1px solid var(--line-2);border-radius:10px;padding:18px;min-width:0}
-.h-tag{display:inline-block;border-radius:4px;padding:5px 8px;background:#FDECEA;font:700 11px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--red)}
-.h-tag.blue{background:#E8F0FD;color:var(--blue)}
+.h-tag{display:inline-block;border-radius:4px;padding:5px 8px;background:var(--bg-fdecea);font:700 11px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--red)}
+.h-tag.blue{background:var(--bg-e8f0fd);color:var(--blue)}
 .h-tag.gray{background:var(--surface-2);color:var(--muted)}
 .h-mode h3{margin:10px 0 6px;font:800 16px/1.2 var(--sans);color:var(--ink-2)}
 .h-mode p{margin:0 0 12px;font:400 14px/1.5 var(--sans);color:var(--ink)}
@@ -791,7 +791,7 @@ button.h-btn{cursor:pointer}
 .s-teams b em{font-style:normal;font-weight:400;color:var(--muted)}
 .s-t{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
 .s-teams>span{display:block;margin-top:3px;font:400 13px/1.3 var(--sans);color:var(--muted)}
-.s-tag{border-radius:4px;padding:3px 6px;background:#E8F0FD;font:700 10px/1 var(--sans);font-style:normal;letter-spacing:.05em;text-transform:uppercase;color:var(--blue)}
+.s-tag{border-radius:4px;padding:3px 6px;background:var(--bg-e8f0fd);font:700 10px/1 var(--sans);font-style:normal;letter-spacing:.05em;text-transform:uppercase;color:var(--blue)}
 .s-go{flex:none;border:1px solid var(--blue);border-radius:20px;padding:9px 14px;background:var(--card);font:600 13px/1 var(--sans);color:var(--blue);cursor:pointer}
 .s-go.primary{background:var(--blue);color:#FFFFFF}
 @media (max-width:900px){.start{grid-template-columns:minmax(0,1fr)}}
@@ -816,17 +816,17 @@ button.h-btn{cursor:pointer}
 .bs-t{margin:6px 0 0;font:400 11px/13px var(--sans);color:var(--muted);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 /* a live game's field */
 .bf-chart{position:relative;height:58px}
-.bf-bar{position:absolute;left:0;right:0;top:30px;height:6px;border-radius:3px;background:#CBCCCE}
+.bf-bar{position:absolute;left:0;right:0;top:30px;height:6px;border-radius:3px;background:var(--bg-cbccce)}
 .bf-yds{position:absolute;left:4.5%;right:4.5%;top:0;bottom:0}
-.bf-tick{position:absolute;top:25px;width:1px;height:15px;background:#CBCCCE}
+.bf-tick{position:absolute;top:25px;width:1px;height:15px;background:var(--bg-cbccce)}
 .bf-drive{position:absolute;top:29px;height:8px;background:#48494A}
-.bf-pin{position:absolute;top:1px;width:22px;height:22px;margin-left:-11px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#FFFFFF;box-shadow:0 0 0 2px #CBCCCE inset}
-.bf-pin::after{content:"";position:absolute;left:50%;top:21px;margin-left:-5px;border:5px solid transparent;border-bottom:0;border-top:6px solid #CBCCCE}
+.bf-pin{position:absolute;top:1px;width:22px;height:22px;margin-left:-11px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:var(--bg-ffffff);box-shadow:0 0 0 2px #CBCCCE inset}
+.bf-pin::after{content:"";position:absolute;left:50%;top:21px;margin-left:-5px;border:5px solid transparent;border-bottom:0;border-top:6px solid var(--bd-cbccce)}
 .bf-dir{position:absolute;top:7px;border:5px solid transparent;border-left:0;border-right:0}
-.bf-dir.r{margin-left:14px;border-left:7px solid #48494A}
-.bf-dir.l{margin-left:-21px;border-right:7px solid #48494A}
+.bf-dir.r{margin-left:14px;border-left:7px solid var(--bd-48494a)}
+.bf-dir.l{margin-left:-21px;border-right:7px solid var(--bd-48494a)}
 .bf-mk{position:absolute;top:42px;transform:translateX(-50%);font:400 10px/10px var(--sans);color:var(--muted)}
-.bf-sit{height:23px;border-top:1px solid #CBCCCE;border-bottom:1px solid #CBCCCE;text-align:center;font:700 11px/21px var(--sans);color:#48494A}
+.bf-sit{height:23px;border-top:1px solid var(--bd-cbccce);border-bottom:1px solid var(--bd-cbccce);text-align:center;font:700 11px/21px var(--sans);color:var(--fg-48494a)}
 .bf-last{margin:8px 0 0;font:400 11px/12.65px var(--sans);color:var(--muted);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 .bf-last b{font-weight:700}
 /* beside the games */
@@ -915,7 +915,7 @@ button.h-btn{cursor:pointer}
 .tp-sched .opp a{display:inline-flex;align-items:center;gap:8px;font-weight:500;color:var(--ink-2);text-decoration:none}
 .tp-sched .opp a:hover{text-decoration:underline}
 .tp-sched .res{white-space:nowrap;font-variant-numeric:tabular-nums}
-.tp-sched .res b.w{color:#1E8E3E}
+.tp-sched .res b.w{color:var(--fg-1e8e3e)}
 .tp-sched .res b.l{color:var(--red)}
 .tp-sched .res .live{font-weight:700;color:var(--red)}
 .tp-sched .lnk{text-align:right}
@@ -923,7 +923,7 @@ button.h-btn{cursor:pointer}
 /* the admin's score fix on a team page: the result is a button, and opens a small form under the game */
 .tp-res-btn{border:1px dashed var(--line);border-radius:6px;padding:5px 9px;background:none;font:inherit;color:inherit;cursor:pointer}
 .tp-res-btn:hover{border-color:var(--blue)}
-.tp-edit-row td{background:#F6F8FB}
+.tp-edit-row td{background:var(--bg-f6f8fb)}
 .tp-score-form{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px}
 .tp-score-form label{display:flex;flex-direction:column;gap:4px;font:600 12px/1.2 var(--sans);color:var(--muted)}
 .tp-rm-ask{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font:500 13px/1.3 var(--sans);color:var(--bad)}
@@ -945,7 +945,7 @@ button.h-btn{cursor:pointer}
 .b-main{min-width:0}
 .b-hd,.bt{display:grid;grid-template-columns:minmax(0,1fr) auto 50px 12px;align-items:center}
 .b-st,.b-st2{font:600 11px/13px var(--sans);text-transform:uppercase;color:var(--ink-2);white-space:nowrap}
-.bgame.live .b-st,.bgame.live .b-st2{color:#DD0000;text-transform:none}
+.bgame.live .b-st,.bgame.live .b-st2{color:var(--fg-dd0000);text-transform:none}
 .bt-q{display:flex}
 .bt-q span{width:20px;text-align:center;font:400 11px/13px var(--sans);font-variant-numeric:tabular-nums;color:var(--ink-2)}
 .bt.lose .bt-q span{color:var(--muted)}
@@ -1004,7 +1004,7 @@ button.h-btn{cursor:pointer}
 .bgame.btyping .b-acts .bbtn,.bgame.btyping .b-acts .bhide{width:auto}
 .b-st2{display:none}
 .bbtn{display:block;text-align:center;padding:7.5px 8px;border:1px solid var(--blue);border-radius:50px;color:var(--blue);font:600 11px/1 var(--sans);text-decoration:none}
-.bbtn:hover{background:#F1F5FD}
+.bbtn:hover{background:var(--bg-f1f5fd)}
 @media (max-width:1000px){.bgame{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 116px}.b-lead{display:none}
   .bgame.one .b-mid{grid-column:2}.b-acts{grid-column:3}
   .bgame.nomid{grid-template-columns:minmax(0,1fr) 116px}.bgame.nomid .b-acts{grid-column:2}}
@@ -1042,7 +1042,7 @@ button.h-btn{cursor:pointer}
   .bgame,.bgame.nomid{grid-template-columns:minmax(0,1fr) 125px}
   .bgame.btyping{grid-template-columns:minmax(0,1fr) 106px;column-gap:8px}
   .bgame.btyping .bt{grid-template-columns:minmax(0,1fr) 56px 12px;min-height:36px}
-  .b-acts{grid-column:2;grid-row:1;border-left:1px solid #CECFCF;padding-left:12px;gap:4px;min-width:0;align-self:start;min-height:50px;box-sizing:border-box;align-items:flex-start;justify-content:center}
+  .b-acts{grid-column:2;grid-row:1;border-left:1px solid var(--bd-cecfcf);padding-left:12px;gap:4px;min-width:0;align-self:start;min-height:50px;box-sizing:border-box;align-items:flex-start;justify-content:center}
   .bgame.btyping .b-acts{align-items:stretch;gap:8px}
   .b-acts .bhide{width:auto}
   .b-st2{display:block;font-size:11px;line-height:13px;text-transform:none}
@@ -1064,9 +1064,9 @@ button.h-btn{cursor:pointer}
 .sample{background:var(--flag-wash);color:var(--flag-ink);padding:8px 16px;font-size:13px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
 .sample button{background:var(--ink-2);color:var(--card);border:0;border-radius:14px;padding:6px 12px;font:600 12px/1 var(--sans)}
 /* Editing another scorer's game: said plainly, above everything, the whole time. */
-.foreign{background:#FFF4E5;color:#8A5300;padding:8px 16px;font-size:13px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;border-bottom:1px solid #F0DCC0}
-.foreign button{background:#8A5300;color:#FFFFFF;border:0;border-radius:14px;padding:6px 12px;font:600 12px/1 var(--sans)}
-.foreign button.done{background:transparent;color:#8A5300;box-shadow:inset 0 0 0 1px #D8B98A}
+.foreign{background:var(--bg-fff4e5);color:var(--fg-8a5300);padding:8px 16px;font-size:13px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;border-bottom:1px solid var(--bd-f0dcc0)}
+.foreign button{background:var(--bg-8a5300);color:#FFFFFF;border:0;border-radius:14px;padding:6px 12px;font:600 12px/1 var(--sans)}
+.foreign button.done{background:transparent;color:var(--fg-8a5300);box-shadow:inset 0 0 0 1px #D8B98A}
 
 /* ---------- game strip ---------- */
 .strip{position:relative;z-index:30;background:var(--card);box-shadow:0 1px 0 var(--line),0 2px 6px rgba(18,18,19,.08);overflow:hidden}
@@ -1327,7 +1327,7 @@ table.dc td.dc-res{text-transform:uppercase;font:600 12px/1 var(--sans);letter-s
 .wp-mid{stroke:var(--muted);stroke-width:1;opacity:.6}
 .wp-line{fill:none;stroke:var(--ink-2);stroke-width:2;stroke-dasharray:3 2;stroke-linejoin:round}
 .wp-cur{stroke:var(--ink-2);stroke-width:1}
-.wp-dot{fill:var(--ink-2);stroke:#FFFFFF;stroke-width:2}
+.wp-dot{fill:var(--ink-2);stroke:var(--bd-ffffff);stroke-width:2}
 .wp-ax{font:500 11px/1 var(--sans);fill:var(--muted)}
 .wp-play{margin-top:12px;padding:14px 16px;border-radius:16px;background:rgba(255,255,255,.7);box-shadow:inset 0 0 0 1px rgba(0,0,0,.06);
   display:grid;grid-template-columns:1fr auto;column-gap:12px;row-gap:4px}
@@ -1631,7 +1631,7 @@ try { if (new URLSearchParams(location.search).has('embed')) document.documentEl
 .lgtabs{display:none}
 @media (max-width:700px){
   html[data-skin="espn"] .lgtabs{position:fixed;z-index:50;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
-    padding-bottom:env(safe-area-inset-bottom,0px);background:#FFFFFF;border-top:1px solid var(--line)}
+    padding-bottom:env(safe-area-inset-bottom,0px);background:var(--bg-ffffff);border-top:1px solid var(--line)}
   html[data-skin="espn"] .lgtabs a{display:grid;justify-items:center;gap:3px;padding:8px 2px 7px;color:var(--muted);text-decoration:none;font:500 10px/1 var(--sans)}
   html[data-skin="espn"] .lgtabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   html[data-skin="espn"] .lgtabs a[aria-current="page"]{color:var(--ink-2);box-shadow:inset 0 2px 0 var(--red)}
@@ -1646,63 +1646,63 @@ try { if (new URLSearchParams(location.search).has('embed')) document.documentEl
   --shadow:0 0 #0000;--shadow-sm:0 0 #0000;--sans:'Figtree',-apple-system,system-ui,Roboto,Arial,sans-serif}
 .hcard,.card,.fan-hd{box-shadow:none;border:1px solid var(--line);border-radius:10px}
 /* the first bar: the Kansas Media sites, the logo, the scorer's buttons */
-.topbar{position:relative;z-index:61;background:#fff;border-bottom:1px solid var(--line)}
+.topbar{position:relative;z-index:61;background:var(--bg-ffffff);border-bottom:1px solid var(--line)}
 .top-in{max-width:1280px;margin:0 auto;padding:0 16px;min-height:64px;display:grid;grid-template-columns:minmax(max-content,1fr) auto minmax(max-content,1fr);align-items:center;gap:16px}
 .topbar .mark img{height:46px}
 .sites,.sitebar.sites{position:relative;background:none;min-width:0}
-.sites .dots{display:none;place-items:center;width:40px;height:40px;margin:0 0 0 -10px;padding:0;border:0;border-radius:8px;background:none;color:#111;cursor:pointer}
-.sites .dots:hover{background:#F4F4F4}.sites .dots svg{width:18px;height:18px;fill:currentColor}
+.sites .dots{display:none;place-items:center;width:40px;height:40px;margin:0 0 0 -10px;padding:0;border:0;border-radius:8px;background:none;color:var(--fg-111111);cursor:pointer}
+.sites .dots:hover{background:var(--bg-f4f4f4)}.sites .dots svg{width:18px;height:18px;fill:currentColor}
 .sites .sitelinks{gap:22px}
-.sitelinks .sitelink,.sitelinks .sitelink:hover{padding:8px 0;border:0;font:500 15px/1.2 var(--sans);letter-spacing:0;text-transform:none;color:#111;background:none}
-.sitelinks .sitelink:hover{color:var(--acc)}.sitelinks .sitelink.active{font-weight:700;color:#111}
+.sitelinks .sitelink,.sitelinks .sitelink:hover{padding:8px 0;border:0;font:500 15px/1.2 var(--sans);letter-spacing:0;text-transform:none;color:var(--fg-111111);background:none}
+.sitelinks .sitelink:hover{color:var(--acc)}.sitelinks .sitelink.active{font-weight:700;color:var(--fg-111111)}
 .top-r{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:0}
-.navlive{display:flex;align-items:center;gap:8px;flex:none}.navlive .livebadge{margin:0}.livebadge{color:#111}
+.navlive{display:flex;align-items:center;gap:8px;flex:none}.navlive .livebadge{margin:0}.livebadge{color:var(--fg-111111)}
 .navtools,.topbar .abtns{flex-wrap:nowrap}.topbar .abtns{gap:0}
-.abtn{color:#111;font-weight:500}.abtn:hover{background:#F4F4F4}
+.abtn{color:var(--fg-111111);font-weight:500}.abtn:hover{background:var(--bg-f4f4f4)}
 .allst{position:relative;flex:none}
-.allst summary{display:flex;align-items:center;gap:7px;height:38px;padding:0 14px;border:1px solid #111;border-radius:19px;font:600 14px/1 var(--sans);color:#111;white-space:nowrap;cursor:pointer;list-style:none}
-.allst summary::-webkit-details-marker{display:none}.allst summary:hover{background:#F4F4F4}
+.allst summary{display:flex;align-items:center;gap:7px;height:38px;padding:0 14px;border:1px solid var(--bd-111111);border-radius:19px;font:600 14px/1 var(--sans);color:var(--fg-111111);white-space:nowrap;cursor:pointer;list-style:none}
+.allst summary::-webkit-details-marker{display:none}.allst summary:hover{background:var(--bg-f4f4f4)}
 .allst summary svg{width:10px;height:6px;transition:transform .15s}.allst[open] summary svg{transform:rotate(180deg)}
-.allst-m{position:absolute;right:0;top:calc(100% + 8px);z-index:62;min-width:220px;padding:8px 0 10px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.12)}
+.allst-m{position:absolute;right:0;top:calc(100% + 8px);z-index:62;min-width:220px;padding:8px 0 10px;background:var(--bg-ffffff);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.12)}
 .allst-m b{display:block;padding:10px 20px 4px;font:700 12px/1.2 var(--sans);color:var(--muted)}
 .allst-m b:not(:first-child){margin-top:8px;padding-top:14px;border-top:1px solid var(--line-2)}
-.allst-m a{display:block;padding:9px 20px;font:500 15px/1.2 var(--sans);color:#111;text-decoration:none}
-.allst-m a:hover{background:#F4F4F4}.allst-m a.on{font-weight:700}
+.allst-m a{display:block;padding:9px 20px;font:500 15px/1.2 var(--sans);color:var(--fg-111111);text-decoration:none}
+.allst-m a:hover{background:var(--bg-f4f4f4)}.allst-m a.on{font-weight:700}
 /* the second bar: the stats menus */
-.navbar{background:#fff;color:#111;border-bottom:0}
+.navbar{background:var(--bg-ffffff);color:var(--fg-111111);border-bottom:0}
 .navbar-in{min-height:48px;justify-content:center;column-gap:0}
 .navbar-in::after{content:"";position:absolute;left:50%;bottom:0;width:min(1248px,calc(100% - 32px));transform:translateX(-50%);border-bottom:1px solid var(--line)}
 .navlinks{gap:0;margin:0 auto}
 .fan-tabs a.on{border-bottom-color:var(--acc);font-weight:700}
-.navlink,.navlink.navdrop{font:500 15px/1 var(--sans);color:#111;padding:3px 16px 0}
+.navlink,.navlink.navdrop{font:500 15px/1 var(--sans);color:var(--fg-111111);padding:3px 16px 0}
 .navlink:hover{border-bottom-color:transparent;color:var(--acc)}
 .navlink.on{font-weight:700;border-bottom-color:var(--acc);background:none}
 .navmenu{border:1px solid var(--line);border-top:0;border-radius:0 0 10px 10px;box-shadow:0 6px 18px rgba(0,0,0,.1)}
-.navmenu a{font:500 14px/1.2 var(--sans);color:#111;padding:11px 20px}
-.navmenu a:hover{background:#F4F4F4}.navmenu a.on{font-weight:700}
+.navmenu a{font:500 14px/1.2 var(--sans);color:var(--fg-111111);padding:11px 20px}
+.navmenu a:hover{background:var(--bg-f4f4f4)}.navmenu a.on{font-weight:700}
 .fan-hd{border:0;padding:4px 0 0}.fan-hd h1{font-size:26px;margin-bottom:4px}
 .tm-name{vertical-align:middle}
 @media (max-width:1279px){
   .top-in{grid-template-columns:auto auto minmax(0,1fr)}
   .sites .dots{display:grid}
-  .sites .sitelinks{display:none;position:absolute;top:calc(100% + 12px);left:-10px;right:auto;z-index:60;flex-direction:column;align-items:stretch;gap:0;min-width:220px;padding:6px 0;overflow:visible;background:#fff;border:1px solid var(--line);border-top:0;border-radius:0 0 10px 10px;box-shadow:0 6px 18px rgba(0,0,0,.1)}
+  .sites .sitelinks{display:none;position:absolute;top:calc(100% + 12px);left:-10px;right:auto;z-index:60;flex-direction:column;align-items:stretch;gap:0;min-width:220px;padding:6px 0;overflow:visible;background:var(--bg-ffffff);border:1px solid var(--line);border-top:0;border-radius:0 0 10px 10px;box-shadow:0 6px 18px rgba(0,0,0,.1)}
   .sites.open .sitelinks{display:flex}
-  .sitelinks .sitelink,.sitelinks .sitelink:hover{padding:12px 20px}.sitelinks .sitelink:hover{background:#F4F4F4;color:#111}
+  .sitelinks .sitelink,.sitelinks .sitelink:hover{padding:12px 20px}.sitelinks .sitelink:hover{background:var(--bg-f4f4f4);color:var(--fg-111111)}
 }
 /* the scores, under both bars */
 .scores{border-bottom:0}.scores-in{padding:10px 16px;gap:8px}
-.sc-wk{border-right:0;padding:0}.sc-wk select{height:67px;border:0;border-radius:8px;background-color:#F4F4F4;font-weight:700;color:#111}
+.sc-wk{border-right:0;padding:0}.sc-wk select{height:67px;border:0;border-radius:8px;background-color:var(--bg-f4f4f4);font-weight:700;color:var(--fg-111111)}
 .sc-wrap{overflow:hidden}.sc-list{gap:8px}
 .sc-game{width:156px;border:1px solid var(--line);border-radius:8px;padding:7px 12px;height:67px;box-sizing:border-box}
-.sc-game:hover{background:#FAFAFA}.sc-game.cur{background:#fff;border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.sc-game:hover{background:var(--bg-fafafa)}.sc-game.cur{background:var(--bg-ffffff);border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
 .sc-st{font:600 11px/14px var(--sans);margin-bottom:2px}.sc-row{height:18px;gap:7px;font:700 13px/1 var(--sans)}.sc-row.lose{font-weight:500}
 .sc-row img,.sc-row .tmono{width:16px!important;height:16px!important}
-.sc-game.live .sc-st{color:#D6301E}
-.sc-day{flex:none;display:grid;place-items:center;height:67px;padding:0 14px;border-radius:8px;background:#F4F4F4;font:700 11.5px/1.25 var(--sans);color:#111;text-transform:uppercase;text-align:center;white-space:pre-line}
-.sc-full{border:0;border-radius:8px;background:#F4F4F4;color:#111;font-weight:700;width:76px}.sc-full:hover{background:#EBEBEB}
+.sc-game.live .sc-st{color:var(--fg-d6301e)}
+.sc-day{flex:none;display:grid;place-items:center;height:67px;padding:0 14px;border-radius:8px;background:var(--bg-f4f4f4);font:700 11.5px/1.25 var(--sans);color:var(--fg-111111);text-transform:uppercase;text-align:center;white-space:pre-line}
+.sc-full{border:0;border-radius:8px;background:var(--bg-f4f4f4);color:var(--fg-111111);font-weight:700;width:76px}.sc-full:hover{background:var(--bg-ebebeb)}
 /* accents: blue, with red kept for live and losses */
-.sexsw,.c-pills{background:#F4F4F4;padding:3px}.sexsw a,.c-pills button{border:1px solid transparent}
-.sexsw a.on,.c-pills button.on{color:#111;box-shadow:none;border-color:#111}
+.sexsw,.c-pills{background:var(--bg-f4f4f4);padding:3px}.sexsw a,.c-pills button{border:1px solid transparent}
+.sexsw a.on,.c-pills button.on{color:var(--fg-111111);box-shadow:none;border-color:var(--bd-111111)}
 .h-rail svg{color:var(--acc)}.h-eyebrow{color:var(--acc)}.gtab[aria-selected="true"]{border-bottom-color:var(--acc);font-weight:700}
 .h-rail{font-size:18px;font-weight:800;border-bottom-color:var(--line)}.fan-sec h2{font-size:18px;font-weight:800}.bday{font-weight:800;font-size:18px;border-bottom:1px solid var(--line)}
 .rs-tbl td{border-top:1px solid var(--line-2)}.h-links a{border-bottom:1px solid var(--line-2);font-weight:600}
@@ -1734,20 +1734,20 @@ try { if (new URLSearchParams(location.search).has('embed')) document.documentEl
 .nh-art::after{content:"";position:absolute;top:0;bottom:0;right:-8%;width:22%;background:#1F4E9C;transform:skewX(-18deg);opacity:.55}
 .nh-art img{position:relative;z-index:1;display:block;width:min(380px,82%);height:auto}
 .nh-bd{padding:20px 24px 24px}.nh-bd p{margin:0 0 18px;font:400 16px/1.5 var(--sans);color:var(--muted)}.nh-bd .h-btn{border-radius:8px}
-.nh-gets dl{margin:0}.nh-gets dt{margin-top:12px;font:700 15px/1.25 var(--sans);color:#111}.nh-gets dd{margin:3px 0 0;padding-bottom:12px;border-bottom:1px solid var(--line-2);font:400 14px/1.4 var(--sans);color:var(--muted)}.nh-gets dd:last-child{border-bottom:0;padding-bottom:0}
-.nh h2{margin:0;font:800 24px/1.2 var(--sans);letter-spacing:-.01em;color:#111}
+.nh-gets dl{margin:0}.nh-gets dt{margin-top:12px;font:700 15px/1.25 var(--sans);color:var(--fg-111111)}.nh-gets dd{margin:3px 0 0;padding-bottom:12px;border-bottom:1px solid var(--line-2);font:400 14px/1.4 var(--sans);color:var(--muted)}.nh-gets dd:last-child{border-bottom:0;padding-bottom:0}
+.nh h2{margin:0;font:800 24px/1.2 var(--sans);letter-spacing:-.01em;color:var(--fg-111111)}
 .nh-sec{padding:28px 0;border-top:1px solid var(--line)}
 .nh-sh{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:16px}.nh-sh>a{font:600 15px/1 var(--sans);color:var(--acc);text-decoration:none}
 .nh-row{display:grid;grid-template-columns:repeat(var(--n,8),minmax(0,1fr));gap:14px}
-.nh-tm{color:#111;text-decoration:none;min-width:0}.nh-tm span.b{display:grid;place-items:center;height:116px;border-radius:10px;background:#F4F4F4}
+.nh-tm{color:var(--fg-111111);text-decoration:none;min-width:0}.nh-tm span.b{display:grid;place-items:center;height:116px;border-radius:10px;background:var(--bg-f4f4f4)}
 .nh-tm b{display:block;margin-top:9px;font:700 14.5px/1.25 var(--sans)}.nh-tm i{display:block;margin-top:2px;font:normal 400 13px/1.2 var(--sans);color:var(--muted)}
 .nh-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px}.nh-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px}
 .nh-t{width:100%;border-collapse:collapse;font:400 15px/1.2 var(--sans);font-variant-numeric:tabular-nums}
-.nh-t th{text-align:left;padding:8px 0;border-bottom:2px solid #111;font:600 13px/1.2 var(--sans);color:var(--muted)}
+.nh-t th{text-align:left;padding:8px 0;border-bottom:2px solid var(--bd-111111);font:600 13px/1.2 var(--sans);color:var(--muted)}
 .nh-t td{padding:9px 0;border-bottom:1px solid var(--line-2)}.nh-t .r{text-align:right;width:64px}.nh-t td.b{font-weight:700}
 .nh-who{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none;font-weight:600}.nh-who small{display:block;margin-top:2px;font:400 12.5px/1.2 var(--sans);color:var(--muted)}
 
-.nh h1{margin:9px 0 10px;font:800 26px/1.15 var(--sans);letter-spacing:-.015em;color:#111}.nh h2.h-rail{font-size:18px;margin:0 0 4px}.nh h2.card-title{font:700 17px/1.2 var(--cond)}
+.nh h1{margin:9px 0 10px;font:800 26px/1.15 var(--sans);letter-spacing:-.015em;color:var(--fg-111111)}.nh h2.h-rail{font-size:18px;margin:0 0 4px}.nh h2.card-title{font:700 17px/1.2 var(--cond)}
 .nh-ql,.nh-right .hcard{padding:16px 18px}.nh .ms-hd{font:800 18px/1.2 var(--sans);text-transform:none;letter-spacing:0}.ms-grid{grid-template-columns:minmax(0,1fr)}.nh .ms-st{width:74px}.nh .ms-game{border-top:1px solid var(--line-2)}.nh .ms-game:first-child{border-top:0}
 @media (max-width:1000px){.nh-top{grid-template-columns:minmax(0,1fr) 300px;grid-template-areas:"hero right" "how right" "ql right"}.nh-row{display:flex;overflow-x:auto;scrollbar-width:none}.nh-tm{flex:0 0 116px}.nh-3,.nh-2{grid-template-columns:1fr;gap:26px}}
 @media (max-width:820px){.nh-top{grid-template-columns:minmax(0,1fr);grid-template-areas:"hero" "how" "right" "ql"}.navbar .navlinks{overflow-x:auto;min-width:0}}
@@ -1768,7 +1768,7 @@ try { if (new URLSearchParams(location.search).has('embed')) document.documentEl
 .c-tabs button.on,.c-tabs a.on,.bw.on{border-bottom-color:var(--acc)}
 html[data-skin="espn"] .lgtabs a[aria-current="page"]{box-shadow:inset 0 2px 0 var(--acc)}
 .sc-game{width:172px}.sc-row .sc-rec{font-size:11px}
-.sc-add{border:0;border-radius:8px;background:#F4F4F4;height:67px;width:64px}.sc-full{height:67px}
+.sc-add{border:0;border-radius:8px;background:var(--bg-f4f4f4);height:67px;width:64px}.sc-full{height:67px}
 .st-id a.tlink{color:inherit;text-decoration:none;display:block}.st-id a.tlink:hover{text-decoration:none;color:var(--acc)}
 .st-poss{width:12px;height:8px;background:#7A3E1D}
 .st-tos i{width:7px;height:7px}.st-line1{font-size:18px}
@@ -1785,7 +1785,7 @@ html[data-skin="espn"] .lgtabs a[aria-current="page"]{box-shadow:inset 0 2px 0 v
 @media (max-width:640px){.sc-game{width:142px}.nh-modes table{font-size:13px}}
 
 /* the top bar's buttons are plain words, as on basketball */
-.topbar .abtn{border:0;border-radius:8px;background:none;padding:9px 9px;font:500 14px/1 var(--sans);white-space:nowrap}.topbar .abtn:hover{background:#F4F4F4}
+.topbar .abtn{border:0;border-radius:8px;background:none;padding:9px 9px;font:500 14px/1 var(--sans);white-space:nowrap}.topbar .abtn:hover{background:var(--bg-f4f4f4)}
 .topbar .abtn.live{box-shadow:inset 0 0 0 1.5px #FF4436}
 .nh h2.h-sec{margin:6px 0 10px}
 .nh-modes .h-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
@@ -1796,10 +1796,52 @@ html[data-skin="espn"] .lgtabs a[aria-current="page"]{box-shadow:inset 0 2px 0 v
   body.signin .topbar .navtools{grid-row:1;grid-column:3}body.signin .topbar .livebadge{display:none}body.signin .topbar .navtools .abtn{padding:9px 4px}
 }
 /* AVCTLstats.com has no top bar: the live label and the admin's Edit sit at the end of its menu bar */
-.navbar .livebadge{color:var(--ink-2);margin-right:0}.navbar .abtn{color:var(--ink-2);font-weight:500}.navbar .abtn:hover{background:#F4F4F4}
-@media (max-width:640px){.navbar .livebadge{display:none}.navbar .navtools{position:static;flex:none;background:#fff}.navbar .navtools:not(:has(.vbtns:not([hidden]))){display:none}
+.navbar .livebadge{color:var(--ink-2);margin-right:0}.navbar .abtn{color:var(--ink-2);font-weight:500}.navbar .abtn:hover{background:var(--bg-f4f4f4)}
+@media (max-width:640px){.navbar .livebadge{display:none}.navbar .navtools{position:static;flex:none;background:var(--bg-ffffff)}.navbar .navtools:not(:has(.vbtns:not([hidden]))){display:none}
   .navbar .navbar-in:has(.vbtns:not([hidden])){flex-wrap:nowrap}.navbar .navbar-in:has(.vbtns:not([hidden])) .navlinks{flex:1 1 auto;min-width:0;width:auto}}
 </style>
+<style id="dark">
+/* Dark mode, as on basketball (Chuck, 2026-12-30). Every fixed gray in the styles is a variable: its light value here is the
+   color it always was, its dark one is below. A new hard-coded color needs both. Printing is always light. */
+:root{--fg-1f5fbf:#1F5FBF;--bg-ffffff:#FFFFFF;--bg-f1f2f3:#F1F2F3;--bd-ffffff:#FFFFFF;--bg-f5f6f7:#F5F6F7;--bg-f1f5fd:#F1F5FD;--fg-8a5a00:#8A5A00;--bg-eeeff1:#EEEFF1;--bg-e3e5e8:#E3E5E8;--bd-eeeff0:#EEEFF0;--bg-fafafb:#FAFAFB;--bg-e8f0fb:#E8F0FB;--fg-8a6a12:#8A6A12;--fg-0a66d6:#0A66D6;--fg-dd0000:#DD0000;--bg-fdecea:#FDECEA;--bg-e8f0fd:#E8F0FD;--bg-cbccce:#CBCCCE;--bd-cbccce:#CBCCCE;--bd-48494a:#48494A;--fg-48494a:#48494A;--fg-1e8e3e:#1E8E3E;--bg-f6f8fb:#F6F8FB;--bd-cecfcf:#CECFCF;--bg-fff4e5:#FFF4E5;--fg-8a5300:#8A5300;--bd-f0dcc0:#F0DCC0;--bg-8a5300:#8A5300;--fg-111111:#111111;--bg-f4f4f4:#F4F4F4;--bd-111111:#111111;--bg-fafafa:#FAFAFA;--fg-d6301e:#D6301E;--bg-ebebeb:#EBEBEB;}
+:root{--mu-a:#2B2C2D;--mu-h:#A5A6A7}
+.lookbtn{flex:none;display:grid;place-items:center;width:38px;height:38px;padding:0;border:0;border-radius:50%;background:none;color:var(--ink-2);cursor:pointer}
+.lookbtn:hover{background:var(--surface)}.lookbtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.lookbtn .sun,.mark .mk-d{display:none!important}
+html[data-theme="dark"] .lookbtn .sun{display:block!important}html[data-theme="dark"] .lookbtn .moon{display:none}
+@media (max-width:640px){.top-in{grid-template-columns:36px minmax(0,1fr) auto auto auto;gap:0 5px}.navlive{grid-row:1;grid-column:3}.topbar .lookbtn{grid-row:1;grid-column:4}.lookbtn{width:34px;height:34px}.allst{grid-column:5}}
+@media screen{
+html[data-theme="dark"]{--page:#101214;--card:#1A1C20;--ground:#1A1C20;--surface:#25282D;--surface-2:#30343A;--ink:#E2E5E9;--ink-2:#F7F8F9;--muted:#A2A8B1;--line:#33373D;--line-2:#292C31;
+  --pill:#33373D;--seg:#3A3E45;--blue:#76A5FF;--accent:#76A5FF;--blue-ink:#101214;--accent-ink:#101214;--acc:#76A5FF;--red:#FF6B5C;--to-off:#3F444C;--good:#4DC36B;--good-wash:#16301E;--bad:#FF7A6E;--bad-wash:#3B1D1B;--flag-wash:#382E10;--flag-ink:#F2D16A;
+  --fld-a:#23262B;--fld-b:#2A2E34;--fld-line:#454A52;--fld-num:#A2A8B1;--drive:#E2E5E9;--mu-a:#E2E5E9;--mu-h:#6B717A;
+  --fg-1f5fbf:#76A5FF;--bg-ffffff:#1A1C20;--bg-f1f2f3:#25282D;--bd-ffffff:#33373D;--bg-f5f6f7:#25282D;--bg-f1f5fd:#1D2738;--fg-8a5a00:#F0B968;--bg-eeeff1:#25282D;--bg-e3e5e8:#3A3E45;--bd-eeeff0:#33373D;--bg-fafafb:#1F2226;--bg-e8f0fb:#1E2C45;--fg-8a6a12:#F2D16A;--fg-0a66d6:#76A5FF;--fg-dd0000:#FF6B5C;--bg-fdecea:#3B1D1B;--bg-e8f0fd:#1E2C45;--bg-cbccce:#3A3E45;--bd-cbccce:#33373D;--bd-48494a:#D5D8DC;--fg-48494a:#F1F2F4;--fg-1e8e3e:#4DC36B;--bg-f6f8fb:#25282D;--bd-cecfcf:#33373D;--bg-fff4e5:#33260F;--fg-8a5300:#F0B968;--bd-f0dcc0:#4A3818;--bg-8a5300:#F0B968;--fg-111111:#F1F2F4;--bg-f4f4f4:#25282D;--bd-111111:#D5D8DC;--bg-fafafa:#25282D;--fg-d6301e:#FF6B5C;--bg-ebebeb:#25282D;color-scheme:dark;background:#101214}
+html[data-theme="dark"] .mark .mk-l{display:none}html[data-theme="dark"] .mark .mk-d{display:block!important}
+/* solid buttons keep the deeper blue, so white words read on them */
+html[data-theme="dark"] :is(.btn,.h-btn,.s-go).primary{background:#2F6BE0;border-color:#2F6BE0;color:#fff}
+html[data-theme="dark"] .tag.score{background:#23803C}
+html[data-theme="dark"] :is(.navmenu,.allst-m,.sch-sug){background:#212429;border-color:#3A3E45;box-shadow:0 10px 28px rgba(0,0,0,.5)}
+html[data-theme="dark"] :is(.sexsw a.on,.c-pills button.on){background:#3A3E45;border-color:transparent}
+html[data-theme="dark"] .sk{background-image:linear-gradient(90deg,transparent,rgba(255,255,255,.07),transparent)}
+html[data-theme="dark"] .pg-tbl .ctbl :is(th,td){border-color:var(--line)}
+/* a dark logo wears a crisp light edge: four hard one-pixel copies, no blur */
+html[data-theme="dark"] img.lo{filter:drop-shadow(.8px 0 0 #E8EAED) drop-shadow(-.8px 0 0 #E8EAED) drop-shadow(0 .8px 0 #E8EAED) drop-shadow(0 -.8px 0 #E8EAED)}
+html[data-theme="dark"] .st-wm{opacity:.2}html[data-theme="dark"] .st-wm img.lo{filter:brightness(1.9)}
+html[data-theme="dark"] .wp-play{background:#25282D;box-shadow:none}
+html[data-theme="dark"] .nh-hero{border-color:#33373D}
+}
+</style>
+<script>
+/* Dark or light, known before the first paint: what the person picked, else what the device is set to. */
+const darkNow = () => document.documentElement.dataset.theme === 'dark';
+function setTheme(t){ document.documentElement.dataset.theme = t; document.querySelector('meta[name="theme-color"]').content = t === 'dark' ? '#1A1C20' : '#FFFFFF'; nameLook(); }
+function nameLook(){ const b = document.getElementById('lookbtn'); if (b) b.title = b.ariaLabel = darkNow() ? 'Turn off dark mode' : 'Turn on dark mode'; }
+document.addEventListener('DOMContentLoaded', nameLook);
+{ const inside = /is-embed/.test(document.documentElement.className);   // inside someone else's page: always light
+  const kept = () => { try { return localStorage.getItem('pressbox.look') || ''; } catch (e) { return ''; } };
+  const t = new URLSearchParams(location.search).get('look') || kept(), mq = matchMedia('(prefers-color-scheme:dark)');
+  setTheme(inside ? 'light' : t === 'dark' || t === 'light' ? t : mq.matches ? 'dark' : 'light');
+  mq.addEventListener('change', e => { if (!kept() && !inside){ setTheme(e.matches ? 'dark' : 'light'); if (typeof redrawAll === 'function') redrawAll(); } }); }
+</script>
 
 <div class="topbar"><div class="top-in">
   <div class="sitebar sites"><button type="button" class="dots" id="sitemenu-btn" aria-label="Kansas Media sites" aria-expanded="false" aria-controls="sitelinks"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="0" y="0" width="4" height="4" rx="1"/><rect x="7" y="0" width="4" height="4" rx="1"/><rect x="14" y="0" width="4" height="4" rx="1"/><rect x="0" y="7" width="4" height="4" rx="1"/><rect x="7" y="7" width="4" height="4" rx="1"/><rect x="14" y="7" width="4" height="4" rx="1"/><rect x="0" y="14" width="4" height="4" rx="1"/><rect x="7" y="14" width="4" height="4" rx="1"/><rect x="14" y="14" width="4" height="4" rx="1"/></svg></button><nav class="sitelinks" id="sitelinks" aria-label="Kansas Media sites">
@@ -1807,7 +1849,7 @@ html[data-skin="espn"] .lgtabs a[aria-current="page"]{box-shadow:inset 0 2px 0 v
       <a class="sitelink" href="https://picks.kansasmediarankings.com">Pick 'Em</a>
       <a class="sitelink" href="https://kansasmediarankings.com/helmets.html">Helmets</a>
     </nav></div>
-  <a class="mark" href="?home" aria-label="Press Row Live home"><img src="img/94e5a26ae6e4.png" alt="Press Row Live" width="110" height="40"></a>
+  <a class="mark" href="?home" aria-label="Press Row Live home"><img class="mk-l" src="img/94e5a26ae6e4.png" alt="Press Row Live" width="110" height="40"><img class="mk-d" src="img/fa04915491a0.png" alt="Press Row Live" width="110" height="40"></a>
   <div class="top-r"><div class="navlive">
       <div class="livebadge" id="livebadge" hidden></div>
       <div class="vbtns" id="vbtns" hidden></div>
@@ -1824,6 +1866,7 @@ html[data-skin="espn"] .lgtabs a[aria-current="page"]{box-shadow:inset 0 2px 0 v
         <button class="abtn" data-box-pop id="boxpopbtn" hidden>Edit</button>
       </div>
     </div>
+    <button type="button" class="lookbtn" id="lookbtn" aria-label="Dark or light"><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.900v2.6M2.500 12h2.600M18.900 12h2.600M5.300 5.300l1.800 1.800M16.900 16.900l1.800 1.800M18.700 5.300l-1.800 1.800M7.100 16.900l-1.800 1.800"/></svg><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.300A8.300 8.300 0 0 1 9.700 4a8.300 8.300 0 1 0 10.300 10.300z"/></svg></button>
     <details class="allst" id="allst"><summary>All Stats<svg viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></summary><nav class="allst-m" aria-label="All stats"><b>Football</b><a href="?home" class="on" aria-current="page">Kansas</a><a href="https://avctlstats.com/">AVCTL</a><b>Basketball</b><a href="https://bball.pressrowlive.com/?home">Kansas</a><a href="https://bball.pressrowlive.com/mo/?home">Missouri</a><b>Tournaments</b><a href="https://chaneymedia.org/bluestem-classic/">Bluestem Classic</a><a href="https://chaneymedia.org/lady-cat-classic/">Lady Cat Classic</a></nav></details>
   </div>
 </div></div>
@@ -4281,6 +4324,35 @@ function logoMiss(img){
 const logoUrl = team => logoUrls(team)[0] || '';
 // This site's own logos have a small copy in logos/sm (.github/logos_sm.py), for anything shown 56 pixels or less.
 const smallLogo = u => String(u).replace(/^((?:https:\/\/(?:football\.pressrowlive|stats\.kansasmediarankings)\.com\/)?logos\/)(?!sm\/)([^/]+\.png)$/i, '$1sm/$2');
+/* ---------- dark mode: team colors and logos too dark for a dark card (as on basketball) ---------- */
+function colorLab(c){
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(c || '')); if (!m) return null;
+  const n = parseInt(m[1], 16), f = u => (u /= 255) > 0.04045 ? ((u + 0.055) / 1.055) ** 2.4 : u / 12.92;
+  const r = f(n >> 16 & 255), gn = f(n >> 8 & 255), b = f(n & 255), h = t => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
+  const x = h((r * .4124 + gn * .3576 + b * .1805) / .95047), y = h(r * .2126 + gn * .7152 + b * .0722), z = h((r * .0193 + gn * .1192 + b * .9505) / 1.08883);
+  return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+}
+const colorGap = (a, b) => { const A = colorLab(a), B = colorLab(b); return A && B ? Math.hypot(A[0] - B[0], A[1] - B[1], A[2] - B[2]) : 99; };
+const lum = c => { const L = colorLab(c); return L ? L[0] : 50; };
+function lift(c){
+  if (!darkNow() || lum(c) >= 45) return c;
+  const n = parseInt(String(c).replace('#', ''), 16), p = [n >> 16 & 255, n >> 8 & 255, n & 255]; if (Math.max(...p) - Math.min(...p) < 24) return '#8C939D';
+  // the same hue at a lighter shade; deep blues lean off purple, the way they look on a dark screen
+  const [r, gn, b] = p.map(v => v / 255), M = Math.max(r, gn, b), m = Math.min(r, gn, b), D = M - m; let H = 60 * (M === r ? ((gn - b) / D + 6) % 6 : M === gn ? (b - r) / D + 2 : (r - gn) / D + 4); if (H > 222 && H < 255) H = 220;
+  const Sx = Math.min(.8, Math.max(.45, D / (1 - Math.abs(M + m - 1)))), hx = l => { const a = Sx * Math.min(l, 1 - l), f = n => { const k = (n + H / 30) % 12; return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0'); }; return '#' + f(0) + f(8) + f(4); };
+  for (let l = .3; l < .85; l += .02) if (lum(hx(l)) >= 52) return hx(l); return c;
+}
+// A game's two colors on the dark card: when they come out alike, the visitors' goes light.
+const liftPair = (a, h) => { const A = lift(a), H = lift(h); return {A:darkNow() && colorGap(A, H) < 25 ? '#E8EAED' : A, H}; };
+const DARK_LOGOS = new Set(["Andover Central.png", "BV West.png", "Berean.png", "Bishop Miege.png", "Bishop Seabury.png", "Bishop Ward.png", "Bluestem.png", "Burlingame.png", "Campus.png", "Central Plains.png", "Chase.png", "Cheney.png", "Concordia.png", "Conway Springs.png", "Derby.png", "El Dorado.png", "Emporia.png", "Fairfield.png", "Frontenac.png", "Goodland.png", "Great Bend.png", "Halstead.png", "Harmon.png", "Haven.png", "Horton.png", "Iola.png", "JC Harmon.png", "Jackson Heights.png", "KShelmet.png", "La Crosse.png", "Lansing.png", "Lawrence Free State.png", "Logan-Rogersville-2.png", "Lyons.png", "Manhattan.png", "Marais des Cygnes Valley.png", "Marion.png", "Minneapolis.png", "Minneola.png", "Moundridge.png", "Ness City.png", "Oakley.png", "Olathe Northwest.png", "Olathe South.png", "Oskaloosa.png", "Paola.png", "Peabody-Burns.png", "Phillipsburg.png", "Piper.png", "Pittsburg.png", "Rock Hills.png", "Rural Vista.png", "Sabetha.png", "Sacred Heart.png", "Salina Central.png", "Shawnee Mission Northwest.png", "Shawnee Mission South.png", "Silver Lake.png", "Smoky Valley.png", "South Haven.png", "South Sumner County.png", "South Sumner.png", "Southeast (Wichita).png", "Southern Cloud.png", "St John's.png", "St Mary's Colgan.png", "St Paul.png", "St Thomas Aquinas.png", "St Xavier.png", "Stafford.png", "Sunrise Christian.png", "Tescott.png", "Union.png", "Victoria.png", "Wellsville.png", "Weskan.png", "Wheatland-Grinnell.png", "Wichita County.png", "Wichita East.png", "Wichita Heights.png", "Wichita Independent.png", "Wichita West.png", "a-m-consolidated.png", "abbott.png", "abernathy.png", "abilene-hawks.png", "abundant-life-christian.png", "ackerly-sands.png", "ada.png", "adams-city.png", "adams.png", "adrian.png", "alamosa.png", "all-saints-episcopal-school.png", "all-saints.png", "allen.png", "alpha-omega-academy.png", "alpine.png", "amherst.png", "anderson-shiro.png", "andress.png", "angleton.png", "anna.png", "anselmo-merna.png", "aquilla.png", "arapaho-butler.png", "arapahoe.png", "arlington-newman-international-academy.png", "aspermont.png", "atonement-academy.png", "aubrey.png", "auburn.png", "aurora-central.png", "aurora.png", "austin-waldorf.png", "austin.png", "avinger.png", "balmorhea.png", "barnsdall.png", "bartlesville.png", "basalt.png", "battle.png", "baytown-lee.png", "bear-creek.png", "beatrice.png", "bellevue-west.png", "bellville-faith-academy.png", "belton.png", "ben-bolt-palito-blano.png", "benavides.png", "bennington.png", "berryhill.png", "big-bend.png", "big-pasture.png", "big-spring.png", "bigtyme-prep-academy.png", "bishop-gorman.png", "bixby.png", "black helmet.png", "blair.png", "blanchard.png", "blue-springs.png", "blum.png", "boerne-champion.png", "boise-city.png", "boles.png", "bonham.png", "borger.png", "boswell.png", "bourbon.png", "bowlegs.png", "boyd.png", "boys-ranch.png", "brackenridge.png", "brashear.png", "brazoswood.png", "bristow.png", "bronte.png", "brooks-academy-of-science-engineering.png", "brownsboro.png", "brownsville-porter.png", "brownsville-veterans-memorial.png", "brownwood.png", "bryson.png", "buckholts.png", "buffalo.png", "bunker.png", "burges.png", "burlington.png", "burwell.png", "byng.png", "bynum.png", "caddo.png", "calallen.png", "calhoun.png", "callisburg.png", "calvin.png", "cambridge.png", "cameron-yoe.png", "cameron.png", "canadian.png", "caney-creek.png", "caney-valley.png", "canon-city.png", "canton.png", "canutillo.png", "capital-city.png", "cardinal-ritter.png", "carroll.png", "cashion.png", "catoosa.png", "cedar-park.png", "cedar-ridge.png", "cedaredge.png", "celeste.png", "center.png", "central-catholic.png", "central-heights.png", "central-springfield.png", "chambers-wheeler-central.png", "chamois.png", "charleston.png", "chavez.png", "cheraw.png", "cheyenne-mountain.png", "chickasha.png", "chico.png", "chisholm-trail-academy.png", "christian-heritage.png", "churchill.png", "cimarron.png", "cinco-ranch.png", "cisco.png", "city-view.png", "clayton.png", "clear-brook.png", "clear-falls.png", "clear-lake-christian-academy.png", "cleburne.png", "clemens.png", "cleveland.png", "clifton.png", "clopton.png", "coal-ridge.png", "cody-kilgore.png", "coleman.png", "colleyville-heritage.png", "collinsville.png", "colorado-academy.png", "colorado.png", "columbine.png", "comstock.png", "concordia-omaha.png", "conifer.png", "connally.png", "conroe.png", "cordell.png", "corpus-christi-wings-homeschool.png", "cotulla.png", "covenant-academy.png", "covenant-classical.png", "crandall.png", "crawford.png", "crest-ridge.png", "crested-butte.png", "crofton.png", "cross-plains.png", "crossroads.png", "crowder.png", "cuba.png", "cy-fair.png", "cypress-christian.png", "cypress-creek.png", "cypress-springs.png", "d-evelyn.png", "dalhart.png", "dallardsville-big-sandy.png", "dallas-lutheran.png", "danbury.png", "dawson.png", "de-beque.png", "dekalb.png", "dekaney.png", "delta.png", "deshler.png", "desoto.png", "detroit.png", "devine.png", "dexter.png", "dibble.png", "dickson.png", "dolores.png", "dora.png", "douglas-county.png", "dripping-springs.png", "dunbar.png", "dynamic-prep.png", "eads.png", "eagle-christian-academy.png", "east-bernard.png", "east-chambers.png", "eastside-early-college.png", "ector.png", "edinburg-north.png", "edinburg.png", "edmond-north.png", "edmond-santa-fe.png", "edna.png", "eisenhower.png", "el-paso-austin.png", "el-paso-del-valle.png", "el-paso-franklin.png", "el-reno.png", "elbert.png", "elk-city.png", "elkhorn.png", "elmore-city-pernell.png", "emerson.png", "episcopal.png", "erick.png", "eugene.png", "eula.png", "euless-trinity.png", "eureka.png", "everman.png", "fabens.png", "fairview.png", "falls-city.png", "fannindel.png", "farmington.png", "farwell.png", "fatima.png", "fayetteville.png", "ferris.png", "fillmore-central.png", "flagler.png", "flatonia.png", "fleming.png", "floresville.png", "follett.png", "ford.png", "forney.png", "forsyth.png", "fort-bend-hightower.png", "fort-bend-kempner.png", "fort-morgan.png", "fort-worth-country-day.png", "fort-worth-harvest-christian.png", "fort-worth-young-men-s-leadership-academy.png", "fossil-ridge.png", "fountain-valley.png", "fox-tech.png", "foyil.png", "fredericktown.png", "freer.png", "friendswood.png", "frisco-liberty.png", "frisco-panther-creek.png", "front-range-baptist.png", "ft-zumwalt-east.png", "ft-zumwalt-north.png", "ganado.png", "garrison.png", "gary.png", "gateway.png", "george-west.png", "giddings.png", "gilpin-county.png", "glencoe.png", "glenn.png", "glenwood-springs.png", "godley.png", "goliad.png", "gore.png", "grace-community.png", "grand-junction.png", "grandview.png", "granite.png", "grape-creek.png", "grayson-christian.png", "greeley-central.png", "green-mountain.png", "greenhill.png", "greenville.png", "grundy-county.png", "gruver.png", "guthrie.png", "hale-center.png", "hallsville.png", "hanna.png", "hannibal.png", "happy.png", "harmony.png", "harper.png", "harrah.png", "harrison.png", "hart.png", "hartington-newcastle.png", "hastings.png", "hawkins.png", "hawley.png", "haworth.png", "hay-springs.png", "hays.png", "hebbronville.png", "hebron.png", "hedley.png", "henrietta-midway.png", "henryetta.png", "herculaneum.png", "heritage-hall.png", "hershey.png", "hi-line.png", "hidalgo-early-college.png", "high-island.png", "hill-country-christian-school-of-austin.png", "hill-country-christian.png", "hill.png", "hobart.png", "holden.png", "holland.png", "holmes.png", "hondo.png", "horizon.png", "houston-austin.png", "houston-king.png", "houston-lamar.png", "houston-nimitz.png", "houston-northside.png", "huckabay.png", "hudson.png", "hulbert.png", "humble.png", "humboldt-table-rock-steinauer.png", "hyannis.png", "idalia.png", "indiahoma.png", "indianola.png", "iredell.png", "james-irwin.png", "jarrell.png", "jasper.png", "jay.png", "jayton.png", "jenks.png", "joaquin.png", "john-cooper.png", "john-marshall.png", "johnson-city-lbj.png", "johnson-county-central.png", "jordan.png", "joshua-christian-academy.png", "kansas.png", "keller.png", "kellyville.png", "kenesaw.png", "kennett.png", "kent-denver.png", "keota.png", "kerens.png", "keys.png", "killeen.png", "kim-branson.png", "kingdom-collegiate-academy.png", "kingwood.png", "kinta.png", "kiowa.png", "kipp-sunnyside.png", "klein-collins.png", "klein-oak.png", "klondike.png", "knob-noster.png", "kress.png", "la-pryor.png", "la-vega.png", "ladue-horton-watkins.png", "lafayette-wildwood.png", "lake-travis.png", "lamar-consolidated.png", "langham-creek.png", "lasara.png", "latta.png", "lawrence-nelson.png", "leander-founders-classical-academy.png", "leander.png", "lee-s-summit-north.png", "lee-s-summit-west.png", "leedey.png", "leflore.png", "legacy-prep-christian-academy.png", "leggett.png", "lehman.png", "leopold.png", "lesterville.png", "levelland.png", "leverett-s-chapel.png", "lewisville.png", "lexington.png", "leyton.png", "liberty-christian.png", "liberty-eylau.png", "liberty-wentzville.png", "liberty.png", "life-oak-cliff.png", "lift-for-life-academy-charter.png", "littleton.png", "lockhart.png", "logos-prep-academy.png", "lometa.png", "london.png", "lone-grove.png", "lone-star-north.png", "lone-star.png", "lone-wolf.png", "long-creek.png", "longmont.png", "loomis.png", "lourdes-central-catholic.png", "lovelady.png", "lucas-christian-academy.png", "lueders-avoca.png", "lufkin.png", "lutheran-north.png", "lutheran-st-charles.png", "lutheran.png", "lyons-decatur-northeast.png", "lyons.png", "magnolia-west.png", "malcolm.png", "malden.png", "mansfield-timberview.png", "manvel.png", "marble-falls.png", "marfa.png", "marietta.png", "mason.png", "mathis.png", "maud.png", "mcalester.png", "mcauley-catholic.png", "mccluer-north.png", "mccollum.png", "mccool-junction.png", "mckinney-boyd.png", "mckinney-christian-academy.png", "mckinney-north.png", "mcleod.png", "mcloud.png", "mcneil.png", "medicine-valley.png", "medina-valley.png", "meeker.png", "mehlville.png", "metro.png", "mexia.png", "miami.png", "midland-legacy.png", "midland.png", "midwest-city.png", "milano.png", "milburn.png", "mile-high-academy.png", "miller-career-academy.png", "miller.png", "minden.png", "mineola.png", "missouri-military-academy.png", "monroe-city.png", "monte-vista.png", "montezuma-cortez.png", "montrose.png", "mooreland.png", "moran.png", "morgan.png", "morris.png", "morton.png", "moulton.png", "mount-pleasant-chapel-hill.png", "mountain-grove.png", "mountain-view.png", "mt-vernon.png", "muenster.png", "mullen.png", "mumford.png", "navarro.png", "navasota.png", "nebraska-city.png", "neligh-oakdale.png", "new-braunfels-christian-academy.png", "new-braunfels.png", "new-diana.png", "new-home.png", "newcastle.png", "ninnekah.png", "niobrara-verdigre.png", "norborne.png", "nordheim.png", "norman.png", "north-central.png", "north-crowley.png", "north-shore.png", "northbrook.png", "northeast-nodaway.png", "northridge.png", "notre-dame-catholic.png", "nueces-canyon.png", "oak-ridge.png", "oakridge.png", "odessa.png", "okay.png", "okemah.png", "oklahoma-bible.png", "oklahoma-christian-school.png", "oklahoma-school-for-the-deaf.png", "olney.png", "omaha-central.png", "omaha-christian.png", "omaha-mercy.png", "onalaska.png", "ore-city.png", "osage.png", "owensville.png", "paetow.png", "pagosa-springs.png", "paint-creek.png", "paint-rock.png", "palisade.png", "palmview.png", "palmyra.png", "palo-duro.png", "pampa.png", "panhandle.png", "pantego-christian.png", "papillion-la-vista.png", "paradise.png", "park-hill-south.png", "parkview-christian.png", "paschal.png", "pattonville.png", "paxton.png", "pearland.png", "perkins-county.png", "permian.png", "perryville.png", "petrolia.png", "pharr-san-juan-alamo-memorial.png", "pharr-san-juan-alamo-north.png", "pierce.png", "pikes-peak-christian.png", "pine-creek.png", "pittsburg.png", "plainview-osmond.png", "plano-east.png", "platte-canyon.png", "platte-county.png", "pleasant-hill.png", "pleasant-hope.png", "pocola.png", "polo.png", "ponderosa.png", "poplar-bluff.png", "porter-consolidated.png", "porum.png", "poteet.png", "pottsboro.png", "prairie.png", "premont.png", "preston.png", "priddy.png", "princeton.png", "pueblo-central.png", "pueblo-south.png", "purcell.png", "quest-forward.png", "rangely.png", "rangeview.png", "raymond-central.png", "raymore-peculiar.png", "raytown-south.png", "red-oak.png", "redwater.png", "reedy.png", "regent-prep.png", "regents-academy.png", "regents.png", "resurrection-christian.png", "rice.png", "richmond.png", "ridge-point.png", "riesel.png", "rockport-fulton.png", "rocksprings.png", "rogers.png", "roma.png", "roosevelt.png", "round-rock.png", "round-top-carmine.png", "rouse.png", "royse-city.png", "rye.png", "sachse.png", "salida.png", "salina.png", "san-antonio-christian.png", "san-antonio-marshall.png", "san-antonio-southwest.png", "san-augustine.png", "san-marcos-baptist-academy.png", "san-marcos.png", "sand-creek.png", "sand-springs.png", "sandhills-valley.png", "sandy-creek.png", "sangre-de-cristo.png", "savannah.png", "savoy.png", "saxony-lutheran.png", "scarborough.png", "schertz-john-paul-ii.png", "seckman.png", "sequoyah-tahlequah.png", "seward.png", "shallowater.png", "sharyland.png", "sheridan.png", "shining-mountain.png", "sidney.png", "sierra-blanca.png", "sierra-grande.png", "sierra.png", "silo.png", "silverton.png", "simla.png", "sinton.png", "slocum.png", "smithson-valley.png", "snook.png", "sonora.png", "soroco.png", "south-hills.png", "south-iron.png", "southcrest-christian.png", "southern-valley.png", "southern.png", "southwest-christian.png", "southwest-legacy.png", "spruce.png", "st-augustine.png", "st-john-xxiii.png", "st-mark-s.png", "st-mary-s.png", "st-michael-s.png", "st-thomas-episcopal.png", "staley.png", "stamford.png", "standley-lake.png", "stargate-school.png", "stephenville-faith.png", "stephenville.png", "stigler.png", "stillwater.png", "stony-point.png", "stratford.png", "stratton.png", "stroud.png", "sulphur-springs.png", "summer-creek.png", "taloga.png", "taylor.png", "telluride.png", "texas-school-for-the-deaf.png", "texas-wind.png", "the-classical-academy.png", "the-colony.png", "the-vanguard-school.png", "the-woodlands-christian-academy.png", "thomas-maclaren.png", "throckmorton.png", "timpson.png", "tmi-episcopal.png", "tolar.png", "tonkawa.png", "travis.png", "trent.png", "trenton.png", "trinity-christian-academy.png", "trinity-christian-leadership.png", "trinity-school-of-texas.png", "tulia.png", "tulsa-central.png", "tushka.png", "tyler-legacy.png", "tyler-street-christian-academy.png", "tyrone.png", "ume-preparatory-academy.png", "union-city.png", "valentine.png", "valley-mills.png", "valley-park.png", "valley.png", "van-horn.png", "vandegrift.png", "vanguard-classical.png", "vashon.png", "vela.png", "verdigris.png", "veritas-academy.png", "vernon.png", "versailles.png", "victoria-faith-academy.png", "waelder.png", "wall.png", "walthill.png", "washington.png", "waskom.png", "watauga-harvest-christian.png", "waukomis.png", "waurika.png", "waynoka.png", "weatherford-christian.png", "weatherford.png", "weleetka.png", "weslaco-east.png", "west-hardin.png", "west-holt.png", "west-orange-stark.png", "west-platte.png", "west-point-beemer.png", "west-sabine.png", "westlake-academy.png", "westminster-christian-academy.png", "westminster.png", "wetumka.png", "wewoka.png", "white-deer.png", "whitehouse.png", "whitharral.png", "wiggins.png", "wilburton.png", "willis.png", "wilson.png", "wimberley.png", "windsor-imperial.png", "windsor.png", "windthorst.png", "winfield.png", "wink.png", "winnsboro.png", "wisdom.png", "wolfe-city.png", "wood-river.png", "woodland-park.png", "woodland.png", "woodlands-college-park.png", "woodson.png", "woodville.png", "woodward.png", "wynot.png"]);   // logos dark enough to sink into a dark card
+// Dark or light changed: the styles turn over by themselves; only what the script colors from a team's color is drawn again.
+function redrawAll(){ if (typeof g !== 'undefined' && g && R) refresh(); else if (PAGE_Q.has('preview')) renderPreview(); }
+document.addEventListener('click', e => {
+  if (!(e.target.closest && e.target.closest('#lookbtn'))) return;
+  const t = darkNow() ? 'light' : 'dark'; try { localStorage.setItem('pressbox.look', t); } catch (x) {}
+  setTheme(t); redrawAll();
+});
+
 function teamMark(s, size){ return markFor(g.teams[s], size); }
 // Any team's mark, for places that show other games (the scoreboard).
 function markFor(t, size){
@@ -4293,7 +4365,7 @@ function markFor(t, size){
   const mono = hide => `<span class="tmono" aria-hidden="true"${hide ? ' hidden' : ''} style="--tc:${esc(t.color)};width:${size}px;height:${size}px;font-size:${fs}px">${esc(txt)}</span>`;
   if (!url) return mono(false);
   // Only when it's near the screen: the week strip carries every game in the state (300+ logos) and shows five.
-  return `<img class="tlogo" loading="lazy" decoding="async" src="${esc(url)}" data-alts="${esc(alts.join('|'))}" alt="" width="${size}" height="${size}" style="width:${size}px;height:${size}px"`
+  return `<img class="tlogo${DARK_LOGOS.has(decodeURIComponent(url.split('?')[0].split('/').pop())) ? ' lo' : ''}" loading="lazy" decoding="async" src="${esc(url)}" data-alts="${esc(alts.join('|'))}" alt="" width="${size}" height="${size}" style="width:${size}px;height:${size}px"`
     + ` onerror="logoMiss(this)">${mono(true)}`;
 }
 /* ================================================================
@@ -4578,7 +4650,8 @@ function viewBoxTab(){
    One bar a row, split between the teams: the visitors' share striped and the home team's solid, each in its own
    color, so two schools in the same color still read apart. 3rd and 4th down as made/tried, split by the made. ---------- */
 // A color too pale to see on the white card (a gold, a silver) draws in the page's ink instead.
-function barInk(c){
+function barInk(c0){
+  const c = lift(c0);
   const m = /^#?([0-9a-f]{6})$/i.exec(String(c || ''));
   if (!m) return 'var(--ink-2)';
   const n = parseInt(m[1], 16), lum = (0.2126 * (n >> 16 & 255) + 0.7152 * (n >> 8 & 255) + 0.0722 * (n & 255)) / 255;
@@ -11051,7 +11124,7 @@ function cardWinProb(){
   const X = v => (v / maxX) * W, Y = wa => top + (1 - wa) * H;
   const line = pts.map((p, k) => `${k ? 'L' : 'M'}${X(p.x).toFixed(1)},${Y(p.wa).toFixed(1)}`).join('');
   const area = `${line}L${X(last.x).toFixed(1)},${mid}L0,${mid}Z`;
-  const colA = T.A.color || '#4A4B4D', colH = T.H.color || '#3772DF';
+  const {A:colA, H:colH} = liftPair(T.A.color || '#4A4B4D', T.H.color || '#3772DF');
   const qx = [1, 2, 3].map(q => X(q / 4));
   const pct = wa => `${(wa * 100).toFixed(1)}%`;
   const row = (s, wa) => `<div class="wp-team">${markFor(T[s], 30)}<span class="wp-ab">${esc(T[s].abbr || T[s].name)}</span><i class="wp-key" style="background:${s === 'A' ? colA : colH}"></i><b class="wp-pct" id="wp-${s}">${pct(wa)}</b></div>`;
@@ -12024,7 +12097,7 @@ function previewHtml(){
   // Matchup predictor: a ring split between the two schools.
   const pctA = Math.round(P.away * 1000) / 10, pctH = Math.round(P.home * 1000) / 10;
   const R = 70, C = 2 * Math.PI * R, fav = P.pts >= 0 ? H : A;
-  const colorA = T.A.color && T.A.color !== '#4A4B4D' ? T.A.color : '#2B2C2D', colorH = T.H.color && T.H.color !== '#4A4B4D' ? T.H.color : '#A5A6A7';
+  const known = c => c && c !== '#4A4B4D' ? lift(c) : '', colorA = known(T.A.color) || (darkNow() ? '#E2E5E9' : '#2B2C2D'), colorH = known(T.H.color) || (darkNow() ? '#6B717A' : '#A5A6A7');
   const ring = `<svg class="pg-ring" viewBox="0 0 180 180" role="img" aria-label="${esc(A)} ${pctA} percent, ${esc(H)} ${pctH} percent">
       <circle cx="90" cy="90" r="${R}" fill="none" stroke="${esc(colorH)}" stroke-width="16"/>
       <circle cx="90" cy="90" r="${R}" fill="none" stroke="${esc(colorA)}" stroke-width="16" stroke-dasharray="${(P.away * C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 90 90) scale(1 -1) translate(0 -180)"/>
@@ -13804,8 +13877,8 @@ function muResult(part){
   const ab = name => listAbbr(name) || shortName(name), mark = (name, size) => markFor({name, abbr:ab(name), color:'#4A4B4D'}, size);
   const R = 70, C = 2 * Math.PI * R;
   const ring = `<svg class="pg-ring" viewBox="0 0 180 180" role="img" aria-label="${esc(A)} ${(pA * 100).toFixed(1)} percent, ${esc(H)} ${(pH * 100).toFixed(1)} percent">
-      <circle cx="90" cy="90" r="${R}" fill="none" stroke="#A5A6A7" stroke-width="16"/>
-      <circle cx="90" cy="90" r="${R}" fill="none" stroke="#2B2C2D" stroke-width="16" stroke-dasharray="${(pA * C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 90 90) scale(1 -1) translate(0 -180)"/>
+      <circle cx="90" cy="90" r="${R}" fill="none" stroke="var(--mu-h)" stroke-width="16"/>
+      <circle cx="90" cy="90" r="${R}" fill="none" stroke="var(--mu-a)" stroke-width="16" stroke-dasharray="${(pA * C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 90 90) scale(1 -1) translate(0 -180)"/>
     </svg>`;
   const avgA = S.pts.A / n, avgH = S.pts.H / n, fav = avgH >= avgA ? H : A, by = Math.abs(avgH - avgA);
   const movA = S.w.A ? S.mov.A / S.w.A : 0, movH = S.w.H ? S.mov.H / S.w.H : 0;

@@ -382,7 +382,7 @@ function previewHtml(){
   // Matchup predictor: a ring split between the two schools.
   const pctA = Math.round(P.away * 1000) / 10, pctH = Math.round(P.home * 1000) / 10;
   const R = 70, C = 2 * Math.PI * R, fav = P.pts >= 0 ? H : A;
-  const colorA = T.A.color && T.A.color !== '#4A4B4D' ? T.A.color : '#2B2C2D', colorH = T.H.color && T.H.color !== '#4A4B4D' ? T.H.color : '#A5A6A7';
+  const known = c => c && c !== '#4A4B4D' ? lift(c) : '', colorA = known(T.A.color) || (darkNow() ? '#E2E5E9' : '#2B2C2D'), colorH = known(T.H.color) || (darkNow() ? '#6B717A' : '#A5A6A7');
   const ring = `<svg class="pg-ring" viewBox="0 0 180 180" role="img" aria-label="${esc(A)} ${pctA} percent, ${esc(H)} ${pctH} percent">
       <circle cx="90" cy="90" r="${R}" fill="none" stroke="${esc(colorH)}" stroke-width="16"/>
       <circle cx="90" cy="90" r="${R}" fill="none" stroke="${esc(colorA)}" stroke-width="16" stroke-dasharray="${(P.away * C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 90 90) scale(1 -1) translate(0 -180)"/>
