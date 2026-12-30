@@ -1,11 +1,11 @@
 {
   "version": "1.0",
   "type": "rich",
-  "provider_name": "Kansas Media Stats",
+  "provider_name": "Press Row Live",
   "provider_url": "https://football.pressrowlive.com",
   "title": "Southeast of Saline at Marysville",
   "width": 700,
   "height": 1000,
   "cache_age": 86400,
-  "html": "<iframe src=\"https://football.pressrowlive.com/?game=gmvyy6daq&amp;embed=1\" width=\"700\" height=\"1000\" frameborder=\"0\" scrolling=\"yes\" title=\"Southeast of Saline at Marysville - Kansas Media Stats\"></iframe>"
+  "html": "<iframe src=\"https://football.pressrowlive.com/?game=gmvyy6daq&amp;embed=1\" width=\"700\" height=\"1000\" frameborder=\"0\" scrolling=\"yes\" title=\"Southeast of Saline at Marysville - Press Row Live\"></iframe>"
 }

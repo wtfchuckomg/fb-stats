@@ -45,17 +45,17 @@ for slug, title, q, height in pages:
     d.mkdir(parents=True, exist_ok=True)
     page, frame, oembed = f'{SITE}/{q}', f'{SITE}/{q}&embed=1', f'{SITE}/embed/{slug}/oembed.json'
     (d / 'oembed.json').write_text(json.dumps({
-        'version': '1.0', 'type': 'rich', 'provider_name': 'Kansas Media Stats', 'provider_url': SITE,
+        'version': '1.0', 'type': 'rich', 'provider_name': 'Press Row Live', 'provider_url': SITE,
         'title': title, 'width': 700, 'height': height, 'cache_age': 86400,
-        'html': f'<iframe src="{html.escape(frame)}" width="700" height="{height}" frameborder="0" scrolling="yes" title="{html.escape(title)} - Kansas Media Stats"></iframe>',
+        'html': f'<iframe src="{html.escape(frame)}" width="700" height="{height}" frameborder="0" scrolling="yes" title="{html.escape(title)} - Press Row Live"></iframe>',
     }, indent=2) + '\n')
     (d / 'index.html').write_text(f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<title>{html.escape(title)} · Kansas Media Stats</title>
+<title>{html.escape(title)} · Press Row Live</title>
 <link rel="alternate" type="application/json+oembed" href="{oembed}" title="{html.escape(title)}">
 <link rel="canonical" href="{html.escape(page)}">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="refresh" content="0;url={html.escape(page)}">
-</head><body><p><a href="{html.escape(page)}">{html.escape(title)} at Kansas Media Stats</a></p></body></html>
+</head><body><p><a href="{html.escape(page)}">{html.escape(title)} at Press Row Live</a></p></body></html>
 ''')
 print(f'{len(pages)} embed links in embed/')

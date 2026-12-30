@@ -52,7 +52,7 @@ function embedFoot(){
   const el = document.createElement('div');
   el.className = 'emb-foot';
   el.innerHTML = `<a href="${esc(url.toString())}" target="_blank" rel="noopener">`
-    + `Open this ${what} at Kansas Media Stats &#8599;</a>`;
+    + `Open this ${what} at Press Row Live &#8599;</a>`;
   document.body.appendChild(el);
   // WordPress locks its frames against new tabs; it opens a link on our site in the reader's own tab when asked.
   if (WP_SECRET) el.querySelector('a').addEventListener('click', e => {

@@ -1,11 +1,11 @@
 {
   "version": "1.0",
   "type": "rich",
-  "provider_name": "Kansas Media Stats",
+  "provider_name": "Press Row Live",
   "provider_url": "https://football.pressrowlive.com",
   "title": "Rock Hills at St John's",
   "width": 700,
   "height": 1000,
   "cache_age": 86400,
-  "html": "<iframe src=\"https://football.pressrowlive.com/?game=gmvyzdkf8&amp;embed=1\" width=\"700\" height=\"1000\" frameborder=\"0\" scrolling=\"yes\" title=\"Rock Hills at St John&#x27;s - Kansas Media Stats\"></iframe>"
+  "html": "<iframe src=\"https://football.pressrowlive.com/?game=gmvyzdkf8&amp;embed=1\" width=\"700\" height=\"1000\" frameborder=\"0\" scrolling=\"yes\" title=\"Rock Hills at St John&#x27;s - Press Row Live\"></iframe>"
 }

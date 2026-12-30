@@ -53,14 +53,14 @@ def teams_of(title):
 
 def page(doc_id, title, sub):
     t = html.escape(title, quote=True)
-    d = html.escape(f"{sub + ' · ' if sub else ''}Play-by-play, box score and stats on Kansas Media Stats", quote=True)
+    d = html.escape(f"{sub + ' · ' if sub else ''}Play-by-play, box score and stats on Press Row Live", quote=True)
     here, go = f'{SITE}/g/{doc_id}/', f'/?game={doc_id}'
     return f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<title>{t} · Kansas Media Stats</title>
+<title>{t} · Press Row Live</title>
 <meta name="description" content="{d}">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Kansas Media Stats">
+<meta property="og:site_name" content="Press Row Live">
 <meta property="og:title" content="{t}">
 <meta property="og:description" content="{d}">
 <meta property="og:url" content="{here}">

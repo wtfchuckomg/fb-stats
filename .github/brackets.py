@@ -27,7 +27,7 @@ def draw(path):
     im = Image.new('RGB', (W, H), 'white')
     d = ImageDraw.Draw(im)
     d.rectangle([0, 0, W, 8], fill=BLUE)
-    d.text((60, 54), 'KANSAS MEDIA STATS', font=cards.font('bold', 26), fill=MUTE)
+    d.text((60, 54), 'PRESS ROW LIVE', font=cards.font('bold', 26), fill=MUTE)
     d.text((W - 60, 54), 'KANSAS HIGH SCHOOL FOOTBALL', font=cards.font('bold', 26), fill=BLUE, anchor='ra')
     d.line([(60, 120), (W - 60, 120)], fill=LINE, width=2)
     # A bracket's shape on each side, eight lines meeting in the middle.
@@ -51,14 +51,14 @@ def draw(path):
 
 def page():
     t = html.escape(TITLE, quote=True)
-    desc = html.escape('Kansas high school football · Kansas Media Stats', quote=True)
+    desc = html.escape('Kansas high school football · Press Row Live', quote=True)
     url = f'{SITE}/po/'
     return f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<title>{t} · Kansas Media Stats</title>
+<title>{t} · Press Row Live</title>
 <meta name="description" content="{desc}">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Kansas Media Stats">
+<meta property="og:site_name" content="Press Row Live">
 <meta property="og:title" content="{t}">
 <meta property="og:description" content="{desc}">
 <meta property="og:url" content="{url}">

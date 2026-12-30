@@ -72,7 +72,7 @@ def draw_card(title, sub, out_path):
     im = Image.new('RGB', (W, H), 'white')
     d = ImageDraw.Draw(im)
     d.rectangle([0, 0, W, 8], fill=BLUE)
-    d.text((60, 54), 'KANSAS MEDIA STATS', font=font('bold', 26), fill=MUTE)
+    d.text((60, 54), 'PRESS ROW LIVE', font=font('bold', 26), fill=MUTE)
     top = sides[0][1] > sides[1][1]
     y = 170
     for i, (name, score) in enumerate(sides):
@@ -122,7 +122,7 @@ def draw_state_card(cls, sides, sub, out_path, year=2026):
     if art and os.path.exists(art):
         a = Image.open(art).convert('RGBA'); a.thumbnail((150, 118), Image.LANCZOS)
         im.paste(a, (W - 60 - a.width, 30), a)
-    d.text((60, 46), 'KANSAS MEDIA STATS', font=font('bold', 24), fill=MUTE)
+    d.text((60, 46), 'PRESS ROW LIVE', font=font('bold', 24), fill=MUTE)
     d.text((60, 80), f'{cls.upper()} STATE CHAMPIONSHIP', font=fit(d, f'{cls.upper()} STATE CHAMPIONSHIP', 'black', 40, W - 300), fill=GOLD_INK)
     scored = all(s is not None for _, s in sides)
     hi = max(s for _, s in sides) if scored else None

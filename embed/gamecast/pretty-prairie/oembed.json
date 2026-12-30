@@ -1,11 +1,11 @@
 {
   "version": "1.0",
   "type": "rich",
-  "provider_name": "Kansas Media Stats",
+  "provider_name": "Press Row Live",
   "provider_url": "https://football.pressrowlive.com",
   "title": "Pretty Prairie Gamecast",
   "width": 700,
   "height": 1000,
   "cache_age": 86400,
-  "html": "<iframe src=\"https://football.pressrowlive.com/?gamecast=pretty-prairie&amp;embed=1\" width=\"700\" height=\"1000\" frameborder=\"0\" scrolling=\"yes\" title=\"Pretty Prairie Gamecast - Kansas Media Stats\"></iframe>"
+  "html": "<iframe src=\"https://football.pressrowlive.com/?gamecast=pretty-prairie&amp;embed=1\" width=\"700\" height=\"1000\" frameborder=\"0\" scrolling=\"yes\" title=\"Pretty Prairie Gamecast - Press Row Live\"></iframe>"
 }

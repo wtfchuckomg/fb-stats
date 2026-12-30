@@ -1,11 +1,11 @@
 {
   "version": "1.0",
   "type": "rich",
-  "provider_name": "Kansas Media Stats",
+  "provider_name": "Press Row Live",
   "provider_url": "https://football.pressrowlive.com",
   "title": "Bishop Carroll at Andover",
   "width": 700,
   "height": 1000,
   "cache_age": 86400,
-  "html": "<iframe src=\"https://football.pressrowlive.com/?game=gmx0r45p2&amp;embed=1\" width=\"700\" height=\"1000\" frameborder=\"0\" scrolling=\"yes\" title=\"Bishop Carroll at Andover - Kansas Media Stats\"></iframe>"
+  "html": "<iframe src=\"https://football.pressrowlive.com/?game=gmx0r45p2&amp;embed=1\" width=\"700\" height=\"1000\" frameborder=\"0\" scrolling=\"yes\" title=\"Bishop Carroll at Andover - Press Row Live\"></iframe>"
 }

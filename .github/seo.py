@@ -27,5 +27,5 @@ def body(title, lines=(), link=None, teams=()):
     out = [f'<h1>{title}</h1>'] + [f'<p>{html.escape(x)}</p>' for x in lines if x]
     if link: out.append(f'<p><a href="{link[0]}">{html.escape(link[1])}</a></p>')
     if teams: out.append('<p>' + ' · '.join(team_link(t) for t in teams if t) + '</p>')
-    out.append(f'<p><a href="/">Kansas Media Stats</a> · Kansas high school football scores, stats and play-by-play</p>')
+    out.append(f'<p><a href="/">Press Row Live</a> · Kansas high school football scores, stats and play-by-play</p>')
     return '<body>' + ''.join(out) + '</body>'

@@ -37,7 +37,7 @@ def draw(p, path):
     im = Image.new('RGB', (W, H), 'white')
     d = ImageDraw.Draw(im)
     d.rectangle([0, 0, W, 8], fill=BLUE)
-    d.text((60, 54), 'KANSAS MEDIA STATS', font=cards.font('bold', 26), fill=MUTE)
+    d.text((60, 54), 'PRESS ROW LIVE', font=cards.font('bold', 26), fill=MUTE)
     d.line([(60, 120), (W - 60, 120)], fill=LINE, width=2)
 
     lg = cards.logo(p['team'], 230)
@@ -69,15 +69,15 @@ def page(p):
     k = key_of(p)
     t = html.escape(f"{p['name']} · {p['team']}", quote=True)
     line = stat_line(p)
-    d = html.escape(f"{line + ' · ' if line else ''}Season and career stats, and a game log, on Kansas Media Stats", quote=True)
+    d = html.escape(f"{line + ' · ' if line else ''}Season and career stats, and a game log, on Press Row Live", quote=True)
     here = f'{SITE}/p/{k}/'
     go = f"/?player={html.escape(p['name'].replace(' ', '%20'), quote=True)}&team={html.escape(p['team'].replace(' ', '%20'), quote=True)}"
     return f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<title>{t} · Kansas Media Stats</title>
+<title>{t} · Press Row Live</title>
 <meta name="description" content="{d}">
 <meta property="og:type" content="profile">
-<meta property="og:site_name" content="Kansas Media Stats">
+<meta property="og:site_name" content="Press Row Live">
 <meta property="og:title" content="{t}">
 <meta property="og:description" content="{d}">
 <meta property="og:url" content="{here}">

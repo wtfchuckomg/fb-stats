@@ -106,7 +106,7 @@ async function loadStats(api){
   const col = fsM.collection(fsdb, 'pressbox'), pub = fsM.where('public', '==', true);
   listenStats(fsM, built ? fsM.query(col, pub, fsM.where('updated', '>', built)) : fsM.query(col, pub), () => {
     // Refused (the public + updated index isn't there yet): read every game instead, so nothing is stale.
-    console.warn('Kansas Media Stats: catch-up query refused, reading every game instead.');
+    console.warn('Press Row Live: catch-up query refused, reading every game instead.');
     listenStats(fsM, fsM.query(col, pub), null);
   });
 }

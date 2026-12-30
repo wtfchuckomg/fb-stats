@@ -2,22 +2,22 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Kansas Media Stats</title>
+<title>Press Row Live</title>
 <!-- the preview card when a link to the site is shared (Facebook, iMessage, X, Slack…); page.png is 1200x630 -->
 <meta name="description" content="Live Kansas high school football: scores, play-by-play, box scores and stats for Butler County and the whole state.">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Kansas Media Stats">
-<meta property="og:title" content="Kansas Media Stats">
+<meta property="og:site_name" content="Press Row Live">
+<meta property="og:title" content="Press Row Live">
 <meta property="og:description" content="Live Kansas high school football: scores, play-by-play, box scores and stats for Butler County and the whole state.">
 <meta property="og:url" content="https://football.pressrowlive.com/">
-<meta property="og:image" content="https://football.pressrowlive.com/page.png">
+<meta property="og:image" content="https://football.pressrowlive.com/page.png?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Kansas Media Stats: a Kansas football helmet beside the Kansas Media Stats wordmark">
+<meta property="og:image:alt" content="Press Row Live: a Kansas football helmet beside the Press Row Live wordmark">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Kansas Media Stats">
+<meta name="twitter:title" content="Press Row Live">
 <meta name="twitter:description" content="Live Kansas high school football: scores, play-by-play, box scores and stats for Butler County and the whole state.">
-<meta name="twitter:image" content="https://football.pressrowlive.com/page.png">
+<meta name="twitter:image" content="https://football.pressrowlive.com/page.png?v=2">
 <meta name="theme-color" content="#FFFFFF">
 <link rel="icon" type="image/png" href="img/0492f96e6475.png">
 <link rel="apple-touch-icon" href="img/908387a2138f.png">
@@ -1807,7 +1807,7 @@ html[data-skin="espn"] .lgtabs a[aria-current="page"]{box-shadow:inset 0 2px 0 v
       <a class="sitelink" href="https://picks.kansasmediarankings.com">Pick 'Em</a>
       <a class="sitelink" href="https://kansasmediarankings.com/helmets.html">Helmets</a>
     </nav></div>
-  <a class="mark" href="?home" aria-label="Kansas Media Stats home"><img src="img/85dce0232f8c.png" alt="Kansas Media Stats" width="110" height="40"></a>
+  <a class="mark" href="?home" aria-label="Press Row Live home"><img src="img/94e5a26ae6e4.png" alt="Press Row Live" width="110" height="40"></a>
   <div class="top-r"><div class="navlive">
       <div class="livebadge" id="livebadge" hidden></div>
       <div class="vbtns" id="vbtns" hidden></div>
@@ -1827,7 +1827,7 @@ html[data-skin="espn"] .lgtabs a[aria-current="page"]{box-shadow:inset 0 2px 0 v
     <details class="allst" id="allst"><summary>All Stats<svg viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></summary><nav class="allst-m" aria-label="All stats"><b>Football</b><a href="?home" class="on" aria-current="page">Kansas</a><a href="https://avctlstats.com/">AVCTL</a><b>Basketball</b><a href="https://bball.pressrowlive.com/?home">Kansas</a><a href="https://bball.pressrowlive.com/mo/?home">Missouri</a><b>Tournaments</b><a href="https://chaneymedia.org/bluestem-classic/">Bluestem Classic</a><a href="https://chaneymedia.org/lady-cat-classic/">Lady Cat Classic</a></nav></details>
   </div>
 </div></div>
-<nav class="navbar" aria-label="Kansas Media Stats pages">
+<nav class="navbar" aria-label="Press Row Live pages">
   <div class="navbar-in">
     <div class="navlinks">
       <a class="navlink" data-nav="home" href="?home">Home</a>
@@ -1909,8 +1909,8 @@ const SITE = 'kmr';
 const SITE_AV = SITE === 'avctl';
 // The scorer's tools (shorthand, voice, imports, the spreadsheet) are a file of their own, named by build.py.
 const TRACKER_JS = 'tracker-01b7210b7b.js';
-const SITE_NAME = SITE_AV ? 'Ark Valley Chisholm Trail League statistics and leaders' : 'Kansas Media Stats';
-const SITE_TITLE = SITE_AV ? 'AVCTL Stats' : 'Kansas Media Stats';   // after the page's own name in a tab's title
+const SITE_NAME = SITE_AV ? 'Ark Valley Chisholm Trail League statistics and leaders' : 'Press Row Live';
+const SITE_TITLE = SITE_AV ? 'AVCTL Stats' : 'Press Row Live';   // after the page's own name in a tab's title
 // Where the nightly files (season.json, stats.json, schedules, logos, game snapshots) live: stats/KMR builds
 // them, so the AVCTL site reads them from there.
 const DATA = SITE_AV ? 'https://football.pressrowlive.com' : '';
@@ -8173,7 +8173,7 @@ async function loadStats(api){
   const col = fsM.collection(fsdb, 'pressbox'), pub = fsM.where('public', '==', true);
   listenStats(fsM, built ? fsM.query(col, pub, fsM.where('updated', '>', built)) : fsM.query(col, pub), () => {
     // Refused (the public + updated index isn't there yet): read every game instead, so nothing is stale.
-    console.warn('Kansas Media Stats: catch-up query refused, reading every game instead.');
+    console.warn('Press Row Live: catch-up query refused, reading every game instead.');
     listenStats(fsM, fsM.query(col, pub), null);
   });
 }
@@ -9071,7 +9071,7 @@ const LOGO_MAP = {
 };
 
 /* ================================================================
-   Home page (?home): what Kansas Media Stats is and how to keep stats
+   Home page (?home): what Press Row Live is and how to keep stats
    on a game, laid out like ESPN's front page: quick links on the left,
    the guide in the middle, what every tracked game gets on the right.
    ================================================================ */
@@ -9203,7 +9203,7 @@ function renderHome(){
   const part = f => { try { return f(); } catch (e) { console.error(e); return ''; } };
   $('#board').innerHTML = `<div class="nh"><div class="nh-top">
     <section class="hcard nh-ql"><h2 class="h-rail">${homeIcon(I.link)}Quick Links</h2><nav class="h-links" aria-label="Quick links">${homeLinks().map(([t, h, d]) => `<a href="${esc(h)}">${homeIcon(d)}${esc(t)}</a>`).join('')}</nav></section>
-    <section class="hcard nh-hero"><div class="nh-art"><img src="img/2a6fc64539e0.png" alt="Kansas Media Stats"></div><div class="nh-bd"><span class="h-eyebrow">Kansas Media Stats</span><h1>Track any high school football game, live</h1>
+    <section class="hcard nh-hero"><div class="nh-art"><img src="img/92be93d7e0a9.png" alt="Press Row Live"></div><div class="nh-bd"><span class="h-eyebrow">Press Row Live</span><h1>Track any high school football game, live</h1>
       <p>Log each play from the press box or the stands. The Gamecast, box score and stats build themselves as you go, and fans follow along with one link.</p>
       <div class="h-btns"><a class="h-btn primary" href="?tracker">Start tracking</a><a class="h-btn" href="#how">How it works</a><a class="h-btn" href="?state">Scoreboard</a></div></div></section>
     <div class="nh-how"><section class="hcard" id="how"><span class="h-eyebrow">How it works</span>
@@ -9419,7 +9419,7 @@ function watchSince(api, built){
     }, e => {
       // The query needs a composite index (public + updated). Until it exists, read every game the way this used
       // to: dearer, but a box score pasted for an old week still shows the moment it's saved.
-      console.warn('Kansas Media Stats: catch-up query refused, reading every game instead.', e && e.code);
+      console.warn('Press Row Live: catch-up query refused, reading every game instead.', e && e.code);
       allGames.since = null; allGames.unsub = null; watchAllGamesLive(api);
     });
   } catch (e) { allGames.unsub = null; watchAllGamesLive(api); }
@@ -11559,7 +11559,7 @@ function embedFoot(){
   const el = document.createElement('div');
   el.className = 'emb-foot';
   el.innerHTML = `<a href="${esc(url.toString())}" target="_blank" rel="noopener">`
-    + `Open this ${what} at Kansas Media Stats &#8599;</a>`;
+    + `Open this ${what} at Press Row Live &#8599;</a>`;
   document.body.appendChild(el);
   // WordPress locks its frames against new tabs; it opens a link on our site in the reader's own tab when asked.
   if (WP_SECRET) el.querySelector('a').addEventListener('click', e => {
