@@ -14,6 +14,11 @@ site, written to ~/Desktop/avctl-stats/ (its own repo, wtfchuckomg/avctl-stats).
 which site it is, and a block of HTML marked <!--@kmr--> … <!--@end--> or
 <!--@avctl--> … <!--@end--> goes only into that site's page.
 
+And every other state's football (Chuck, 2026-12-30: "we eventually want all 50 states on there"): one file in
+pb/states/<st>.json (its schools, classes and districts) makes <st>/index.html, football.pressrowlive.com/<st>/. Those
+pages are small: the script and the styles are one file each, states-<hash>.js and .css, that they all share. A state
+joins the States menu once its file says "live": true. HTML marked <!--@st--> is theirs; <!--@kmr,st--> is shared.
+
 Two things worth knowing before editing a part:
 
 * Every .js part is concatenated into ONE <script>, so they all share one
@@ -30,6 +35,7 @@ filenames are reconstructions rather than the originals.
 
 import base64
 import hashlib
+import json
 import re
 import sys
 from pathlib import Path
@@ -113,7 +119,7 @@ def clashes(parts):
 
 
 SITES = {'kmr': HERE, 'avctl': HERE.parent.parent / 'avctl-stats'}   # each site's page, and the folder it goes in: ~/Desktop/avctl-stats is that repo
-MARKED = re.compile(r'<!--@(kmr|avctl)-->(.*?)<!--@end-->\n?', re.S)
+MARKED = re.compile(r'<!--@([a-z,]+)-->(.*?)<!--@end-->\n?', re.S)
 
 
 def build(site='kmr'):
@@ -126,13 +132,86 @@ def build(site='kmr'):
         for who, first, second in clashes(js):
             print(f'! {who} is declared at the top level of both {first} and {second}')
     page = ''.join((PB / p).read_text(encoding='utf-8') for p in PARTS_HTML)
-    page = MARKED.sub(lambda m: m.group(2) if m.group(1) == site else '', page)
+    page = MARKED.sub(lambda m: m.group(2) if site in m.group(1).split(',') else '', page)
+    if site != 'st':
+        page = page.replace('{{FOOTBALL}}', football_menu(''))
     tracker = ''.join(text for p, text in js if p in TRACKER_JS)
     tname = f'tracker-{hashlib.sha256(tracker.encode()).hexdigest()[:10]}.js'
-    page += ''.join(text.replace("'__SITE__'", f"'{site}'").replace("'__TRACKER__'", f"'{tname}'") if p == '0-site.js' else text
+    page += ''.join(text.replace("'__SITE__'", "'kmr'" if site == 'st' else f"'{site}'").replace("'__TRACKER__'", f"'{tname}'") if p == '0-site.js' else text
                     for p, text in js if p not in TRACKER_JS)
     page += '</script>\n'
     return page, (tname, tracker)
+
+
+def states():
+    return [json.loads(p.read_text(encoding='utf-8')) for p in sorted((PB / 'states').glob('*.json'))]
+
+
+def football_menu(here):
+    """The States menu, A to Z: Kansas and every state that's live (and the page's own state)."""
+    rows = sorted([('', 'Kansas')] + [(s['st'], s['label']) for s in states() if s.get('live') or s['st'] == here], key=lambda r: r[1])
+    return ''.join(f'<a href="{"?home" if st == here else f"/{st}/?home" if st else "/?home"}"'
+                   f'{" class=" + chr(34) + "on" + chr(34) + " aria-current=" + chr(34) + "page" + chr(34) if st == here else ""}>{label}</a>'
+                   for st, label in rows)
+
+
+STYLE = re.compile(r'<style[^>]*>(.*?)</style>\n?', re.S)
+
+
+def build_states(check):
+    """Every state's page, and the one script and stylesheet they share. Returns the pictures they use, and whether any changed."""
+    page, _ = build('st')
+    at = page.rindex('<script>\n')
+    shell, script = page[:at], page[at + len('<script>\n'):].replace('</script>\n', '')
+    # The helmet in the logo is a Kansas one: the other states get the logo without it, as basketball does (Chuck, 2026-12-30).
+    shell, n = re.subn(r'<img class="mk-l".*?<img class="mk-d"[^>]*>', lambda m: json.loads((PB / 'art/plain-mark.json').read_text(encoding='utf-8'))['mark'], shell, flags=re.S)
+    if n != 1:
+        sys.exit('the state pages\' logo was not found in 2-body.html')
+    css = '\n'.join(STYLE.findall(shell))
+    first = [True]
+    def link(m):
+        out, first[0] = ('{{CSS}}' if first[0] else ''), False
+        return out
+    shell = STYLE.sub(link, shell)
+    files = {}
+    def pics(text, root):
+        text, got = pictures(text)
+        files.update(got)
+        return re.sub(r'(?<![/\w])img/([0-9a-f]{12}\.)', root + r'img/\1', text)
+    css, script, shell = pics(css, ''), pics(script, '/'), pics(shell, '/')
+    names = {}
+    for ext, text in (('js', script), ('css', css)):
+        names[ext] = f'states-{hashlib.sha256(text.encode()).hexdigest()[:10]}.{ext}'
+        if not check:
+            (HERE / names[ext]).write_text(text, encoding='utf-8')
+            # The last few stay a while: a page the browser kept for ten minutes still asks for the one it was built with.
+            for old in sorted(HERE.glob(f'states-*.{ext}'), key=lambda f: f.stat().st_mtime, reverse=True)[3:]:
+                old.unlink()
+    changed = False
+    for s in states():
+        data = {k: s[k] for k in ('st', 'label', 'opener', 'weeks', 'rounds', 'group', 'classes', 'schools')}
+        text = (shell.replace('{{CSS}}', f'<link rel="stylesheet" href="/{names["css"]}">\n').replace('{{STATE}}', s['label'])
+                .replace('{{ST}}', s['st']).replace('{{FOOTBALL}}', football_menu(s['st']))
+                + '<script>window.ST=' + json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
+                + f'</script>\n<script src="/{names["js"]}"></script>\n')
+        left = re.search(r'\{\{[A-Z]+\}\}', text)
+        if left:
+            sys.exit(f'{s["st"]}: {left.group(0)} was never filled in')
+        out = HERE / s['st'] / 'index.html'
+        same = out.exists() and out.read_text(encoding='utf-8') == text
+        changed |= not same
+        print(f'{s["st"]}: {len(text):,} chars, {len(s["schools"])} schools — {"unchanged" if same else "CHANGED"} from {out}')
+        if not check:
+            out.parent.mkdir(exist_ok=True)
+            out.write_text(text, encoding='utf-8')
+            (out.parent / 'sw.js').write_text(worker(text, f'pb{s["st"]}-', f'/{s["st"]}/', [f'/{n}' for n in names.values()]), encoding='utf-8')
+    return files, changed
+
+
+def worker(page, pre='pb-', home='/', more=()):
+    """The offline cache, stamped with the page's own hash so a new page means a new cache."""
+    return ((PB / 'sw.js').read_text(encoding='utf-8').replace('__BUILD__', hashlib.sha256(page.encode()).hexdigest()[:12])
+            .replace('__PRE__', pre).replace('__HOME__', home).replace('/*__MORE__*/', ', '.join(f"'{u}'" for u in more)))
 
 
 # Pictures the parts carry as data: addresses (the site mark, the home page art, the icons) go out as files in
@@ -166,10 +245,12 @@ def write_pictures(folder, files):
 
 def main():
     check = '--check' in sys.argv
-    changed = False
+    st_files, changed = build_states(check)
     for site, folder in SITES.items():
         page, (tname, tracker) = build(site)
         page, files = pictures(page)
+        if site == 'kmr':
+            files = {**st_files, **files}
         out = folder / 'index.html'
         old = out.read_text(encoding='utf-8') if out.exists() else ''
         same = old == page
@@ -188,8 +269,7 @@ def main():
                     old.unlink()
             (target.parent / tname).write_text(tracker, encoding='utf-8')
             print('wrote', target)
-        # The offline cache, stamped with this build's own hash so a new page means a new cache.
-        sw = (PB / 'sw.js').read_text(encoding='utf-8').replace('__BUILD__', hashlib.sha256(page.encode()).hexdigest()[:12])
+        sw = worker(page)
         for target in (folder / 'sw.js', HERE.parent / 'sw.js') if site == 'kmr' else (folder / 'sw.js',):
             target.write_text(sw, encoding='utf-8')
             print('wrote', target)

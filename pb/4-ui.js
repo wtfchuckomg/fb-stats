@@ -3,7 +3,7 @@
    ================================================================ */
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const STORE = 'pressbox.v1';
+const STORE = 'pressbox.v1' + (SITE_ST ? '.' + SITE_ST : '');
 let db = {cur:null, games:{}}, g = null, R = null;
 const ui = {type:null, draft:null, editing:null, ctx:null, tab:'gamecast', pbp:null, side:'A', open:null, confirm:null, ask:null,
   mode:(() => { try { return localStorage.getItem('pressbox.mode') || 'quick'; } catch (e) { return 'quick'; } })(),
@@ -165,7 +165,7 @@ function renderField(){
   // A state championship is played on a neutral field: the KSHSAA state championships mark goes there instead
   // (Chuck, 2026-11-27). One per season — add the next year's when KSHSAA puts it out.
   const STATE_50 = {2026:'art/kshsaa-state-2026.png'};
-  const title = weekLabel(gameWeek(g)) === 'State Championship' && STATE_50[gameDay(g).getFullYear()];
+  const title = !ST && weekLabel(gameWeek(g)) === 'State Championship' && STATE_50[gameDay(g).getFullYear()];
   const mLogo = title ? `${DATA}/${title}` : (logoUrls(T.H) || [])[0];
   if (mLogo && !LOGO_GUESS.has(mLogo)){
     // Never past the 40s or the hash marks (Chuck, 2026-11-14): a long logo just comes out small. Flattened .52, his

@@ -1,32 +1,34 @@
 /* Press Box offline cache.
-   Built by build.py, which stamps 6e631bcd2d53 with the page's own hash, so every new build is a new cache.
+   Built by build.py, which stamps 7a207e12ec0c with the page's own hash, so every new build is a new cache.
 
    The page is one big file. Keep the last good copy of it, and of the season files the pages read, so the
    site opens at a field with no signal. The network is still asked first whenever it can answer quickly:
    a cached app that won't update is worse than a slow one. */
-const VER = '6e631bcd2d53';
-const SHELL = 'pb-shell-' + VER, DATA = 'pb-data-' + VER;
+const VER = '7a207e12ec0c';
+// Another state's page has caches of its own; build.py fills in its folder and the script and styles it shares.
+const PRE = 'pb-', HOME = '/', MORE = [];
+const SHELL = PRE + 'shell-' + VER, DATA = PRE + 'data-' + VER;
 const NET_MS = 3000;                 // how long to wait for the network before reaching for the cache
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(SHELL).then(c => c.add(new Request('./index.html', {cache:'reload'}))).catch(() => {}));
+  e.waitUntil(caches.open(SHELL).then(c => Promise.all([c.add(new Request('./index.html', {cache:'reload'})), ...MORE.map(u => c.add(u))])).catch(() => {}));
   self.skipWaiting();                // a new build takes over straight away; the page is served network-first anyway
 });
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
     const keep = new Set([SHELL, DATA]);
-    for (const k of await caches.keys()) if (k.startsWith('pb-') && !keep.has(k)) await caches.delete(k);
+    for (const k of await caches.keys()) if (k.startsWith(PRE) && !keep.has(k)) await caches.delete(k);
     await self.clients.claim();
   })());
 });
 
 // Something the page can't run without: the page itself. Only the site's own front door — the game cards
 // under /g/ and /pv/ and the embed pages are their own files and must never be answered with the app.
-const isShell = url => url.pathname === '/' || url.pathname === '/index.html';
+const isShell = url => url.pathname === HOME || url.pathname === HOME + 'index.html';
 // Worth having offline, but the page still works without it.
 const isData = url => /\.(json|png|jpe?g|svg|webp|ico)$/i.test(url.pathname);
 // The Game Tracker's tools (tracker-<hash>.js): named by their contents, so a copy never goes stale. Cache first.
-const isTracker = url => /\/tracker-[0-9a-f]+\.js$/.test(url.pathname);
+const isTracker = url => /\/(?:tracker|states)-[0-9a-f]+\.(?:js|css)$/.test(url.pathname);
 
 async function fromNet(req, cacheName, ms, fresh){
   const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), ms);

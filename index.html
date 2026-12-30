@@ -1574,6 +1574,8 @@ body.viewer .pl:hover{background:none}
 #printsheet .ps-dr td:last-child{border-bottom:1px solid #000}
 #printsheet .ps-dr td:first-child{border-bottom:1px solid #000}
 #printsheet .ps-nw{white-space:nowrap}
+/* the class buttons on a state's Standings and Teams: one line on a phone */
+@media (max-width:640px){.st-cls .st-w{display:none}.st-cls button{padding-left:12px;padding-right:12px;white-space:nowrap}}
 </style>
 <style>
 /* ---------- phones: the site links fold into a menu button on the right of the bar ---------- */
@@ -1867,7 +1869,7 @@ document.addEventListener('DOMContentLoaded', nameLook);
       </div>
     </div>
     <button type="button" class="lookbtn" id="lookbtn" aria-label="Dark or light"><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.900v2.6M2.500 12h2.600M18.900 12h2.600M5.300 5.300l1.800 1.800M16.900 16.900l1.800 1.800M18.700 5.300l-1.800 1.800M7.100 16.900l-1.800 1.800"/></svg><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.300A8.300 8.300 0 0 1 9.700 4a8.300 8.300 0 1 0 10.300 10.300z"/></svg></button>
-    <details class="allst" id="allst"><summary>All Stats<svg viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></summary><nav class="allst-m" aria-label="All stats"><b>Football</b><a href="?home" class="on" aria-current="page">Kansas</a><a href="https://avctlstats.com/">AVCTL</a><b>Basketball</b><a href="https://bball.pressrowlive.com/?home">Kansas</a><a href="https://bball.pressrowlive.com/mo/?home">Missouri</a><b>Tournaments</b><a href="https://chaneymedia.org/bluestem-classic/">Bluestem Classic</a><a href="https://chaneymedia.org/lady-cat-classic/">Lady Cat Classic</a></nav></details>
+    <details class="allst" id="allst"><summary>States<svg viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></summary><nav class="allst-m" aria-label="States"><a href="?home" class="on" aria-current="page">Kansas</a><a href="/mo/?home">Missouri</a></nav></details>
   </div>
 </div></div>
 <nav class="navbar" aria-label="Press Row Live pages">
@@ -1950,8 +1952,29 @@ document.addEventListener('DOMContentLoaded', nameLook);
    ================================================================ */
 const SITE = 'kmr';
 const SITE_AV = SITE === 'avctl';
+/* Another state's football (football.pressrowlive.com/mo/ …; Chuck, 2026-12-30: "we eventually want all 50 states on
+   there"). Every state runs this same script from one file (build.py); its page hands over ST, the state's own schools,
+   classes and districts from pb/states/<st>.json. Kansas has no ST. A state's games are kept apart in the database by
+   `st` on each record, by a week that starts with the state ("mo:2026-08-25"), and by the state in shared record names. */
+const ST = window.ST || null;
+const SITE_ST = ST ? ST.st : '';
+const ST_LABEL = ST ? ST.label : 'Kansas';
+const stTag = SITE_ST ? '-' + SITE_ST : '';
+const stWeek = k => SITE_ST ? `${SITE_ST}:${k}` : k;
+const otherSt = d => !!d && (d.st || '') !== SITE_ST;                 // a record from another state's page
+const stOnly = fsM => SITE_ST ? [fsM.where('st', '==', SITE_ST)] : [];
+const stRec = o => { if (!SITE_ST || o.kind === 'user') return o;
+  const r = {...o, st:SITE_ST}; if (r.week) r.week = stWeek(r.week); if (r.kind === 'roster') r.kind += stTag; return r; };
+const putDoc = (fsM, ref, o) => fsM.setDoc(ref, stRec(o));
+const patchDoc = (fsM, ref, o) => fsM.updateDoc(ref, o.week ? {...o, week:stWeek(o.week)} : o);
+// The nightly files (season.json, ratings, schedules, playoff history) are Kansas's: a state's page has none of them.
+const dataFetch = (u, o) => ST ? Promise.resolve({ok:false, status:404, json:() => Promise.resolve(null)}) : fetch(u, o);
+const stClass = c => ST.classes.find(x => x[0] === c);
+const stClsTxt = n => n.replace(/^Class /, '<span class="st-w">Class </span>');   // a phone shows just the number
+const stGroup = s => `${ST.group} ${s.d}`;
+const stGroupSlug = (c, d) => `${stClass(c)[1]} ${ST.group} ${d}`.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 // The scorer's tools (shorthand, voice, imports, the spreadsheet) are a file of their own, named by build.py.
-const TRACKER_JS = 'tracker-01b7210b7b.js';
+const TRACKER_JS = (ST ? '/' : '') + 'tracker-01b7210b7b.js';
 const SITE_NAME = SITE_AV ? 'Ark Valley Chisholm Trail League statistics and leaders' : 'Press Row Live';
 const SITE_TITLE = SITE_AV ? 'AVCTL Stats' : 'Press Row Live';   // after the page's own name in a tab's title
 // Where the nightly files (season.json, stats.json, schedules, logos, game snapshots) live: stats/KMR builds
@@ -1971,6 +1994,15 @@ try {
     if (a && a.hostname === 'avctlstats.com' && !a.hash && localStorage.getItem('pressbox.admin') === '1') a.hash = 'admin';
   }, true));
 } catch (e) {}
+
+// A state's pages are the statewide ones: an address for a Kansas-only page becomes its statewide twin, or Home.
+if (ST) (function(){
+  const q = new URLSearchParams(location.search), to = new URLSearchParams();
+  const twin = {scores:'state', avctl:'state', stats:'statestats', avstats:'statestats'}, gone = ['bracket', 'brackets', 'matchup', 'playoffs', 'embed'];
+  q.forEach((v, k) => { if (!gone.includes(k)) to.set(twin[k] || k, v); });
+  const s = to.toString().replace(/=(?=&|$)/g, '');
+  if (s !== location.search.slice(1).replace(/=(?=&|$)/g, '')) history.replaceState(null, '', `${location.pathname}${s ? '?' + s : ''}${location.hash}`);
+})();
 
 // The AVCTL site has the league's pages only: any other page's address becomes its league twin before a part reads
 // the address, and the Game Tracker's becomes the home page (the site is for fans).
@@ -2936,7 +2968,7 @@ function replay(g, upto = g.plays.length, from = 0){
    ================================================================ */
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const STORE = 'pressbox.v1';
+const STORE = 'pressbox.v1' + (SITE_ST ? '.' + SITE_ST : '');
 let db = {cur:null, games:{}}, g = null, R = null;
 const ui = {type:null, draft:null, editing:null, ctx:null, tab:'gamecast', pbp:null, side:'A', open:null, confirm:null, ask:null,
   mode:(() => { try { return localStorage.getItem('pressbox.mode') || 'quick'; } catch (e) { return 'quick'; } })(),
@@ -3098,7 +3130,7 @@ function renderField(){
   // A state championship is played on a neutral field: the KSHSAA state championships mark goes there instead
   // (Chuck, 2026-11-27). One per season — add the next year's when KSHSAA puts it out.
   const STATE_50 = {2026:'art/kshsaa-state-2026.png'};
-  const title = weekLabel(gameWeek(g)) === 'State Championship' && STATE_50[gameDay(g).getFullYear()];
+  const title = !ST && weekLabel(gameWeek(g)) === 'State Championship' && STATE_50[gameDay(g).getFullYear()];
   const mLogo = title ? `${DATA}/${title}` : (logoUrls(T.H) || [])[0];
   if (mLogo && !LOGO_GUESS.has(mLogo)){
     // Never past the 40s or the hash marks (Chuck, 2026-11-14): a long logo just comes out small. Flattened .52, his
@@ -4231,8 +4263,8 @@ document.addEventListener('click', e => { if (e.target.closest && e.target.close
    with no logo there gets a monogram in its own team color.
    ================================================================ */
 // This site's own logos folder first (football.pressrowlive.com/logos), then the Pick 'ems library for the rest.
-const LOGO_SRC = [{base:DATA ? `${DATA}/logos/` : 'logos/', list:[]}, {base:'https://picks.kansasmediarankings.com/logos/', list:[]}];
-const logoLib = {list:null, busy:false};   // list: every school from both, for the school-name suggestions
+const LOGO_SRC = ST ? [{base:`/${SITE_ST}/logos/`, list:ST.schools.map(s => ({name:s.n, slug:s.n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''), file:s.l || '', mascot:s.m || '', aliases:s.a || [], color:(s.col || [])[0] || ''}))}] : [{base:DATA ? `${DATA}/logos/` : 'logos/', list:[]}, {base:'https://picks.kansasmediarankings.com/logos/', list:[]}];
+const logoLib = {list:ST ? LOGO_SRC[0].list : null, busy:false};   // list: every school from both, for the school-name suggestions
 const logoSlug = s => String(s || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 function loadLogos(){
   if (logoLib.list || logoLib.busy || typeof fetch !== 'function') return;
@@ -4279,6 +4311,11 @@ function listAbbr(name){
   const hit = (logoLib.list || []).find(t => t.abbr && (logoSlug(t.name) === k || t.slug === k || (t.aliases || []).some(a => logoSlug(a) === k)));
   return hit ? hit.abbr : '';
 }
+// A school's color, for a state whose list carries them.
+function listColor(name){
+  const k = canonSchool(name), hit = ST && k && (logoLib.list || []).find(t => t.color && logoSlug(t.name) === k);
+  return hit ? hit.color : '';
+}
 // A school's mascot from logos/teams.json (.github/kp/mascots.py fills it from KPreps): "Jaguars" for Mill Valley.
 function listMascot(name){
   const k = logoSlug(name);
@@ -4300,7 +4337,7 @@ const STATS_LOGOS = 'https://football.pressrowlive.com/logos/';
 function logoUrls(team){
   if (!team) return [];
   const keys = [logoSlug(team.name), logoSlug(team.abbr)].filter(Boolean), out = [];
-  keys.forEach(k => { if (LOGO_MAP[k]) out.push(LOGO_MAP[k]); });
+  if (!ST) keys.forEach(k => { if (LOGO_MAP[k]) out.push(LOGO_MAP[k]); });
   if (logoLib.list){
     const want = new Set(keys);
     LOGO_SRC.forEach(src => {
@@ -4308,7 +4345,7 @@ function logoUrls(team){
       if (hit) out.push(src.base + encodeURIComponent(hit.file));   // some file names have spaces
     });
   }
-  if (!out.length && team.name){
+  if (!out.length && team.name && !ST){
     const guesses = [STATS_LOGOS + encodeURIComponent(String(team.name).trim()) + '.png', STATS_LOGOS + logoSlug(team.name) + '.png'];
     guesses.forEach(u => LOGO_GUESS.add(u)); out.push(...guesses);
   }
@@ -5076,7 +5113,7 @@ const printSheet = () => `<section class="ps-first">${psHeader()}${psLines()}${p
    schools only. The alignment is KPreps' (its league pages, 2026);
    the names are this site's, so logos and rosters match.
    ================================================================ */
-const AVCTL_DIV = {
+const AVCTL_DIV = ST ? {} : {
   I:   ['Campus', 'Derby', 'Hutchinson', 'Maize', 'Maize South', 'Salina South', 'Valley Center'],
   II:  ['Andover', 'Andover Central', 'Arkansas City', 'Eisenhower', 'Goddard', 'Newton', 'Salina Central'],
   III: ['Augusta', 'Buhler', 'Circle', 'McPherson', 'Mulvane', 'Winfield'],
@@ -5085,7 +5122,7 @@ const AVCTL_DIV = {
 // What KPreps and the schools themselves call some of them.
 const AVCTL_ALIASES = {Campus:['Haysville Campus'], Eisenhower:['Goddard-Eisenhower'], Circle:['Towanda-Circle']};
 const AVCTL = Object.keys(AVCTL_DIV).reduce((all, d) => all.concat(AVCTL_DIV[d]), []);
-const AV_NAMES = ['I', 'II', 'III', 'IV'];
+const AV_NAMES = ST ? [] : ['I', 'II', 'III', 'IV'];
 const avctlOf = name => AVCTL.find(c => [c, ...(AVCTL_ALIASES[c] || [])].some(a => logoSlug(a) === logoSlug(name))) || null;
 const avctlDiv = name => { const s = avctlOf(name); return s ? AV_NAMES.find(d => AVCTL_DIV[d].indexOf(s) > -1) : null; };
 // A game belongs to the league if either team does.
@@ -5177,13 +5214,32 @@ function standingsCard(title, list){
   }).join('');
   return `<section class="bcard ccard"><div class="ccard-hd"><h2>${esc(title)}</h2></div>
     <div class="tbl-wrap"><table class="ctbl av-st"><thead>
-      <tr class="cgrp"><th class="rk"></th><th class="nm"></th><th colspan="3">League</th><th colspan="5">Overall</th></tr>
+      <tr class="cgrp"><th class="rk"></th><th class="nm"></th><th colspan="3">${ST ? ST.group : 'League'}</th><th colspan="5">Overall</th></tr>
       <tr><th class="rk"></th><th class="nm"></th><th class="num gsep">W-L</th><th class="num">PF</th><th class="num">PA</th>
         <th class="num gsep">W-L</th><th class="num">PF</th><th class="num">PA</th><th class="num">Home</th><th class="num">Away</th></tr></thead>
     <tbody>${rows}</tbody></table></div></section>`;
 }
 
+// A state's standings: one class at a time, a table for each district (?standings&class=<class>).
+function stStandingsHtml(){
+  const names = ST.classes.map(c => c[1]);
+  if (!names.includes(stand.cls)){ const q = new URLSearchParams(location.search).get('class'); stand.cls = names.includes(q) ? q : names[0]; }
+  document.title = `${stand.cls} Standings · ${ST_LABEL} · ${SITE_TITLE}`;
+  const head = `<section class="bcard bhead"><div class="bhead-top"><h1 class="c-title">${esc(ST_LABEL)} Standings</h1></div>
+    <div class="c-pills st-cls">${names.map(n => `<button type="button"${n === stand.cls ? ' class="on"' : ''} data-stcls="${esc(n)}">${stClsTxt(n)}</button>`).join('')}</div></section>`;
+  if (stand.err) return head + `<section class="bcard"><p class="bempty">${esc(stand.err)}</p></section>`;
+  if (!allGames.list) return head + skelRows(8, 4);
+  return head + LEAGUES.filter(l => l.cls === stand.cls).map(l => { const mine = new Set(l.teams.map(canonSchool));
+    return standingsCard(l.short, standSort(l.teams.map(name => ({name, r:avRecord(name, o => mine.has(canonSchool(o))), rec:shownRecord(name)})))); }).join('');
+}
+document.addEventListener('click', e => {
+  const b = ST && e.target.closest && e.target.closest('[data-stcls]'); if (!b) return;
+  const cls = b.dataset.stcls, q = ui.teamPage ? 'teams' : 'standings';
+  stand.cls = cls; history.replaceState(null, '', `?${q}&class=${encodeURIComponent(cls)}`);
+  ui.teamPage ? renderTeamPage() : renderStandings();
+});
 function standingsHtml(){
+  if (ST) return stStandingsHtml();
   document.title = `${SITE_AV ? 'Standings' : 'AVCTL Standings'} · ${SITE_TITLE}`;
   const head = leagueNav('standings');
   if (stand.err) return head + `<section class="bcard"><p class="bempty">${esc(stand.err)}</p></section>`;
@@ -5218,7 +5274,9 @@ document.addEventListener('scroll', e => {
      ?league=<slug>&lgstats         player stats (lgstats=rushing …)
      ?league=<slug>&lgstats=team    team stats
    ================================================================ */
-const LEAGUES = [
+// A state's groups are its districts, class by class.
+const LEAGUES = ST ? ST.classes.flatMap(([c, name]) => [...new Set(ST.schools.filter(s => s.c === c).map(s => s.d))].sort((a, b) => a - b)
+  .map(d => ({slug:stGroupSlug(c, d), name:`${name} ${ST.group} ${d}`, short:`${ST.group} ${d}`, cls:name, teams:ST.schools.filter(s => s.c === c && s.d === d).map(s => s.n)}))) : [
   {slug:'big-east-league', name:"Big East League", teams:["Hiawatha", "Holton", "Jefferson West", "Nemaha Central", "Perry-Lecompton", "Riley County", "Rossville", "Royal Valley", "Sabetha", "Silver Lake", "St Marys"]},
   {slug:'cnc-league', name:"CNC League", teams:["Baxter Springs", "Columbus", "Frontenac", "Galena", "Girard", "Riverton", "St Mary's Colgan"]},
   {slug:'centennial-league', name:"Centennial League", teams:["Emporia", "Hayden", "Junction City", "Manhattan", "Topeka High", "Washburn Rural"]},
@@ -5254,7 +5312,7 @@ const lgPlain = n => n.replace(/\s*\((?:8|6)-Man\)$/, '');
 const lgDivs = l => LEAGUES.filter(x => lgPlain(x.name) === lgPlain(l.name));
 const lgDivName = l => (l.name.match(/\(((?:8|6)-Man)\)$/) || [, '11-Man'])[1];
 // The Leagues menu, AVCTL first: its pages are on its own site, AVCTLstats.com.
-const LEAGUE_MENU = [{name:'AVCTL', href:`${AV_SITE}?standings`},
+const LEAGUE_MENU = [...(ST ? [] : [{name:'AVCTL', href:`${AV_SITE}?standings`}]),
   ...LEAGUES.filter(l => lgDivs(l)[0] === l).map(l => ({name:lgPlain(l.name), href:`?league=${l.slug}`}))];
 
 const LG_Q = new URLSearchParams(location.search);
@@ -5388,7 +5446,7 @@ function saveProfile(user){
   const key = `${user.uid}|${user.email}|${new Date().toDateString()}`;
   try { if (localStorage.getItem('pressbox.profile') === key) return; } catch (e) {}
   const {fsM, fsdb} = sync.api;
-  fsM.setDoc(fsM.doc(fsdb, 'pressbox', `user-${user.uid}`), {owner:user.uid, updated:Date.now(), public:false, kind:'user',
+  putDoc(fsM, fsM.doc(fsdb, 'pressbox', `user-${user.uid}`), {owner:user.uid, updated:Date.now(), public:false, kind:'user',
     email:user.email, name:user.displayName || '', json:'{}'})
     .then(() => { try { localStorage.setItem('pressbox.profile', key); } catch (e) {} }).catch(() => {});
 }
@@ -5420,6 +5478,7 @@ function listen(){
     snap.docChanges().forEach(ch => {
       if (ch.type === 'removed' || ch.doc.metadata.hasPendingWrites) return;
       const id = ch.doc.id, d = ch.doc.data(), local = db.games[id];
+      if (otherSt(d)) return;   // a game kept on another state's page
       if (id === teamsDocId()) return mergeTeams(d.json);        // the saved-teams library, not a game
       if (id === mySchoolsDocId() || d.kind === 'my-schools') return mergeMySchools(d.json);   // schools this scorer added, not a game
       if (id === HIDE_DOC || id === RECS_DOC || id === MINS_DOC || d.kind === 'user' || d.kind === 'roster' || d.kind === 'massey' || d.kind === 'flips') return;   // hidden games, team records, stat minimums, shared rosters, the old Massey lines, coin flips: not games
@@ -5486,7 +5545,7 @@ function shareCard(game){
 }
 // A game's link to share. On the site itself it's the preview page (/g/<id>/), which shows the game on social media
 // and sends people straight to it.
-const gameLink = id => location.hostname === 'football.pressrowlive.com'
+const gameLink = id => !ST && location.hostname === 'football.pressrowlive.com'
   ? `https://football.pressrowlive.com/g/${encodeURIComponent(id)}/` : `${location.origin}${location.pathname}?game=${encodeURIComponent(id)}`;
 
 function syncPush(game, delay = 700){
@@ -5504,7 +5563,7 @@ async function pushNow(id){
   const {fsM, fsdb} = sync.api;
   sync.pending++;
   try {
-    await fsM.setDoc(fsM.doc(fsdb, 'pressbox', id), {owner:sync.user.uid, updated:game.updated || Date.now(), public:!!game.share, week:gameWeek(game),
+    await putDoc(fsM, fsM.doc(fsdb, 'pressbox', id), {owner:sync.user.uid, updated:game.updated || Date.now(), public:!!game.share, week:gameWeek(game),
       title:`${game.teams.A.abbr} at ${game.teams.H.abbr}`, card:shareCard(game), json:JSON.stringify(game)});
     sync.err = ''; sync.failed.delete(id);
   } catch (e) { sync.err = friendlySync(e); sync.failed.add(id); }
@@ -5523,7 +5582,7 @@ function syncDelete(id){
   if (!sync.user || id === 'sample') return;
   clearTimeout(sync.timers[id]); delete sync.timers[id];
   const {fsM, fsdb} = sync.api;
-  fsM.setDoc(fsM.doc(fsdb, 'pressbox', id), {owner:sync.user.uid, updated:Date.now(), deleted:true, json:''})
+  putDoc(fsM, fsM.doc(fsdb, 'pressbox', id), {owner:sync.user.uid, updated:Date.now(), deleted:true, json:''})
     .catch(e => { sync.err = friendlySync(e); sync.state = 'error'; renderSync(); });
 }
 
@@ -5618,13 +5677,14 @@ async function startViewer(id){
   startViewer.unsub = fsM.onSnapshot(fsM.doc(fsdb, 'pressbox', id), snap => {
     const d = snap.exists() ? snap.data() : null;
     if (!d || d.deleted || (!d.public && !asAdmin)) return gone();
+    if (otherSt(d)) return SITE_AV ? gone() : location.replace(`/${d.st ? d.st + '/' : ''}${location.search}`);   // another state's game: its own page
     if (!d.public && !noted){ noted = true; toast('Private game: only you, as the admin, can see it'); }
     // On the site itself the address becomes the game's preview link (/g/<id>/), so copying it and posting it shows
     // this game on social media. Only once that page exists: a brand-new game's link stays ?game=, which previews
     // as the site. The base keeps the page's own links pointing at the site.
-    if (d.public && !SCHOOL_CAST && location.hostname === 'football.pressrowlive.com' && !location.pathname.startsWith('/g/') && !startViewer.checked){
+    if (d.public && !ST && !SCHOOL_CAST && location.hostname === 'football.pressrowlive.com' && !location.pathname.startsWith('/g/') && !startViewer.checked){
       startViewer.checked = true;
-      fetch(`${DATA}/g/${encodeURIComponent(id)}/`, {method:'HEAD'}).then(r => {
+      dataFetch(`${DATA}/g/${encodeURIComponent(id)}/`, {method:'HEAD'}).then(r => {
         if (!r.ok || location.pathname.startsWith('/g/')) return;
         if (!document.querySelector('base')){ const b = document.createElement('base'); b.href = '/'; document.head.prepend(b); }
         const tab = new URLSearchParams(location.search).get('tab');
@@ -5694,7 +5754,7 @@ async function startSchoolCast(school){
       ? `${QS_STATUS[q.per]}: ${T.A.name} ${+q.A || 0}, ${T.H.name} ${+q.H || 0}. Nobody kept stats on this game, so there’s no gamecast.`
       : `${T.A.name} at ${T.H.name}, ${dayShort(gameDay(q))}${q.time ? ' at ' + q.time : ''}. The gamecast starts here once someone keeps stats on the game.`);
   };
-  [now, prev].forEach(k => fsM.onSnapshot(fsM.query(fsM.collection(fsdb, 'pressbox'), fsM.where('public', '==', true), fsM.where('week', '==', k)), snap => {
+  [now, prev].forEach(k => fsM.onSnapshot(fsM.query(fsM.collection(fsdb, 'pressbox'), fsM.where('public', '==', true), fsM.where('week', '==', stWeek(k))), snap => {
     const docs = {};
     snap.forEach(d => { const v = d.data(); if (v.deleted || !v.json) return; try { const x = JSON.parse(v.json); if (x && x.teams) docs[d.id] = Object.assign(x, {id:d.id, _wk:k}); } catch (e) {} });
     weeks[k] = docs; pick();
@@ -5716,7 +5776,7 @@ function viewerTools(id, own){
   el.hidden = !mine;
   // Always the site's own address, never the current one: on a preview link the path is /g/<id>/, and that page
   // only bounces back here, so Edit built from it would send the scorer round in a circle.
-  const home = SITE_AV ? DATA + '/' : location.hostname === 'football.pressrowlive.com' || location.pathname.startsWith('/g/') ? '/' : location.pathname;
+  const home = SITE_AV ? DATA + '/' : !ST && (location.hostname === 'football.pressrowlive.com' || location.pathname.startsWith('/g/')) ? '/' : location.pathname;
   el.innerHTML = mine ? `<a class="abtn" href="${esc(home)}?edit=${encodeURIComponent(id)}">Edit</a>` : '';
 }
 function viewerMessage(msg){
@@ -5797,14 +5857,14 @@ function seedTeamLibrary(){
 }
 
 /* ---------- sync: one document per account ---------- */
-const teamsDocId = () => 'teams-' + (sync.user ? sync.user.uid : '');
+const teamsDocId = () => `teams${stTag}-` + (sync.user ? sync.user.uid : '');
 let teamTimer = null;
 function syncTeams(delay = 700){
   if (!sync.user || !sync.api) return;
   clearTimeout(teamTimer);
   teamTimer = setTimeout(() => {
     const {fsM, fsdb} = sync.api;
-    fsM.setDoc(fsM.doc(fsdb, 'pressbox', teamsDocId()), {owner:sync.user.uid, updated:Date.now(), public:false, kind:'teams', json:JSON.stringify(teamLib())})
+    putDoc(fsM, fsM.doc(fsdb, 'pressbox', teamsDocId()), {owner:sync.user.uid, updated:Date.now(), public:false, kind:'teams', json:JSON.stringify(teamLib())})
       .catch(e => { sync.err = friendlySync(e); sync.state = 'error'; renderSync(); });
   }, delay);
 }
@@ -5879,7 +5939,7 @@ document.addEventListener('input', e => {
   const el = e.target; if (!el.id || !/^s-[AH]-name$/.test(el.id)) return;
   const s = el.id[2], t = findTeam(el.value), hint = $(`#s-${s}-lib`);
   // A school on the list but not saved as a team still brings its mascot.
-  if (!t){ if (hint) hint.textContent = ''; const mc = listMascot(el.value), f = $(`#s-${s}-mascot`); if (mc && f && !f.value) f.value = mc; return; }
+  if (!t){ if (hint) hint.textContent = ''; const mc = listMascot(el.value), f = $(`#s-${s}-mascot`); if (mc && f && !f.value) f.value = mc; const lc = listColor(el.value), cf = $(`#s-${s}-color`); if (lc && cf) cf.value = lc; return; }
   $(`#s-${s}-mascot`).value = t.mascot || listMascot(t.name) || '';
   $(`#s-${s}-abbr`).value = t.abbr || '';
   $(`#s-${s}-color`).value = t.color || '#1F4E9C';
@@ -5906,14 +5966,15 @@ const fromYmd = k => { const [y, m, d] = k.split('-').map(Number); return new Da
 // The Tuesday that starts the week holding time t, as "YYYY-MM-DD".
 function weekKey(t){ const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 5) % 7); return ymd(d); }
 // Week 1's Tuesday: three days before the first Friday in September.
-function week1(y){ const d = new Date(y, 8, 1); d.setDate(1 + (12 - d.getDay()) % 7 - 3); return d; }
+function week1(y){ const d = new Date(y, 8, 1); d.setDate(1 + (12 - d.getDay()) % 7 - 3 + (ST ? ST.opener : 0)); return d; }
 const weekNum = k => { const d = fromYmd(k); return Math.round((d - week1(d.getFullYear())) / WEEK_MS) + 1; };
 // Nine regular-season weeks, then the four playoff rounds.
-const PLAYOFFS = ['Regionals', 'Sectionals', 'Sub-State', 'State Championship'];
+const PLAYOFFS = ST ? ST.rounds : ['Regionals', 'Sectionals', 'Sub-State', 'State Championship'];
+const REG_WEEKS = ST ? ST.weeks : 9;
 function weekLabel(k){
   const n = weekNum(k);
-  if (n >= 1 && n <= 9) return `Week ${n}`;
-  if (n >= 10 && n <= 13) return PLAYOFFS[n - 10];
+  if (n >= 1 && n <= REG_WEEKS) return `Week ${n}`;
+  if (n > REG_WEEKS && n <= REG_WEEKS + PLAYOFFS.length) return PLAYOFFS[n - REG_WEEKS - 1];
   const f = fromYmd(k); f.setDate(f.getDate() + 3);   // that week's Friday
   return 'Week of ' + f.toLocaleDateString(undefined, {month:'short', day:'numeric'});
 }
@@ -5969,7 +6030,7 @@ function pushScore(x){
   const {fsM, fsdb} = api;
   const doc = x.deleted ? {owner:uid, updated:x.updated, deleted:true, kind:'score', json:''}
     : {owner:uid, updated:x.updated, public:true, week:gameWeek(x), kind:'score', title:`${x.teams.A.abbr} at ${x.teams.H.abbr}`, json:JSON.stringify(x)};
-  fsM.setDoc(fsM.doc(fsdb, 'pressbox', x.id), doc).catch(e => {
+  putDoc(fsM, fsM.doc(fsdb, 'pressbox', x.id), doc).catch(e => {
     // A schedule entry another account already put up can't be written from this one; that's expected.
     if (x.sched && /permission/.test(e?.code || '')) return;
     sync.err = friendlySync(e); sync.state = 'error'; renderSync();
@@ -6080,7 +6141,7 @@ function scoresReady(api){ scores.api = api; loadFiles(); scores.key = null; wat
 // it) and anyone can read, since it's public. Hidden games are left off both scoreboards, the strip and BUCO Stats;
 // the admin still sees them on the scoreboards, faded, with Show to bring one back.
 const ADMIN_UID = '2lbD7tPuufPdkBPtxbgSYnZwizp2';
-const HIDE_DOC = 'hidden-games';
+const HIDE_DOC = 'hidden-games' + stTag;
 const hideList = {ids:new Set(), shown:new Set(), api:null, unsub:null};
 // Off the scoreboards: a game the admin hid, or a game between two other schools (an opponent's own game) that the
 // admin hasn't shown. Those still count toward records and team schedules; only a game the admin hid doesn't.
@@ -6111,7 +6172,7 @@ async function toggleHide(id){
   hideList.ids = ids; hideList.shown = shown; hiddenChanged();
   const {fsM, fsdb} = hideList.api;
   try {
-    await fsM.setDoc(fsM.doc(fsdb, 'pressbox', HIDE_DOC), {owner:ADMIN_UID, updated:Date.now(), public:true, kind:'hidden',
+    await putDoc(fsM, fsM.doc(fsdb, 'pressbox', HIDE_DOC), {owner:ADMIN_UID, updated:Date.now(), public:true, kind:'hidden',
       title:'Hidden from the scoreboards', json:JSON.stringify({ids:[...ids], shown:[...shown]})});
     toast(hide ? 'Hidden from the scoreboards' : 'On the scoreboard');
     if (!hideList.unsub) watchHidden(hideList.api);   // the first save makes the list: follow it from now on
@@ -6131,7 +6192,7 @@ function watchWeek(key){
   if (scores.unsub) scores.unsub();
   scores.key = key; scores.docs = {}; scores.ready = null;
   const {fsM, fsdb} = scores.api;
-  const q = fsM.query(fsM.collection(fsdb, 'pressbox'), fsM.where('public', '==', true), fsM.where('week', '==', key));
+  const q = fsM.query(fsM.collection(fsdb, 'pressbox'), fsM.where('public', '==', true), fsM.where('week', '==', stWeek(key)));
   scores.unsub = fsM.onSnapshot(q, snap => {
     const docs = {};
     snap.forEach(x => { const d = x.data(); if (d.deleted || !d.json) return; try { docs[x.id] = JSON.parse(d.json); } catch (e) {} });
@@ -6145,7 +6206,7 @@ function shownWeek(){
   if (ui.week) return ui.week;
   if (g && !g.sample) return gameWeek(g);
   // once the season is over, the scores open on its last week instead of an empty one
-  const k = weekKey(Date.now()), d = new Date(), y = d.getMonth() < 7 ? d.getFullYear() - 1 : d.getFullYear(), last = week1(y); last.setDate(last.getDate() + 84);
+  const k = weekKey(Date.now()), d = new Date(), y = d.getMonth() < 7 ? d.getFullYear() - 1 : d.getFullYear(), last = week1(y); last.setDate(last.getDate() + (SEASON_WEEKS - 1) * 7);
   return k > ymd(last) && d < week1(y + 1) ? ymd(last) : k;
 }
 // Shared copies first; this device's own copy wins, since it's the working copy.
@@ -6234,7 +6295,7 @@ const recValue = (pre, s, k, was) => { const el = $(`#${pre}-${s}-${k}`); return
    so a score he has changed never shows quarters that don't match it. */
 const qLines = {list:null, p:null, idx:null, lib:undefined};
 function loadQLines(){
-  return qLines.p || (qLines.p = fetch(DATA + '/qlines.json', {cache:'no-cache'}).then(r => r.ok ? r.json() : []).catch(() => [])
+  return qLines.p || (qLines.p = dataFetch(DATA + '/qlines.json', {cache:'no-cache'}).then(r => r.ok ? r.json() : []).catch(() => [])
     .then(list => { qLines.list = Array.isArray(list) ? list : []; renderScores(); renderScoreboard(); renderHome(); }));
 }
 const qPair = (a, b) => [canonSchool(a), canonSchool(b)].sort().join('|');
@@ -6350,7 +6411,7 @@ const chev = d => `<svg width="10" height="18" viewBox="0 0 10 18" aria-hidden="
   // for each page, Team Stats apart from Player Stats.
   if (SITE_AV) return markSite(here === 'avstats' && q.get('avstats') === 'team' ? 'avteam' : here === 'avscores' ? 'avctl' : here);
   const UNDER = {scores:'buco', stats:'buco', teams:'buco', avscores:'avctl', standings:'avctl', avstats:'avctl', state:'state', sstats:'state', leagues:'state', matchup:'state'};
-  const top = UNDER[here] || here;
+  const top = ST && UNDER[here] ? 'state' : UNDER[here] || here;
   const a = top && document.querySelector(`.navlink[data-nav="${top}"]`);
   if (a){
     a.classList.add('on'); if (a.tagName === 'A') a.setAttribute('aria-current', 'page');
@@ -6371,7 +6432,7 @@ function menuHere(){
   if (ui.stand) return 'standings';
   if (ui.board) return ui.av ? 'avscores' : ui.state ? 'state' : 'scores';
   if (ui.county){
-    if (STATE_STATS) return 'sstats';
+    if (STATE_STATS) return ST && county.view === 'team' ? 'steam' : 'sstats';
     const t = county.view === 'team';
     return AV_STATS ? (t ? 'avteam' : 'avstats') : (t ? 'team' : 'stats');
   }
@@ -6447,7 +6508,7 @@ function renderScores(){
   const key = shownWeek(); watchWeek(key);
   // On the AVCTL's pages the strip is the league's games, on a league's (State › Leagues) that league's, and on
   // BUCO's the county's (their opponents included).
-  const league = SITE_AV || AV_BOARD || AV_STAND || AV_STATS, buco = (BOARD && !STATE_BOARD && !AV_BOARD) || (COUNTY_PAGE && !STATE_STATS && !AV_STATS && !LG_STATS);
+  const league = !ST && (SITE_AV || AV_BOARD || AV_STAND || AV_STATS), buco = (BOARD && !STATE_BOARD && !AV_BOARD) || (COUNTY_PAGE && !STATE_STATS && !AV_STATS && !LG_STATS);
   const games = LG ? weekGames(key, false, true).filter(inLeague) : league ? weekGames(key, false, true).filter(inAvctl)
     : buco ? weekGames(key).filter(inBuco) : weekGames(key);
   // The scorer always gets the strip, for its Add a score button; fans only when there's something to show.
@@ -6618,15 +6679,15 @@ const boardParam = () => ui.av ? 'avctl' : ui.state ? 'state' : 'scores';
 // What each board is called, and which games it keeps.
 // A Butler County game: at least one of the county's schools is playing.
 const inBuco = x => !!x && !!x.teams && ['A', 'H'].some(s => x.teams[s] && COUNTY.some(n => canonSchool(n) === canonSchool(x.teams[s].name)));
-const boardName = () => ui.av ? 'AVCTL' : ui.state ? 'State' : 'BUCO';
+const boardName = () => ui.av ? 'AVCTL' : ST ? ST_LABEL : ui.state ? 'State' : 'BUCO';
 // Every game goes on the State and AVCTL boards: tracked, scored by hand or from KPreps, played or still to come.
 const onStateBoard = x => !!x;
-const SEASON_WEEKS = 13;   // nine regular-season weeks, then regionals, sectionals, sub-state and state
+const SEASON_WEEKS = REG_WEEKS + PLAYOFFS.length;   // nine regular-season weeks, then regionals, sectionals, sub-state and state
 const board = {err:'', seen:null, cls:new URLSearchParams(location.search).get('class') || '', lg:new URLSearchParams(location.search).get('lg') || ''};
 // The State Scoreboard one class at a time (Chuck, 2026-10-30): a game is in a class when either school is.
-const BOARD_CLASSES = ['6A', '5A', '4A', '3A', '2A', '1A', '8-Man I', '8-Man II', '6-Man'];
+const BOARD_CLASSES = ST ? ST.classes.map(c => c[1]) : ['6A', '5A', '4A', '3A', '2A', '1A', '8-Man I', '8-Man II', '6-Man'];
 // And one league at a time (Chuck, 2026-11-01), the same way: the list is the Leagues menu's, AVCTL first.
-const BOARD_LEAGUES = [{slug:'avctl', name:'AVCTL'}, ...LEAGUES.filter(l => lgDivs(l)[0] === l).map(l => ({slug:l.slug, name:lgPlain(l.name)}))];
+const BOARD_LEAGUES = [...(ST ? [] : [{slug:'avctl', name:'AVCTL'}]), ...LEAGUES.filter(l => lgDivs(l)[0] === l).map(l => ({slug:l.slug, name:lgPlain(l.name), cls:l.cls, short:l.short}))];
 const boardLeague = () => BOARD_LEAGUES.find(l => l.slug === board.lg) || null;
 function inBoardLeague(x){
   const l = ui.state && boardLeague(); if (!l) return true;
@@ -6841,14 +6902,14 @@ function storyLines(x, m, W, L, won, lost){
 // Last season's state champions, from playoffs/years/2025.json. A new list each year.
 const STORY_CHAMPS = {'Manhattan':'6A', 'Salina Central':'5A', 'Kapaun Mt Carmel':'4A', 'Andale':'3A', 'Nemaha Central':'2A', 'Sterling':'1A',
   'South Central':'8-Man I', 'Hanover':'8-Man II', 'Cunningham':'6-Man'};
-const storyChamp = n => { const k = canonSchool(n), hit = Object.keys(STORY_CHAMPS).find(c => canonSchool(c) === k); return hit ? STORY_CHAMPS[hit] : ''; };
+const storyChamp = n => { if (ST) return ''; const k = canonSchool(n), hit = Object.keys(STORY_CHAMPS).find(c => canonSchool(c) === k); return hit ? STORY_CHAMPS[hit] : ''; };
 // Every school's state titles (playoffs/records.json), for the title-game stories (Chuck, 2026-11-28: "last
 // title, repeating, first in school history"). Asked for the first time a title game's story is drawn.
 const storyTitles = {list:null, asked:false};
 function titleYears(name){
   if (!storyTitles.asked){
     storyTitles.asked = true;
-    fetch(DATA + '/playoffs/records.json', {cache:'no-cache'}).then(r => r.ok ? r.json() : null)
+    dataFetch(DATA + '/playoffs/records.json', {cache:'no-cache'}).then(r => r.ok ? r.json() : null)
       .then(d => { if (d && d.titles){ storyTitles.list = d.titles; renderScoreboard(); } }).catch(() => {});
   }
   if (!storyTitles.list) return null;
@@ -7078,7 +7139,7 @@ function railLeagues(){
 function boardRail(){
   if (!matchMedia('(min-width:1200px)').matches) return '';   // no room for it: drawn only when it shows
   const all = railLeagues(), I = homeIcons();
-  const table = l => allGames.list ? `<table class="rs-tbl"><thead><tr><th colspan="2"></th><th class="num">League</th><th class="num">Overall</th></tr></thead><tbody>${l.rows().map(o => `<tr><td class="rk">${cMark(o.name)}</td><td class="nm"><a class="tlink" href="?team=${encodeURIComponent(o.name)}">${esc(o.name)}</a></td>
+  const table = l => allGames.list ? `<table class="rs-tbl"><thead><tr><th colspan="2"></th><th class="num">${ST ? ST.group : 'League'}</th><th class="num">Overall</th></tr></thead><tbody>${l.rows().map(o => `<tr><td class="rk">${cMark(o.name)}</td><td class="nm"><a class="tlink" href="?team=${encodeURIComponent(o.name)}">${esc(o.name)}</a></td>
       <td class="num">${avRec(o.r.dw, o.r.dl, o.r.dt)}</td><td class="num">${esc((o.rec && o.rec.rec) || avRec(o.r.w, o.r.l, o.r.t))}</td></tr>`).join('')}</tbody></table>` : '';
   const quick = l => `<section class="hcard"><h2 class="h-rail">${homeIcon(I.link)}Quick Links</h2>
       <nav class="h-links" aria-label="Quick links">${l.map(([t, h, d]) => `<a href="${esc(h)}">${homeIcon(d)}${esc(t)}</a>`).join('')}</nav></section>`;
@@ -7150,7 +7211,7 @@ function renderScoreboard(){
   // Live games redraw the page every few seconds: the side bar stays put unless it changed, or its list would snap shut.
   const rail = boardRail(), oldRail = box.querySelector('.b-rail');
   box.innerHTML = `<div class="bd-grid"><div class="bd-col"><section class="bcard bhead"><div class="bhead-top"><h1 class="b-title">${boardName()} Scoreboard</h1>${ui.state ? `<div class="bfilters"><select class="c-sel bcls" id="blg" aria-label="League">
-      ${[{slug:'', name:'All leagues'}, ...BOARD_LEAGUES].map(l => `<option value="${esc(l.slug)}"${l.slug === board.lg ? ' selected' : ''}>${esc(l.name)}</option>`).join('')}</select><select class="c-sel bcls" id="bcls" aria-label="Class">
+      ${[{slug:'', name:ST ? `All ${ST.group.toLowerCase()}s` : 'All leagues'}, ...BOARD_LEAGUES.filter(l => !ST || !board.cls || l.cls === board.cls)].map(l => `<option value="${esc(l.slug)}"${l.slug === board.lg ? ' selected' : ''}>${esc(l.name)}</option>`).join('')}</select><select class="c-sel bcls" id="bcls" aria-label="Class">
       ${['', ...BOARD_CLASSES].map(c => `<option value="${esc(c)}"${c === board.cls ? ' selected' : ''}>${c ? esc(c) : 'All classes'}</option>`).join('')}</select></div>` : ''}</div>
     <div class="bweeks-wrap"><button type="button" class="bw-arrow" data-bscroll="-1" aria-label="Earlier weeks">${chev('M9 1L1 9l8 8')}</button>
       <div class="bweeks">${tabs}</div>
@@ -7187,7 +7248,9 @@ document.addEventListener('change', e => {
     return renderScoreboard();
   }
   if (!ui.board || (e.target.id !== 'bcls' && e.target.id !== 'blg')) return;
-  board[e.target.id === 'bcls' ? 'cls' : 'lg'] = e.target.value; history.pushState(null, '', boardUrl()); renderScoreboard();
+  board[e.target.id === 'bcls' ? 'cls' : 'lg'] = e.target.value;
+  if (ST && e.target.id === 'bcls' && board.cls && (boardLeague() || {}).cls !== board.cls) board.lg = '';   // a district of another class
+  history.pushState(null, '', boardUrl()); renderScoreboard();
 });
 // The final typed on a card: both boxes filled, then saved the same way as from a team page.
 function saveBoardFinal(){
@@ -7304,6 +7367,7 @@ const SCHEDULE_2026 = [   // [week, away, home]
 ];
 const SCHED_STAMP = Date.UTC(2026, 8, 14);
 function seedSchedule(){
+  if (ST) return;
   const lib = qsLib(); let added = false;
   const team = name => { const t = findTeam(name); return {name, abbr:(t && t.abbr) || shortName(name), color:(t && t.color) || '#4A4B4D'}; };
   SCHEDULE_2026.forEach(([w, A, H]) => {
@@ -8151,7 +8215,7 @@ document.addEventListener('input', e => { if (e.target.id === 'sb-txt') $('#sb-p
 // State Stats (?statestats) is this same page for every school in the state, next to the State Scoreboard.
 const STATE_STATS = new URLSearchParams(location.search).has('statestats');
 const COUNTY_PAGE = new URLSearchParams(location.search).has('stats') || STATE_STATS || AV_STATS || LG_STATS;
-const COUNTY = ['Andover', 'Andover Central', 'Augusta', 'Bluestem', 'Circle', 'Douglass', 'El Dorado', 'Flinthills', 'Remington', 'Rose Hill'];
+const COUNTY = ST ? [] : ['Andover', 'Andover Central', 'Augusta', 'Bluestem', 'Circle', 'Douglass', 'El Dorado', 'Flinthills', 'Remington', 'Rose Hill'];
 const COUNTY_ALIASES = {Bluestem:['Leon-Bluestem'], Circle:['Towanda-Circle'], Remington:['Whitewater-Remington']};
 // Which schools this page covers: Butler County, the AVCTL, a league (State › Leagues), or (State Stats) whoever
 // turns up in the games.
@@ -8161,7 +8225,9 @@ const GROUP_ALIASES = AV_STATS || SITE_AV ? AVCTL_ALIASES : LG_STATS ? {} : COUN
 const groupOf = name => LG_STATS ? lgOf(name)
   : GROUP.find(c => [c, ...(GROUP_ALIASES[c] || [])].some(a => logoSlug(a) === logoSlug(name))) || null;
 const countyOf = name => COUNTY.find(c => [c, ...(COUNTY_ALIASES[c] || [])].some(a => logoSlug(a) === logoSlug(name))) || null;
-const groupName = () => AV_STATS ? 'AVCTL' : LG_STATS ? LG.name : STATE_STATS ? 'State' : 'BUCO';
+// Whole-state numbers: State Stats, and a state's own front page.
+const ALL_STATE = STATE_STATS || (!!ST && !LG_STATS);
+const groupName = () => AV_STATS ? 'AVCTL' : LG_STATS ? LG.name : ST ? ST_LABEL : STATE_STATS ? 'State' : 'BUCO';
 const C_VIEWS = ['passing', 'rushing', 'receiving', 'scoring', 'kicking', 'team'];
 const county = {games:null, err:'', team:'all', season:new Date().getFullYear(), view:'passing', sort:{}, part:'team', cls:'', size:''};
 // Team Stats comes in three parts, like the player pages' Passing / Rushing / Receiving: Team, Offense, Defense
@@ -8173,8 +8239,8 @@ const cAddr = () => `?${LG_STATS ? `league=${LG.slug}&lgstats` : AV_STATS ? 'avs
   + (STATE_STATS && county.cls ? `&class=${encodeURIComponent(county.cls)}` : '');
 // 11-Man, 8-Man or 6-Man only (Chuck, 2026-11-02), then State Stats one class at a time. A school we have no
 // class for shows only under All.
-const C_SIZES = [['', 'All'], ['11', '11-Man'], ['8', '8-Man'], ['6', '6-Man']];
-const sizeOfCls = c => /^[1-6]A$/.test(c || '') ? '11' : /^8-Man/.test(c || '') ? '8' : /^6-Man/.test(c || '') ? '6' : null;
+const C_SIZES = [['', 'All'], ['11', '11-Man'], ['8', '8-Man'], ['6', '6-Man']].filter(([k]) => !ST || !k || ST.classes.some(c => String(c[2]) === k));
+const sizeOfCls = c => ST ? String((ST.classes.find(x => x[1] === c) || [])[2] || '') || null : /^[1-6]A$/.test(c || '') ? '11' : /^8-Man/.test(c || '') ? '8' : /^6-Man/.test(c || '') ? '6' : null;
 const inCls = name => (!county.size || sizeOfCls(boardClassOf(name)) === county.size)
   && (!STATE_STATS || !county.cls || boardClassOf(name) === county.cls);
 // The toggle shows where the page has both kinds of schools: always statewide, and a county or league only if so.
@@ -8225,7 +8291,7 @@ const statsGame = e => ({id:e.id, date:e.date || '', wk:e.wk, updated:e.updated 
 let statsFile = null;
 function loadStatsFile(){
   loadRosterNames();
-  return statsFile || (statsFile = fetch(DATA + '/stats.json', {cache:'no-cache'})
+  return statsFile || (statsFile = dataFetch(DATA + '/stats.json', {cache:'no-cache'})
     .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(d => {
       if (!d || !Array.isArray(d.games) || !d.games.length) throw new Error('empty');
@@ -8244,10 +8310,10 @@ async function loadStats(api){
   const {fsM, fsdb} = api;
   const built = await loadStatsFile();
   const col = fsM.collection(fsdb, 'pressbox'), pub = fsM.where('public', '==', true);
-  listenStats(fsM, built ? fsM.query(col, pub, fsM.where('updated', '>', built)) : fsM.query(col, pub), () => {
+  listenStats(fsM, built ? fsM.query(col, pub, fsM.where('updated', '>', built)) : fsM.query(col, pub, ...stOnly(fsM)), () => {
     // Refused (the public + updated index isn't there yet): read every game instead, so nothing is stale.
     console.warn('Press Row Live: catch-up query refused, reading every game instead.');
-    listenStats(fsM, fsM.query(col, pub), null);
+    listenStats(fsM, fsM.query(col, pub, ...stOnly(fsM)), null);
   });
 }
 function listenStats(fsM, q, onRefused){
@@ -8255,7 +8321,7 @@ function listenStats(fsM, q, onRefused){
     const by = new Map((county.games || []).map(x => [x.id, x]));
     snap.docChanges().forEach(ch => {
       if (ch.type === 'removed') return;
-      const d = ch.doc, v = d.data(); if (!v || v.public !== true) return;
+      const d = ch.doc, v = d.data(); if (!v || v.public !== true || otherSt(v)) return;
       if (v.deleted || v.kind === 'score' || !v.json){ by.delete(d.id); return; }
       try { const x = JSON.parse(v.json); if (x.teams && ((x.plays && x.plays.length) || x.box)) by.set(d.id, Object.assign(x, {id:d.id})); } catch (e) {}
     });
@@ -8273,7 +8339,7 @@ const rosterBook = {map:null, busy:false};
 function loadRosterNames(){
   if (rosterBook.map || rosterBook.busy || typeof fetch !== 'function') return;
   rosterBook.busy = true;
-  fetch(DATA + '/rosters.json', {cache:'no-cache'}).then(r => r.ok ? r.json() : null)
+  dataFetch(DATA + '/rosters.json', {cache:'no-cache'}).then(r => r.ok ? r.json() : null)
     .then(d => { rosterBook.map = new Map(Object.entries((d && d.schools) || {})); statsArrived(); })
     .catch(() => { rosterBook.map = new Map(); });
 }
@@ -8399,7 +8465,7 @@ function fullNameOf(team, raw, played){
 /* ---------- the numbers ---------- */
 const seasonOf = x => fromYmd(gameWeek(x)).getFullYear();
 function countySeasons(){
-  const ys = new Set([new Date().getFullYear(), ...(STATE_STATS || AV_STATS || LG_STATS ? [] : [2025])]);   // 2025: Butler County's season leaderboard (25-stats2025.js)
+  const ys = new Set([new Date().getFullYear(), ...(ST || STATE_STATS || AV_STATS || LG_STATS ? [] : [2025])]);   // 2025: Butler County's season leaderboard (25-stats2025.js)
   (county.games || []).forEach(x => ys.add(seasonOf(x)));
   return [...ys].sort((a, b) => b - a);
 }
@@ -8445,10 +8511,10 @@ function countyStats(games){
   // Each team's own offense and, from the other side of the same games, what opponents did against it ('o' keys).
   const blank = c => Object.assign({name:c, gp:0, w:0, l:0, t:0, pf:0, pa:0, qf:[0, 0, 0, 0, 0], qa:[0, 0, 0, 0, 0], ot:false},
     zeros(T_KEYS), zeros(T_KEYS.map(k => 'o' + k)));
-  const teams = Object.fromEntries((STATE_STATS ? [] : GROUP).map(c => [c, blank(c)])), players = {};
+  const teams = Object.fromEntries((ALL_STATE ? [] : GROUP).map(c => [c, blank(c)])), players = {};
   // Whose side counts: in Butler County only its ten schools, by their proper names; statewide every school, one row
   // each however its name was typed (the first spelling seen names the row).
-  const names = {}, sideOf = n => STATE_STATS ? (outOfState(n) ? null : names[canonSchool(n)] || (names[canonSchool(n)] = n)) : groupOf(n);
+  const names = {}, sideOf = n => ALL_STATE ? (outOfState(n) ? null : names[canonSchool(n)] || (names[canonSchool(n)] = n)) : groupOf(n);
   const played = playedNames(games);
   for (const x of games){
     const g = gameNumbers(x); if (!g) continue;
@@ -8561,7 +8627,7 @@ function quarterCols(ot){
 // One shared setting, like the hidden games: only the admin's account can change it, and anyone can read it.
 // {passing:25} means a passer needs 25 attempts to be ranked when the table is sorted by RTG, CMP% or AVG.
 // Totals (yards, touchdowns) rank everyone, the way ESPN does it.
-const MINS_DOC = 'stat-minimums';
+const MINS_DOC = 'stat-minimums' + stTag;
 const statMins = {map:{}, api:null, unsub:null};
 const statMin = view => Math.max(0, +statMins.map[view] || 0);
 function watchStatMins(api){
@@ -8584,7 +8650,7 @@ async function saveStatMin(view, val){
   const {fsM, fsdb} = statMins.api;
   try {
     // Save first, then show it: a refused write must not leave the table ranked by a minimum nobody else sees.
-    await fsM.setDoc(fsM.doc(fsdb, 'pressbox', MINS_DOC), {owner:ADMIN_UID, updated:Date.now(), public:true, kind:'minimums',
+    await putDoc(fsM, fsM.doc(fsdb, 'pressbox', MINS_DOC), {owner:ADMIN_UID, updated:Date.now(), public:true, kind:'minimums',
       title:'Minimums to rank', json:JSON.stringify({views:map})});
     statMins.map = map; renderCounty();
     toast(n ? `Minimum saved: ${n} ${P_VIEWS[view].unit}` : 'Minimum removed');
@@ -8626,7 +8692,7 @@ function statTable(id, rows, cols, def, o){
     <tbody>${sorted.map((r, j) => `${j === firstShort ? `<tr class="nq-hd"><td colspan="${cols.length + 2}">${esc(o.shortLabel || 'Below the minimum')}</td></tr>` : ''}<tr class="${[o.hi && o.hi(r) && 'hi', q && !q(r) && 'nq'].filter(Boolean).join(' ')}"><td class="rk">${rk[j]}</td><td class="nm"><div class="cn-in">${o.name(r)}</div></td>
       ${cols.map((c, i) => `<td class="num${i === s.i ? ' on' : ''}">${esc(String(cell(c, r)))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
-const cMark = name => markFor({name, abbr:shortName(name), color:'#4A4B4D'}, 26);   // phones: 22 (1-head.html)
+const cMark = name => markFor({name, abbr:shortName(name), color:listColor(name) || '#4A4B4D'}, 26);   // phones: 22 (1-head.html)
 // "Will Quinn" -> "W. Quinn"; one-word names and numbers ("#12") stay as they are.
 const plShort = n => { const p = String(n).trim().split(/\s+/); return p.length < 2 || p[0].startsWith('#') ? n : `${p[0][0]}. ${p.slice(1).join(' ')}`; };
 // Statewide: every school in the season's games, once each, by the first spelling seen (as countyStats names them).
@@ -8640,7 +8706,7 @@ function stateTeamList(games){
 function renderCounty(){
   if (!ui.county) return;
   const box = $('#board'), v = county.view, tab = tabOf(v), games = countyGames();
-  const allLabel = STATE_STATS ? 'All Kansas Teams' : AV_STATS ? 'All AVCTL Teams' : LG_STATS ? `All ${LG.name} Teams` : 'All County Teams', allTeams = STATE_STATS ? stateTeamList(games) : GROUP;
+  const allLabel = STATE_STATS ? `All ${ST_LABEL} Teams` : AV_STATS ? 'All AVCTL Teams' : LG_STATS ? `All ${LG.name} Teams` : 'All County Teams', allTeams = STATE_STATS ? stateTeamList(games) : GROUP;
   const sizes = hasSizes(allTeams);
   if (!sizes) county.size = '';
   const teamList = allTeams.filter(inCls);
@@ -9185,13 +9251,14 @@ async function startHome(){
   if (SITE_AV) return startAvHome();   // the AVCTL site's own front page (37-avhome.js)
   ui.viewer = true; ui.home = true; document.body.classList.add('viewer', 'bpage');
   $('#board').hidden = false;
-  document.title = `${SITE_TITLE} · Track high school football live`;
+  document.title = ST ? `${ST_LABEL} Football · ${SITE_TITLE}` : `${SITE_TITLE} · Track high school football live`;
   renderHome();
   try {
     const base = `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}/firebase-`;
     const [appM, fsM] = await Promise.all([import(base + 'app.js'), import(base + 'firestore.js')]);
     const fsdb = fsM.getFirestore(appM.initializeApp(firebaseConfig));
     scoresReady({fsM, fsdb});   // the week's scores strip
+    if (ST) loadStats({fsM, fsdb});   // a state has no nightly stats file: its season leaders come from the games themselves
   } catch (e) {}
 }
 
@@ -9225,6 +9292,7 @@ function homeIcons(){
 // The quick links, on the front page and beside the scoreboards. With two leagues' pages here, each stats link says whose it is.
 function homeLinks(){
   const I = homeIcons(), tracker = '?tracker';
+  if (ST) return [['Scoreboard', '?state', I.board], ['Standings', '?standings', I.list], ['Player Stats', '?statestats', I.stats], ['Team Stats', '?statestats=team', I.team], ['Teams', '?teams', I.shield], ['Game Tracker', tracker, I.track]];
   return [['BUCO Scoreboard', '?scores', I.board], ['BUCO Player Stats', '?stats', I.stats], ['BUCO Team Stats', '?stats=team', I.team],
     ['AVCTL Scoreboard', `${AV_SITE}?avctl`, I.board], ['AVCTL Standings', `${AV_SITE}?standings`, I.list], ['AVCTL Player Stats', `${AV_SITE}?avstats`, I.stats], ['AVCTL Team Stats', `${AV_SITE}?avstats=team`, I.team],
     ['State Scoreboard', '?state', I.state], ['Game Tracker', tracker, I.track],
@@ -9252,18 +9320,19 @@ function homeBoard(only){
 // ---------- the home page in the new look: quick links, the banner, how to track, the scoreboard, teams, leaders, standings (no Gamecast: Chuck took it off) ----------
 const homeTable = (title, href, head, rows) => `<div><div class="nh-sh"><h2>${esc(title)}</h2><a href="${href}">More</a></div><table class="nh-t"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
 function homeTeams(){
-  if (!allGames.list) return '';
+  if (!allGames.list || ST) return '';
   return `<section class="nh-sec"><div class="nh-sh"><h2>Butler County</h2><a href="?teams">All teams</a></div><div class="nh-row" style="--n:${COUNTY.length}">${COUNTY.map(n => { const r = shownRecord(n); return `<a class="nh-tm" href="?team=${encodeURIComponent(n)}"><span class="b">${markFor({name:n, abbr:shortName(n), color:'#4A4B4D'}, 68)}</span><b>${esc(n)}</b><i>${esc(r && r.rec || '')}</i></a>`; }).join('')}</div></section>`;
 }
 function homeLeaders(){
   if (!county.games) return '';
   const {players} = countyStats(countyGames());
+  if (ST && !players.length) return '';
   return `<section class="nh-sec nh-3">${[['Passing', 'passing', p => p.pa > 0, p => p.py], ['Rushing', 'rushing', p => p.ru > 0, p => p.ry], ['Receiving', 'receiving', p => p.re > 0, p => p.rey]].map(([t, v, ok, val]) =>
-    homeTable(t, `?stats=${v}`, '<th>Player</th><th class="r">Yards</th>', players.filter(ok).sort((a, b) => val(b) - val(a) || a.name.localeCompare(b.name)).slice(0, 5)
+    homeTable(t, `?${ST ? 'statestats' : 'stats'}=${v}`, '<th>Player</th><th class="r">Yards</th>', players.filter(ok).sort((a, b) => val(b) - val(a) || a.name.localeCompare(b.name)).slice(0, 5)
       .map(p => `<tr><td><a class="nh-who" href="${playerHref(p.name, p.team)}">${markFor({name:p.team, abbr:shortName(p.team), color:'#4A4B4D'}, 28)}<span>${esc(p.name)}<small>${esc(p.team)}</small></span></a></td><td class="r b">${val(p).toLocaleString()}</td></tr>`).join(''))).join('')}</section>`;
 }
 function homeStand(){
-  if (!allGames.list) return '';
+  if (!allGames.list || ST) return '';
   return `<section class="nh-sec nh-2">${AV_NAMES.map(d => homeTable(`AVCTL Division ${d}`, `${AV_SITE}?standings`, '<th>Team</th><th class="r">League</th><th class="r">Overall</th>', standingsRows(d).map(o => { const r = o.r;
     return `<tr><td><a class="nh-who" href="?team=${encodeURIComponent(o.name)}">${markFor({name:o.name, abbr:shortName(o.name), color:'#4A4B4D'}, 24)}<span>${esc(o.name)}</span></a></td><td class="r">${avRec(r.dw, r.dl, r.dt)}</td><td class="r b">${esc(o.rec && o.rec.rec || avRec(r.w, r.l, r.t))}</td></tr>`; }).join(''))).join('')}</section>`;
 }
@@ -9276,7 +9345,7 @@ function renderHome(){
   const part = f => { try { return f(); } catch (e) { console.error(e); return ''; } };
   $('#board').innerHTML = `<div class="nh"><div class="nh-top">
     <section class="hcard nh-ql"><h2 class="h-rail">${homeIcon(I.link)}Quick Links</h2><nav class="h-links" aria-label="Quick links">${homeLinks().map(([t, h, d]) => `<a href="${esc(h)}">${homeIcon(d)}${esc(t)}</a>`).join('')}</nav></section>
-    <section class="hcard nh-hero"><div class="nh-art"><img src="img/92be93d7e0a9.png" alt="Press Row Live"></div><div class="nh-bd"><span class="h-eyebrow">Press Row Live</span><h1>Track any high school football game, live</h1>
+    <section class="hcard nh-hero"><div class="nh-art">${ST ? '<img src="/press-row-live-plain.png" alt="Press Row Live">' : `<img src="img/92be93d7e0a9.png" alt="Press Row Live">`}</div><div class="nh-bd"><span class="h-eyebrow">Press Row Live</span><h1>Track any high school football game, live</h1>
       <p>Log each play from the press box or the stands. The Gamecast, box score and stats build themselves as you go, and fans follow along with one link.</p>
       <div class="h-btns"><a class="h-btn primary" href="?tracker">Start tracking</a><a class="h-btn" href="#how">How it works</a><a class="h-btn" href="?state">Scoreboard</a></div></div></section>
     <div class="nh-how"><section class="hcard" id="how"><span class="h-eyebrow">How it works</span>
@@ -9450,14 +9519,14 @@ async function loadSeason(api){
   // Only reading the file is worth falling back over. Anything that goes wrong drawing what it says is a bug to
   // see in the console, not a reason to throw the file away and ask the database for all 400 games again.
   try {
-    const r = await fetch(DATA + '/season.json', {cache:'no-cache'});
+    const r = await dataFetch(DATA + '/season.json', {cache:'no-cache'});
     if (!r.ok) throw new Error(r.status);
     d = await r.json();
     if (!d || !Array.isArray(d.games) || !d.games.length) throw new Error('empty');
   } catch (e) {
     // No file, or it can't be read: ask the database for the games, the way this used to work.
     allGames.unsub = null;
-    return watchAllGamesLive(api);
+    return watchAllGamesLive(api || allGames.api);
   }
   allGames.list = d.games.map(seasonGame); allGames.built = d.built || 0; allGames.err = '';
   indexGames(); recordsChanged();
@@ -9479,7 +9548,7 @@ function watchSince(api, built){
       snap.docChanges().forEach(ch => {
         if (ch.type === 'removed') return;
         const d = ch.doc, v = d.data();
-        if (!v || v.public !== true) return;
+        if (!v || v.public !== true || otherSt(v)) return;
         const at = allGames.list.findIndex(x => x.id === d.id);
         if (v.deleted || !v.json){ if (at >= 0){ allGames.list.splice(at, 1); changed = true; } return; }
         let x; try { x = JSON.parse(v.json); } catch (e) { return; }
@@ -9501,10 +9570,10 @@ function watchSince(api, built){
 function watchAllGamesLive(api){
   if (allGames.unsub || !api) return;
   const {fsM, fsdb} = api;
-  allGames.unsub = fsM.onSnapshot(fsM.query(fsM.collection(fsdb, 'pressbox'), fsM.where('public', '==', true)), snap => {
+  allGames.unsub = fsM.onSnapshot(fsM.query(fsM.collection(fsdb, 'pressbox'), fsM.where('public', '==', true), ...stOnly(fsM)), snap => {
     const out = [];
     snap.forEach(d => {
-      const v = d.data(); if (v.deleted || !v.json) return;
+      const v = d.data(); if (v.deleted || !v.json || otherSt(v)) return;
       try { const x = JSON.parse(v.json); if (x.teams && x.teams.A && x.teams.H) out.push(Object.assign(x, {id:d.id})); } catch (e) {}
     });
     allGames.list = out; allGames.err = '';
@@ -9553,7 +9622,7 @@ function finalOf(x){
 
 /* ---------- team records, kept by the admin ---------- */
 // One shared list, like the hidden games: only the admin's account can change it, and anyone can read it.
-const RECS_DOC = 'team-records';
+const RECS_DOC = 'team-records' + stTag;
 const teamRecs = {map:{}, api:null, unsub:null};
 function watchTeamRecs(api){
   teamRecs.api = api;
@@ -9619,7 +9688,7 @@ async function saveTeamRecord(name, rec){
   teamRecs.map = map; recCache.clear(); recordsChanged();
   const {fsM, fsdb} = teamRecs.api;
   try {
-    await fsM.setDoc(fsM.doc(fsdb, 'pressbox', RECS_DOC), {owner:ADMIN_UID, updated:Date.now(), public:true, kind:'records',
+    await putDoc(fsM, fsM.doc(fsdb, 'pressbox', RECS_DOC), {owner:ADMIN_UID, updated:Date.now(), public:true, kind:'records',
       title:'Team records', json:JSON.stringify({teams:map})});
     toast('Record saved');
     if (!teamRecs.unsub) watchTeamRecs(teamRecs.api);   // the first save makes the list: follow it from now on
@@ -9636,7 +9705,7 @@ async function clearTeamRecords(){
   const {fsM, fsdb} = teamRecs.api;
   try {
     // Save first, then forget them here: a refused write must not leave the screen saying they are gone.
-    await fsM.setDoc(fsM.doc(fsdb, 'pressbox', RECS_DOC), {owner:ADMIN_UID, updated:Date.now(), public:true, kind:'records',
+    await putDoc(fsM, fsM.doc(fsdb, 'pressbox', RECS_DOC), {owner:ADMIN_UID, updated:Date.now(), public:true, kind:'records',
       title:'Team records', json:JSON.stringify({teams:{}})});
     teamRecs.map = {}; recCache.clear(); recordsChanged();
     toast(`Cleared ${n} typed record${n === 1 ? '' : 's'}`);
@@ -9685,7 +9754,7 @@ function renderTeamPage(){
 
 // Every 11-man school in Kansas (6A-1A, KPreps' 2026 list, in this site's names), so the Teams page has each one
 // whether or not a game of theirs is on the site yet. Printed by .github/kp/eleven.py.
-const ELEVEN_MAN = [
+const ELEVEN_MAN = ST ? [] : [
   "Abilene", "Andale", "Anderson County", "Andover", "Andover Central", "Arkansas City", "Atchison", "Atchison County",
   "Augusta", "Baldwin", "Basehor-Linwood", "Baxter Springs", "Belle Plaine", "Beloit", "Bishop Carroll", "Bishop Miege",
   "Bishop Ward", "Blue Valley", "Blue Valley North", "Blue Valley Northwest", "Blue Valley Southwest", "Blue Valley West", "Bluestem", "Bonner Springs",
@@ -9721,6 +9790,7 @@ const ROUND_OF_WEEK = {9:'Round 1', 10:'Regional', 11:'Sectional', 12:'Sub-State
 const isEleven = name => ELEVEN_MAN.some(s => canonSchool(s) === canonSchool(name));
 function roundOf(day, school){
   const n = weekNum(weekKey(day.getTime()));
+  if (ST) return PLAYOFFS[n - REG_WEEKS - 1] || '';
   return n === 9 && !isEleven(school) ? '' : ROUND_OF_WEEK[n] || '';
 }
 const roundTag = r => r ? `<span class="tp-rnd">${esc(r)}</span>` : '';
@@ -9729,7 +9799,7 @@ function teamPlayoffs(name){
   const k = logoSlug(name); if (!k) return null;
   if (tpage.po[k] === undefined){
     tpage.po[k] = null;
-    fetch(`${DATA}/playoffs/${k}.json`, {cache:'no-cache'}).then(x => x.ok ? x.json() : false)
+    dataFetch(`${DATA}/playoffs/${k}.json`, {cache:'no-cache'}).then(x => x.ok ? x.json() : false)
       .then(d => { tpage.po[k] = d || false; renderTeamPage(); }).catch(() => { tpage.po[k] = false; });
   }
   return tpage.po[k] || null;
@@ -9785,6 +9855,15 @@ function teamsIndexHtml(){
   if (SITE_AV) return `<section class="bcard bhead"><div class="bhead-top"><h1>Teams</h1></div></section>`
     + AV_NAMES.map(d => `<section class="bcard"><h2 class="tp-h">Division ${d}</h2><div class="tp-grid">${AVCTL_DIV[d].map(n => { const r = recParts(shownRecord(n));
       return `<a class="tp-card" href="?team=${encodeURIComponent(n)}">${markFor({name:n, abbr:shortName(n), color:'#4A4B4D'}, 56)}<b>${esc(n)}</b>${r.length ? `<span>${esc(r[0])}</span>` : ''}</a>`; }).join('')}</div></section>`).join('');
+  // A state's schools, one class at a time, by district.
+  if (ST){
+    const names = ST.classes.map(c => c[1]);
+    if (!names.includes(stand.cls)){ const q = PAGE_Q.get('class'); stand.cls = names.includes(q) ? q : names[0]; }
+    return `<section class="bcard bhead"><div class="bhead-top"><h1>${esc(ST_LABEL)} Teams</h1></div>
+      <div class="c-pills st-cls">${names.map(n => `<button type="button"${n === stand.cls ? ' class="on"' : ''} data-stcls="${esc(n)}">${stClsTxt(n)}</button>`).join('')}</div></section>
+      ${LEAGUES.filter(l => l.cls === stand.cls).map(l => `<section class="bcard"><h2 class="tp-h">${esc(l.short)}</h2><div class="tp-grid">${l.teams.map(n => { const r = recParts(shownRecord(n));
+        return `<a class="tp-card" href="?team=${encodeURIComponent(n)}">${markFor({name:n, abbr:shortName(n), color:listColor(n) || '#4A4B4D'}, 56)}<b>${esc(n)}</b>${r.length ? `<span>${esc(r[0])}</span>` : ''}</a>`; }).join('')}</div></section>`).join('')}`;
+  }
   // The teams the county plays, each with its whole schedule on the site (their own opponents aren't listed: the site
   // has only their games against these teams).
   const others = otherTeams();
@@ -9803,7 +9882,7 @@ function teamPageHtml(nameIn){
   const name = COUNTY.find(n => canonSchool(n) === k) || (lib && lib.name) || (tm && tm.name) || nameIn;
   tpage.name = name; document.title = `${name}${PO_VIEW ? ' Playoff History' : ''} · ${SITE_TITLE}`;
   const inCounty = COUNTY.some(n => canonSchool(n) === k), r = shownRecord(name);
-  const mark = {name, abbr:(tm && tm.abbr) || shortName(name), color:(tm && tm.color) || '#4A4B4D'};
+  const mark = {name, abbr:(tm && tm.abbr) || shortName(name), color:(tm && tm.color) || listColor(name) || '#4A4B4D'};
   // The record from the finals on the site, offered when entering one (it misses any game that isn't on the site).
   const c = {w:0, l:0, t:0, hw:0, hl:0, aw:0, al:0};
   rows.forEach(({x, side, opp}) => {
@@ -9955,12 +10034,12 @@ async function saveTeamRoster(name, text){
   const api = sync.api || teamRecs.api, uid = (sync.user && sync.user.uid) || (ui.admin ? ADMIN_UID : null);
   if (!ui.admin || !api || !uid) return toast('Sign in on the Game Tracker first');
   const roster = parseRosterText(text), n = Object.keys(roster).length;
-  const {fsM, fsdb} = api, id = `roster-${teamKey(name)}-${uid}`;
+  const {fsM, fsdb} = api, id = `roster${stTag}-${teamKey(name)}-${uid}`;
   const doc = n ? {owner:uid, updated:Date.now(), public:true, kind:'roster', title:`${name} roster`,
     json:JSON.stringify({name, roster, count:n, updated:Date.now()})}
     : {owner:uid, updated:Date.now(), public:true, kind:'roster', deleted:true, json:''};
   try {
-    await fsM.setDoc(fsM.doc(fsdb, 'pressbox', id), doc);
+    await putDoc(fsM, fsM.doc(fsdb, 'pressbox', id), doc);
     tpage.rosterEdit = null; renderTeamPage();
     toast(n ? `Roster saved — ${plural2(n, 'player')}` : 'Roster cleared');
   } catch (e) { toast('Couldn’t save that roster. Sign in on the Game Tracker, then try again.'); }
@@ -9992,7 +10071,7 @@ async function removeTeamGame(){
         if (!keep) keep = d.data().json || ''; if (d.data().owner) owner = d.data().owner;   // its owner stays, or the write is refused
       }
     } catch (e) {}
-    await fsM.setDoc(fsM.doc(fsdb, 'pressbox', id), {owner, updated:Date.now(), public:true, week:gameWeek(x0), kind:'score',
+    await putDoc(fsM, fsM.doc(fsdb, 'pressbox', id), {owner, updated:Date.now(), public:true, week:gameWeek(x0), kind:'score',
       title, deleted:true, json:keep});
     toast(`Removed ${title}`);
   } catch (e) { toast('Couldn’t remove that game. Sign in on the Game Tracker, then try again.'); }
@@ -10038,7 +10117,7 @@ async function saveFinal(x0, sc, ot, per){
         if (was.data().owner) owner = was.data().owner;
       }
     } catch (e) {}
-    await fsM.setDoc(fsM.doc(fsdb, 'pressbox', x.id), {owner, updated:x.updated, public:true, week:gameWeek(x), kind:'score',
+    await putDoc(fsM, fsM.doc(fsdb, 'pressbox', x.id), {owner, updated:x.updated, public:true, week:gameWeek(x), kind:'score',
       title:`${x.teams.A.abbr || shortName(x.teams.A.name)} at ${x.teams.H.abbr || shortName(x.teams.H.name)}`, json:JSON.stringify(x)});
     toast(sc ? 'Score saved' : 'Back to not played');
     return true;
@@ -10338,6 +10417,7 @@ const OPP_SCHEDULE_2026 = [
    ================================================================ */
 const OPP_STAMP = Date.UTC(2026, 8, 14, 18);
 function seedOppSchedule(){
+  if (ST) return;
   const lib = qsLib(); let added = false;
   // An earlier version loaded these from MaxPreps, which had some home teams and scores the wrong way round: those go.
   Object.values(lib).forEach(x => { if (x.id && x.id.startsWith('opp26-') && !x.deleted){ lib[x.id] = {id:x.id, kind:'score', deleted:true, updated:Date.now()}; added = true; } });
@@ -10358,7 +10438,7 @@ function seedOppSchedule(){
    League pages, 2026): the Butler County schools and everyone they
    play. The team pages show it under the name, "CLASS 4A | AVCTL-III".
    ================================================================ */
-const SCHOOL_INFO = {   // school: [class, league]
+const SCHOOL_INFO = ST ? Object.fromEntries(ST.schools.map(s => [s.n, [stClass(s.c)[1], stGroup(s)]])) : {   // school: [class, league]
   'Abilene': ['4A', 'North Central Kansas League'],
   'Andale': ['3A', 'AVCTL-IV'],
   'Andover': ['5A', 'AVCTL-II'],
@@ -10433,13 +10513,13 @@ const coveredSchool = name => !!schoolInfo(name);
 // "CLASS 4A | AVCTL-III", or "8-MAN DIVISION II | SOUTH CENTRAL BORDER LEAGUE"; empty for a school not listed.
 function schoolLine(name){
   const v = schoolInfo(name); if (!v) return '';
-  const cls = v[0].startsWith('8M-') ? `8-MAN DIVISION ${v[0].slice(3)}` : `CLASS ${v[0]}`;
+  const cls = ST ? v[0].toUpperCase() : v[0].startsWith('8M-') ? `8-MAN DIVISION ${v[0].slice(3)}` : `CLASS ${v[0]}`;
   return v[1] ? `${cls} | ${v[1].toUpperCase()}` : cls;
 }
 
 /* The classes the Media Rankings poll uses, as that site lists them (kansasmediarankings.com). A school not in
    SCHOOL_INFO still needs its class for the rankings and the pregame predictor. */
-const RANK_CLASSES = {
+const RANK_CLASSES = ST ? Object.fromEntries(ST.classes.map(([c, name]) => [name, ST.schools.filter(s => s.c === c).map(s => s.n)])) : {
   '6A':['Wichita East', 'Derby', 'Wichita Southeast', 'Garden City', 'Wichita North', 'Dodge City', 'Manhattan', 'KC Wyandotte', 'Olathe Northwest', 'Washburn Rural', 'Olathe North', 'Wichita South', 'Wichita Heights', 'Olathe South', 'Gardner Edgerton', 'Junction City', 'Shawnee Mission East', 'Olathe East', 'Campus', 'Topeka High', 'BV Northwest', 'BV West', 'Shawnee Mission Northwest', 'Lawrence Free State', 'Lawrence', 'Shawnee Mission South', 'Shawnee Mission West', 'Olathe West', 'Maize', 'Wichita Northwest', 'Shawnee Mission North', 'Mill Valley'],
   '5A':['Blue Valley', 'Liberal', 'Blue Valley North', 'Wichita West', 'KC Washington', 'JC Harmon', 'Bishop Carroll', 'Leavenworth', 'Hutchinson', 'Emporia', 'Topeka West', 'Blue Valley Southwest', 'Spring Hill', 'Seaman', 'Maize South', 'KC Turner', 'Hays', 'Shawnee Heights', 'Valley Center', 'Salina South', 'St. James Academy', 'KC Piper', 'Andover', 'De Soto', 'Salina Central', 'Pittsburg', 'Goddard', 'Eisenhower', 'Newton', 'Kapaun Mt. Carmel', 'Basehor-Linwood', 'Andover Central'],
   '4A':['Arkansas City', 'Lansing', 'KC Sumner Academy', 'Great Bend', 'Highland Park', 'St. Thomas Aquinas', 'KC Schlagle', 'Bonner Springs', 'Bishop Miege', 'Ottawa', 'Buhler', 'McPherson', 'Circle', 'Paola', 'Tonganoxie', 'Winfield', 'Eudora', 'Louisburg', 'Mulvane', 'Independence', 'Fort Scott', 'Augusta', 'Field Kindley', 'Rose Hill', 'Chanute', 'Wamego', 'El Dorado', 'Abilene', 'Wellington', 'Labette County', 'Rock Creek', 'Ulysses'],
@@ -10455,6 +10535,7 @@ let rankClassIdx = null;
 // Null when we don't know the school, so the format is left alone.
 function menOfSchool(name){
   const info = schoolInfo(name), cls = (info && info[0]) || rankClassOf(name);
+  if (ST) return cls ? +sizeOfCls(cls) || null : null;
   return cls ? (/^(?:6M|6-Man)/i.test(cls) ? 6 : /^(?:8M|8-Man)/i.test(cls) ? 8 : 11) : null;
 }
 function rankClassOf(name){
@@ -10474,7 +10555,7 @@ const sharedRosters = {list:null, unsub:null};
 function watchRosters(api){
   if (sharedRosters.unsub || !api) return;
   const {fsM, fsdb} = api;
-  const q = fsM.query(fsM.collection(fsdb, 'pressbox'), fsM.where('public', '==', true), fsM.where('kind', '==', 'roster'));
+  const q = fsM.query(fsM.collection(fsdb, 'pressbox'), fsM.where('public', '==', true), fsM.where('kind', '==', 'roster' + stTag));
   sharedRosters.unsub = fsM.onSnapshot(q, snap => {
     const out = [];
     snap.forEach(d => {
@@ -10572,10 +10653,10 @@ function shareRoster(t){
   if (!Object.keys(t.roster || {}).length || !sharedRosters.list) return;   // (not before the saved copies are in)
   // Adds to your copy, never shrinks it: a game set up with half a roster mustn't wipe out the full one saved
   // for the school (a roster is cut down only on the school's own page).
-  const id = `roster-${teamKey(t.name)}-${sync.user.uid}`, mine = (sharedRosters.list || []).find(r => r.id === id);
+  const id = `roster${stTag}-${teamKey(t.name)}-${sync.user.uid}`, mine = (sharedRosters.list || []).find(r => r.id === id);
   const roster = Object.assign({}, mine && mine.roster, t.roster), n = Object.keys(roster).length;
   const {fsM, fsdb} = sync.api, r = {name:t.name, roster, count:n, updated:Date.now()};
-  fsM.setDoc(fsM.doc(fsdb, 'pressbox', id),
+  putDoc(fsM, fsM.doc(fsdb, 'pressbox', id),
     {owner:sync.user.uid, updated:r.updated, public:true, kind:'roster', title:`${t.name} roster`, json:JSON.stringify(r)}).catch(() => {});
 }
 // The line under a roster box in Setup: up to three others' copies, each with Use it.
@@ -10763,7 +10844,7 @@ async function loadFillRoster(name){
   try {
     const {fsM, fsdb} = await viewerApi();
     const snap = await fsM.getDocs(fsM.query(fsM.collection(fsdb, 'pressbox'), fsM.where('public', '==', true),
-      fsM.where('kind', '==', 'roster'), fsM.where('title', '==', `${name} roster`)));
+      fsM.where('kind', '==', 'roster' + stTag), fsM.where('title', '==', `${name} roster`)));
     let best = null;
     snap.forEach(d => {
       const v = d.data(); if (v.deleted || !v.json) return;
@@ -10802,7 +10883,7 @@ function watchOthers(){
     snap.forEach(d => {
       const v = d.data();
       if (v.kind === 'user' && v.email){ who[v.owner] = v.email; return; }
-      if (v.deleted || !v.json || v.owner === ADMIN_UID || ['roster', 'teams', 'hidden', 'records'].includes(v.kind)) return;
+      if (v.deleted || !v.json || otherSt(v) || v.owner === ADMIN_UID || ['roster', 'teams', 'hidden', 'records'].includes(v.kind)) return;
       try {
         const x = Object.assign(JSON.parse(v.json), {id:d.id});
         if (x.teams && x.teams.A && x.teams.H) list.push({x, owner:v.owner || '', shared:!!v.public, updated:v.updated || x.updated || 0});
@@ -10878,7 +10959,7 @@ function adoptGame(id){
 async function editAnyone(id){
   try {
     const {fsM, fsdb} = sync.api, snap = await fsM.getDoc(fsM.doc(fsdb, 'pressbox', id)), d = snap.exists() ? snap.data() : null;
-    if (!d || d.deleted || !d.json) return toast('That game is no longer in the database');
+    if (!d || d.deleted || !d.json || otherSt(d)) return toast('That game is no longer in the database');
     adoptCopy(id, {x:Object.assign(JSON.parse(d.json), {id}), owner:d.owner || '', updated:d.updated || 0});
   } catch (e) { toast('Couldn’t open that game. Check your connection and try again.'); }
 }
@@ -10904,20 +10985,20 @@ const scorerName = uid => `scorer ${String(uid || '').slice(0, 6)}`;
 async function pushPrivateFinals(){
   if (!sync.api || !sync.user || sync.user.uid !== ADMIN_UID) return;
   const day = new Date().toDateString();
-  try { if (localStorage.getItem('pressbox.finalsCheck') === day) return; localStorage.setItem('pressbox.finalsCheck', day); } catch (e) { return; }
+  try { if (localStorage.getItem('pressbox.finalsCheck' + stTag) === day) return; localStorage.setItem('pressbox.finalsCheck' + stTag, day); } catch (e) { return; }
   const {fsM, fsdb} = sync.api, since = Date.now() - 10 * 864e5;
   try {
     const snap = await fsM.getDocs(fsM.query(fsM.collection(fsdb, 'pressbox'), fsM.where('public', '==', false)));
     let n = 0;
     for (const d of snap.docs){
       const v = d.data();
-      if (v.deleted || !v.json || v.finalLive || v.owner === ADMIN_UID || v.kind || (v.updated || 0) < since) continue;
+      if (v.deleted || !v.json || otherSt(v) || v.finalLive || v.owner === ADMIN_UID || v.kind || (v.updated || 0) < since) continue;
       await new Promise(r => setTimeout(r, 30));
       let x; try { x = Object.assign(JSON.parse(v.json), {id:d.id}); } catch (e) { continue; }
       if (!x.teams || !x.teams.A || !x.teams.H || x.sample || x.finalLive) continue;
       let fin = false; try { fin = !!summary(Object.assign({plays:[]}, x)).fin; } catch (e) {}
       if (!fin) continue;
-      await fsM.updateDoc(fsM.doc(fsdb, 'pressbox', d.id), {public:true, finalLive:true, week:gameWeek(x)});
+      await patchDoc(fsM, fsM.doc(fsdb, 'pressbox', d.id), {public:true, finalLive:true, week:gameWeek(x)});
       n++;
     }
     if (n) toast(`${n} private final${n === 1 ? '' : 's'} put on the scoreboards`);
@@ -10932,7 +11013,7 @@ async function deleteOthersGame(id){
   if (!sync.api || !sync.user) return toast('Sign in first');
   try {
     const {fsM, fsdb} = sync.api;
-    await fsM.updateDoc(fsM.doc(fsdb, 'pressbox', id), {deleted:true, json:'', public:false, updated:Date.now()});
+    await patchDoc(fsM, fsM.doc(fsdb, 'pressbox', id), {deleted:true, json:'', public:false, updated:Date.now()});
     if (db.games[id] && db.games[id].foreign){
       delete db.games[id];
       if (g && g.id === id){ g = newestGame() || sampleGame(); resetUi(); ui.start = idleGame(g); }
@@ -10952,7 +11033,7 @@ async function pushOthersLive(id){
   const on = !o.shared;
   try {
     const {fsM, fsdb} = sync.api;
-    await fsM.updateDoc(fsM.doc(fsdb, 'pressbox', id), {public:on, week:gameWeek(o.x)});
+    await patchDoc(fsM, fsM.doc(fsdb, 'pressbox', id), {public:on, week:gameWeek(o.x)});
     // A game taken off the scoreboards by hand shouldn't come back as hidden as well.
     if (on && hideList.ids.has(id)) toggleHide(id);
     toast(on ? `${o.x.teams.A.name} at ${o.x.teams.H.name} is live on the scoreboards` : 'Taken off the scoreboards');
@@ -11001,7 +11082,7 @@ async function saveForeign(force, quiet){
     }
     const sent = game.updated || 0, now = Math.max(Date.now(), sent + 1);
     const out = Object.assign({}, game, {updated:now}); delete out.foreign;
-    await fsM.setDoc(ref, {owner:d.owner, updated:now, public:!!d.public, week:gameWeek(out),
+    await putDoc(fsM, ref, {owner:d.owner, updated:now, public:!!d.public, week:gameWeek(out),
       title:`${out.teams.A.abbr} at ${out.teams.H.abbr}`, card:shareCard(out), json:JSON.stringify(out)});
     // A change made while this one was on its way is newer than what went up: it goes in the next save.
     const changed = (game.updated || 0) !== sent;
@@ -11178,7 +11259,7 @@ function wpBind(){
    everyone reads (the same trick as the hidden-games list), so no
    rules change and no editing the file by hand.
    ================================================================ */
-const SCHOOLS_DOC = 'schools-list';
+const SCHOOLS_DOC = 'schools-list' + stTag;
 const schoolsDoc = {abbr:{}, hidden:[], added:[], api:null, unsub:null};
 const schoolsHidden = () => new Set(schoolsDoc.hidden.map(logoSlug));
 
@@ -11249,7 +11330,7 @@ async function saveSchools(patch, note){
   const next = {abbr:{...schoolsDoc.abbr}, hidden:[...schoolsDoc.hidden], added:[...schoolsDoc.added], ...patch};
   const {fsM, fsdb} = schoolsDoc.api;
   try {
-    await fsM.setDoc(fsM.doc(fsdb, 'pressbox', SCHOOLS_DOC), {owner:ADMIN_UID, updated:Date.now(), public:true, kind:'schools',
+    await putDoc(fsM, fsM.doc(fsdb, 'pressbox', SCHOOLS_DOC), {owner:ADMIN_UID, updated:Date.now(), public:true, kind:'schools',
       title:'The school list', json:JSON.stringify(next)});
     Object.assign(schoolsDoc, next); schoolsChanged(); toast(note);
     if (!schoolsDoc.unsub) watchSchools(schoolsDoc.api);   // the first save makes the document: follow it from now on
@@ -11305,7 +11386,7 @@ document.addEventListener('input', e => {
    ================================================================ */
 const mySchoolLib = () => db.schools || (db.schools = {});
 const mySchoolNames = () => Object.values(mySchoolLib()).filter(s => s && !s.deleted && s.name).map(s => s.name);
-const mySchoolsDocId = () => 'schools-' + (sync.user ? sync.user.uid : '');
+const mySchoolsDocId = () => `schools${stTag}-` + (sync.user ? sync.user.uid : '');
 let mySchoolTimer = null;
 function addMySchool(name){
   const k = logoSlug(name); if (!k || DEFAULT_TEAM_NAMES.includes(k)) return;
@@ -11319,7 +11400,7 @@ function syncMySchools(delay = 700){
   clearTimeout(mySchoolTimer);
   mySchoolTimer = setTimeout(() => {
     const {fsM, fsdb} = sync.api;
-    fsM.setDoc(fsM.doc(fsdb, 'pressbox', mySchoolsDocId()), {owner:sync.user.uid, updated:Date.now(), public:false, kind:'my-schools',
+    putDoc(fsM, fsM.doc(fsdb, 'pressbox', mySchoolsDocId()), {owner:sync.user.uid, updated:Date.now(), public:false, kind:'my-schools',
       json:JSON.stringify(mySchoolLib())}).catch(() => {});
   }, delay);
 }
@@ -11774,7 +11855,7 @@ function rankOf(name){
 function loadRatings(){
   if (pre.rat !== null) return;
   pre.rat = false;
-  fetch(DATA + '/ratings.json', {cache:'no-cache'}).then(r => r.ok ? r.json() : null)
+  dataFetch(DATA + '/ratings.json', {cache:'no-cache'}).then(r => r.ok ? r.json() : null)
     .then(d => { if (d && d.teams){ pre.rat = d; renderPreview(); renderScoreboard(); if (typeof renderRail === 'function') renderRail(); } }).catch(() => {});
 }
 // The ratings are keyed the way KPreps writes a school ("towanda-circle"); match ours to them once each.
@@ -11861,7 +11942,7 @@ function fetchHistory(name, done){
   if (r && r.slug && !tries.includes(r.slug)) tries.push(r.slug);
   (function next(i){
     if (i >= tries.length) return done(false);
-    fetch(`${DATA}/history/${tries[i]}.json`, {cache:'no-cache'}).then(x => x.ok ? x.json() : null)
+    dataFetch(`${DATA}/history/${tries[i]}.json`, {cache:'no-cache'}).then(x => x.ok ? x.json() : null)
       .then(d => d ? done(d) : next(i + 1)).catch(() => next(i + 1));
   })(0);
 }
@@ -11874,7 +11955,7 @@ function loadMeetings(name){
   if (r && r.slug && !tries.includes(r.slug)) tries.push(r.slug);
   (function next(i){
     if (i >= tries.length){ pre.meet[k] = false; if (ui.matchup) renderMatchup(); return renderPreview(); }
-    fetch(`${DATA}/meetings/${tries[i]}.json`, {cache:'no-cache'}).then(x => x.ok ? x.json() : null)
+    dataFetch(`${DATA}/meetings/${tries[i]}.json`, {cache:'no-cache'}).then(x => x.ok ? x.json() : null)
       .then(d => { if (!d) return next(i + 1); pre.meet[k] = d; renderPreview(); if (ui.matchup) renderMatchup(); }).catch(() => next(i + 1));
   })(0);
 }
@@ -12049,7 +12130,7 @@ async function startPreview(id){
     clearInterval(wait);
     ['A', 'H'].forEach(s => { loadHistory(x.teams[s].name); loadMeetings(x.teams[s].name); });
     const classes = ['A', 'H'].map(s => { const n = x.teams[s].name, i = schoolInfo(n); return rankClassOf(n) || (i && RANK_CLASS[i[0]]); });
-    loadRankings(classes).then(r => { pre.rank = r; renderPreview(); }).catch(() => { pre.rank = {week:null, byClass:{}}; renderPreview(); });
+    (ST ? Promise.resolve({week:null, byClass:{}}) : loadRankings(classes)).then(r => { pre.rank = r; renderPreview(); }).catch(() => { pre.rank = {week:null, byClass:{}}; renderPreview(); });
   }, 300);
 }
 function previewGame(){
@@ -12111,7 +12192,7 @@ function previewHtml(){
         <table class="pg-parts">${partRows}</table>${sosNote(A, H, P)}</details>
     </section>`;
 
-  const info = n => { const i = schoolInfo(n); return i ? `Class ${i[0].replace('8M-', '8-Man ').replace('6M', '6-Man')} · ${i[1]}` : ''; };
+  const info = n => { const i = schoolInfo(n); return i ? ST ? `${i[0]} · ${i[1]}` : `Class ${i[0].replace('8M-', '8-Man ').replace('6M', '6-Man')} · ${i[1]}` : ''; };
   const gameInfo = `<section class="bcard pg-card"><h2 class="pg-h">Game information</h2>
       <div class="pg-info"><b>${esc(time)}, ${esc(day.toLocaleDateString('en-US', {month:'long', day:'numeric', year:'numeric'}))}</b><span>At ${esc(H)}</span></div>
       ${[A, H].map(n => info(n) ? `<div class="pg-info"><b>${esc(n)}</b><span>${esc(info(n))}</span></div>` : '').join('')}
@@ -12134,7 +12215,7 @@ function previewHtml(){
 
   // Three columns on a computer, the way a gamecast reads: the predictor and the game's details down the left, the
   // leaders and last games in the middle, the line and standings down the right.
-  return `${head}<div class="pg-grid"><div class="pg-col">${predictor}${gameInfo}</div><div class="pg-col pg-mid">${leaders}${five}${past}</div><div class="pg-col">${odds}${standings}</div></div>`;
+  return `${head}<div class="pg-grid"><div class="pg-col">${ST ? '' : predictor}${gameInfo}</div><div class="pg-col pg-mid">${leaders}${five}${past}</div><div class="pg-col">${ST ? '' : odds}${standings}</div></div>`;
 }
 
 // The two teams' cards — season leaders, last five games, past meetings, AVCTL standings — for the preview and the
@@ -12320,7 +12401,7 @@ const kpAlias = n => {
 function loadKpScores(){
   if (kps.want) return;
   kps.want = true;
-  fetch(DATA + '/kpscores.json', {cache:'no-cache'}).then(r => r.ok ? r.json() : null).then(d => {
+  dataFetch(DATA + '/kpscores.json', {cache:'no-cache'}).then(r => r.ok ? r.json() : null).then(d => {
     if (!d || !Array.isArray(d.games)) return;
     kps.rows = d.games; kps.idx = null;
     renderScores(); renderScoreboard(); renderTeamPage(); renderHome();
@@ -12382,7 +12463,7 @@ const sched = {rows:null, stubs:null, byId:null, want:false, logos:-1};
 function loadSchedFile(){
   if (sched.want) return;
   sched.want = true;
-  fetch(DATA + '/schedule.json', {cache:'no-cache'}).then(r => r.ok ? r.json() : null).then(d => {
+  dataFetch(DATA + '/schedule.json', {cache:'no-cache'}).then(r => r.ok ? r.json() : null).then(d => {
     if (!d || !Array.isArray(d.games)) return;
     // A bye week ("OPEN" on KPreps) isn't a game: leave it off every schedule (Chuck, 2026-10-22).
     const bye = n => /^(open|bye)$/i.test(String(n || '').trim());
@@ -12460,7 +12541,7 @@ async function schedRemove(id){
   hideList.ids = ids; hideList.shown = shown; hiddenChanged();
   const {fsM, fsdb} = hideList.api;
   try {
-    await fsM.setDoc(fsM.doc(fsdb, 'pressbox', HIDE_DOC), {owner:ADMIN_UID, updated:Date.now(), public:true, kind:'hidden',
+    await putDoc(fsM, fsM.doc(fsdb, 'pressbox', HIDE_DOC), {owner:ADMIN_UID, updated:Date.now(), public:true, kind:'hidden',
       title:'Hidden from the scoreboards', json:JSON.stringify({ids:[...ids], shown:[...shown]})});
     if (!hideList.unsub) watchHidden(hideList.api);
     return true;
@@ -12501,7 +12582,7 @@ async function startPlayerPage(){
 function shareAddress(){
   if (location.hostname !== 'football.pressrowlive.com' || location.pathname.startsWith('/p/')) return;
   const k = `${logoSlug(pTeam())}-${logoSlug(ppage.name)}`;
-  fetch(`${DATA}/p/${k}/`, {method:'HEAD'}).then(r => {
+  dataFetch(`${DATA}/p/${k}/`, {method:'HEAD'}).then(r => {
     if (!r.ok || location.pathname.startsWith('/p/')) return;
     if (!document.querySelector('base')){ const b = document.createElement('base'); b.href = '/'; document.head.prepend(b); }
     history.replaceState(null, '', `/p/${k}/`);
@@ -12850,7 +12931,7 @@ async function saveFlips(map){
   flips.map = map; renderBracket();
   const {fsM, fsdb} = flips.api;
   try {
-    await fsM.setDoc(fsM.doc(fsdb, 'pressbox', FLIPS_DOC), {owner:ADMIN_UID, updated:Date.now(), public:true, kind:'flips',
+    await putDoc(fsM, fsM.doc(fsdb, 'pressbox', FLIPS_DOC), {owner:ADMIN_UID, updated:Date.now(), public:true, kind:'flips',
       title:'Coin flips', json:JSON.stringify({flips:map})});
   } catch (e) { toast('Couldn’t save that. Sign in on the Game Tracker, then try again.'); }
 }
@@ -13309,7 +13390,7 @@ const BK_STATE_PAIRS = {2026:{'derby|mill-valley':'6A', 'bishop-carroll|blue-val
   'andale|jefferson-west':'3A', 'marysville|silver-lake':'2A', 'rossville|sterling':'1A', 'lincoln|oswego':'8M-I',
   'hanover|little-river':'8M-II', 'tescott|weskan':'6M'}};
 function titleTime(x){
-  if (!x || !x.teams || !x.teams.A || !x.teams.H || weekLabel(gameWeek(x)) !== 'State Championship') return '';
+  if (ST || !x || !x.teams || !x.teams.A || !x.teams.H || weekLabel(gameWeek(x)) !== 'State Championship') return '';
   const cls = (BK_STATE_PAIRS[gameDay(x).getFullYear()] || {})[[canonSchool(x.teams.A.name), canonSchool(x.teams.H.name)].sort().join('|')];
   return cls ? BK_STATE_TIME[cls] || '' : '';
 }
@@ -13339,7 +13420,7 @@ function bkSides(cls){
 // 2026-10-24: "On week 9 and beyond, we need to see what round it is"). Null for a regular-season game.
 const BK_ROUND_NAMES = ['First Round', 'Regional', 'Sectional', 'Sub-State', 'State Championship'];
 function bkGameInfo(x){
-  if (!x || !x.teams || !x.teams.A || !x.teams.H || gameDay(x) <= fromYmd(BK_WEEK8_END)) return null;
+  if (ST || !x || !x.teams || !x.teams.A || !x.teams.H || gameDay(x) <= fromYmd(BK_WEEK8_END)) return null;
   const pair = [canonSchool(x.teams.A.name), canonSchool(x.teams.H.name)].sort().join('|');
   // A title game is known from the year's list, not the pairings, which can be missing a class while the bracket loads.
   const tc = weekLabel(gameWeek(x)) === 'State Championship' && (BK_STATE_PAIRS[gameDay(x).getFullYear()] || {})[pair];
@@ -13348,6 +13429,7 @@ function bkGameInfo(x){
   return i ? {label:`${bkLabel(i.cls)} Playoffs · ${BK_ROUND_NAMES[i.r]}`, seed:n => i.seed[canonSchool(n)] || null} : null;
 }
 function bkSchedRefresh(){
+  if (ST) return false;
   const out = [], info = new Map();
   // Each playoff pairing's class, round and seeds, played or not, for the scoreboards (bkGameInfo).
   const note = (cls, r, a, b) => { if (a && b && !a.bye && !b.bye) info.set([canonSchool(a.name), canonSchool(b.name)].sort().join('|'),
@@ -13605,14 +13687,14 @@ async function startPlayoffHistory(){
   renderPlayoffHistory();
   if (PH_VIEW){
     try {
-      const r = await fetch(`${DATA}/playoffs/records.json`, {cache:'no-cache'});
+      const r = await dataFetch(`${DATA}/playoffs/records.json`, {cache:'no-cache'});
       if (!r.ok) throw new Error(r.status);
       ph.rec = await r.json();
     } catch (e) { ph.err = 'Can’t load the playoff history. Reload to try again.'; }
     return renderPlayoffHistory();
   }
   try {
-    const r = await fetch(`${DATA}/playoffs/years/index.json`, {cache:'no-cache'});
+    const r = await dataFetch(`${DATA}/playoffs/years/index.json`, {cache:'no-cache'});
     if (!r.ok) throw new Error(r.status);
     ph.index = await r.json();
   } catch (e) { ph.err = 'Can’t load the playoff history. Reload to try again.'; return renderPlayoffHistory(); }
@@ -13628,7 +13710,7 @@ async function startPlayoffHistory(){
 function phLoad(y){
   if (ph.docs[y] !== undefined) return;
   ph.docs[y] = null;
-  fetch(`${DATA}/playoffs/years/${y}.json`, {cache:'no-cache'}).then(r => r.ok ? r.json() : false)
+  dataFetch(`${DATA}/playoffs/years/${y}.json`, {cache:'no-cache'}).then(r => r.ok ? r.json() : false)
     .then(d => { ph.docs[y] = d || false; renderPlayoffHistory(); }).catch(() => { ph.docs[y] = false; renderPlayoffHistory(); });
 }
 
@@ -14112,7 +14194,7 @@ if ('serviceWorker' in navigator && !EMBEDDED && window.isSecureContext){
 // A scorer's phone (games kept here, or signed in on the tracker) fetches the tracker's file on every page, so sw.js
 // has this build's copy when the next game is at a field with no signal.
 try {
-  if (!EMBEDDED && (localStorage.getItem('pressbox.v1') || localStorage.getItem('pressbox.scorer')))
+  if (!EMBEDDED && (localStorage.getItem(STORE) || localStorage.getItem('pressbox.scorer')))
     addEventListener('load', () => setTimeout(() => fetch(TRACKER_JS).catch(() => {}), 2500));
 } catch (e) {}
 </script>

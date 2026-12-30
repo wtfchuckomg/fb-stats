@@ -16,14 +16,15 @@ const fromYmd = k => { const [y, m, d] = k.split('-').map(Number); return new Da
 // The Tuesday that starts the week holding time t, as "YYYY-MM-DD".
 function weekKey(t){ const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 5) % 7); return ymd(d); }
 // Week 1's Tuesday: three days before the first Friday in September.
-function week1(y){ const d = new Date(y, 8, 1); d.setDate(1 + (12 - d.getDay()) % 7 - 3); return d; }
+function week1(y){ const d = new Date(y, 8, 1); d.setDate(1 + (12 - d.getDay()) % 7 - 3 + (ST ? ST.opener : 0)); return d; }
 const weekNum = k => { const d = fromYmd(k); return Math.round((d - week1(d.getFullYear())) / WEEK_MS) + 1; };
 // Nine regular-season weeks, then the four playoff rounds.
-const PLAYOFFS = ['Regionals', 'Sectionals', 'Sub-State', 'State Championship'];
+const PLAYOFFS = ST ? ST.rounds : ['Regionals', 'Sectionals', 'Sub-State', 'State Championship'];
+const REG_WEEKS = ST ? ST.weeks : 9;
 function weekLabel(k){
   const n = weekNum(k);
-  if (n >= 1 && n <= 9) return `Week ${n}`;
-  if (n >= 10 && n <= 13) return PLAYOFFS[n - 10];
+  if (n >= 1 && n <= REG_WEEKS) return `Week ${n}`;
+  if (n > REG_WEEKS && n <= REG_WEEKS + PLAYOFFS.length) return PLAYOFFS[n - REG_WEEKS - 1];
   const f = fromYmd(k); f.setDate(f.getDate() + 3);   // that week's Friday
   return 'Week of ' + f.toLocaleDateString(undefined, {month:'short', day:'numeric'});
 }
@@ -79,7 +80,7 @@ function pushScore(x){
   const {fsM, fsdb} = api;
   const doc = x.deleted ? {owner:uid, updated:x.updated, deleted:true, kind:'score', json:''}
     : {owner:uid, updated:x.updated, public:true, week:gameWeek(x), kind:'score', title:`${x.teams.A.abbr} at ${x.teams.H.abbr}`, json:JSON.stringify(x)};
-  fsM.setDoc(fsM.doc(fsdb, 'pressbox', x.id), doc).catch(e => {
+  putDoc(fsM, fsM.doc(fsdb, 'pressbox', x.id), doc).catch(e => {
     // A schedule entry another account already put up can't be written from this one; that's expected.
     if (x.sched && /permission/.test(e?.code || '')) return;
     sync.err = friendlySync(e); sync.state = 'error'; renderSync();
@@ -190,7 +191,7 @@ function scoresReady(api){ scores.api = api; loadFiles(); scores.key = null; wat
 // it) and anyone can read, since it's public. Hidden games are left off both scoreboards, the strip and BUCO Stats;
 // the admin still sees them on the scoreboards, faded, with Show to bring one back.
 const ADMIN_UID = '2lbD7tPuufPdkBPtxbgSYnZwizp2';
-const HIDE_DOC = 'hidden-games';
+const HIDE_DOC = 'hidden-games' + stTag;
 const hideList = {ids:new Set(), shown:new Set(), api:null, unsub:null};
 // Off the scoreboards: a game the admin hid, or a game between two other schools (an opponent's own game) that the
 // admin hasn't shown. Those still count toward records and team schedules; only a game the admin hid doesn't.
@@ -221,7 +222,7 @@ async function toggleHide(id){
   hideList.ids = ids; hideList.shown = shown; hiddenChanged();
   const {fsM, fsdb} = hideList.api;
   try {
-    await fsM.setDoc(fsM.doc(fsdb, 'pressbox', HIDE_DOC), {owner:ADMIN_UID, updated:Date.now(), public:true, kind:'hidden',
+    await putDoc(fsM, fsM.doc(fsdb, 'pressbox', HIDE_DOC), {owner:ADMIN_UID, updated:Date.now(), public:true, kind:'hidden',
       title:'Hidden from the scoreboards', json:JSON.stringify({ids:[...ids], shown:[...shown]})});
     toast(hide ? 'Hidden from the scoreboards' : 'On the scoreboard');
     if (!hideList.unsub) watchHidden(hideList.api);   // the first save makes the list: follow it from now on
@@ -241,7 +242,7 @@ function watchWeek(key){
   if (scores.unsub) scores.unsub();
   scores.key = key; scores.docs = {}; scores.ready = null;
   const {fsM, fsdb} = scores.api;
-  const q = fsM.query(fsM.collection(fsdb, 'pressbox'), fsM.where('public', '==', true), fsM.where('week', '==', key));
+  const q = fsM.query(fsM.collection(fsdb, 'pressbox'), fsM.where('public', '==', true), fsM.where('week', '==', stWeek(key)));
   scores.unsub = fsM.onSnapshot(q, snap => {
     const docs = {};
     snap.forEach(x => { const d = x.data(); if (d.deleted || !d.json) return; try { docs[x.id] = JSON.parse(d.json); } catch (e) {} });
@@ -255,7 +256,7 @@ function shownWeek(){
   if (ui.week) return ui.week;
   if (g && !g.sample) return gameWeek(g);
   // once the season is over, the scores open on its last week instead of an empty one
-  const k = weekKey(Date.now()), d = new Date(), y = d.getMonth() < 7 ? d.getFullYear() - 1 : d.getFullYear(), last = week1(y); last.setDate(last.getDate() + 84);
+  const k = weekKey(Date.now()), d = new Date(), y = d.getMonth() < 7 ? d.getFullYear() - 1 : d.getFullYear(), last = week1(y); last.setDate(last.getDate() + (SEASON_WEEKS - 1) * 7);
   return k > ymd(last) && d < week1(y + 1) ? ymd(last) : k;
 }
 // Shared copies first; this device's own copy wins, since it's the working copy.
@@ -344,7 +345,7 @@ const recValue = (pre, s, k, was) => { const el = $(`#${pre}-${s}-${k}`); return
    so a score he has changed never shows quarters that don't match it. */
 const qLines = {list:null, p:null, idx:null, lib:undefined};
 function loadQLines(){
-  return qLines.p || (qLines.p = fetch(DATA + '/qlines.json', {cache:'no-cache'}).then(r => r.ok ? r.json() : []).catch(() => [])
+  return qLines.p || (qLines.p = dataFetch(DATA + '/qlines.json', {cache:'no-cache'}).then(r => r.ok ? r.json() : []).catch(() => [])
     .then(list => { qLines.list = Array.isArray(list) ? list : []; renderScores(); renderScoreboard(); renderHome(); }));
 }
 const qPair = (a, b) => [canonSchool(a), canonSchool(b)].sort().join('|');
@@ -460,7 +461,7 @@ const chev = d => `<svg width="10" height="18" viewBox="0 0 10 18" aria-hidden="
   // for each page, Team Stats apart from Player Stats.
   if (SITE_AV) return markSite(here === 'avstats' && q.get('avstats') === 'team' ? 'avteam' : here === 'avscores' ? 'avctl' : here);
   const UNDER = {scores:'buco', stats:'buco', teams:'buco', avscores:'avctl', standings:'avctl', avstats:'avctl', state:'state', sstats:'state', leagues:'state', matchup:'state'};
-  const top = UNDER[here] || here;
+  const top = ST && UNDER[here] ? 'state' : UNDER[here] || here;
   const a = top && document.querySelector(`.navlink[data-nav="${top}"]`);
   if (a){
     a.classList.add('on'); if (a.tagName === 'A') a.setAttribute('aria-current', 'page');
@@ -481,7 +482,7 @@ function menuHere(){
   if (ui.stand) return 'standings';
   if (ui.board) return ui.av ? 'avscores' : ui.state ? 'state' : 'scores';
   if (ui.county){
-    if (STATE_STATS) return 'sstats';
+    if (STATE_STATS) return ST && county.view === 'team' ? 'steam' : 'sstats';
     const t = county.view === 'team';
     return AV_STATS ? (t ? 'avteam' : 'avstats') : (t ? 'team' : 'stats');
   }
@@ -557,7 +558,7 @@ function renderScores(){
   const key = shownWeek(); watchWeek(key);
   // On the AVCTL's pages the strip is the league's games, on a league's (State › Leagues) that league's, and on
   // BUCO's the county's (their opponents included).
-  const league = SITE_AV || AV_BOARD || AV_STAND || AV_STATS, buco = (BOARD && !STATE_BOARD && !AV_BOARD) || (COUNTY_PAGE && !STATE_STATS && !AV_STATS && !LG_STATS);
+  const league = !ST && (SITE_AV || AV_BOARD || AV_STAND || AV_STATS), buco = (BOARD && !STATE_BOARD && !AV_BOARD) || (COUNTY_PAGE && !STATE_STATS && !AV_STATS && !LG_STATS);
   const games = LG ? weekGames(key, false, true).filter(inLeague) : league ? weekGames(key, false, true).filter(inAvctl)
     : buco ? weekGames(key).filter(inBuco) : weekGames(key);
   // The scorer always gets the strip, for its Add a score button; fans only when there's something to show.

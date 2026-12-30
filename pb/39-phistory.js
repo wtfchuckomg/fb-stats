@@ -25,14 +25,14 @@ async function startPlayoffHistory(){
   renderPlayoffHistory();
   if (PH_VIEW){
     try {
-      const r = await fetch(`${DATA}/playoffs/records.json`, {cache:'no-cache'});
+      const r = await dataFetch(`${DATA}/playoffs/records.json`, {cache:'no-cache'});
       if (!r.ok) throw new Error(r.status);
       ph.rec = await r.json();
     } catch (e) { ph.err = 'Can’t load the playoff history. Reload to try again.'; }
     return renderPlayoffHistory();
   }
   try {
-    const r = await fetch(`${DATA}/playoffs/years/index.json`, {cache:'no-cache'});
+    const r = await dataFetch(`${DATA}/playoffs/years/index.json`, {cache:'no-cache'});
     if (!r.ok) throw new Error(r.status);
     ph.index = await r.json();
   } catch (e) { ph.err = 'Can’t load the playoff history. Reload to try again.'; return renderPlayoffHistory(); }
@@ -48,7 +48,7 @@ async function startPlayoffHistory(){
 function phLoad(y){
   if (ph.docs[y] !== undefined) return;
   ph.docs[y] = null;
-  fetch(`${DATA}/playoffs/years/${y}.json`, {cache:'no-cache'}).then(r => r.ok ? r.json() : false)
+  dataFetch(`${DATA}/playoffs/years/${y}.json`, {cache:'no-cache'}).then(r => r.ok ? r.json() : false)
     .then(d => { ph.docs[y] = d || false; renderPlayoffHistory(); }).catch(() => { ph.docs[y] = false; renderPlayoffHistory(); });
 }
 

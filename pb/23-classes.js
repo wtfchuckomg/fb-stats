@@ -3,7 +3,7 @@
    League pages, 2026): the Butler County schools and everyone they
    play. The team pages show it under the name, "CLASS 4A | AVCTL-III".
    ================================================================ */
-const SCHOOL_INFO = {   // school: [class, league]
+const SCHOOL_INFO = ST ? Object.fromEntries(ST.schools.map(s => [s.n, [stClass(s.c)[1], stGroup(s)]])) : {   // school: [class, league]
   'Abilene': ['4A', 'North Central Kansas League'],
   'Andale': ['3A', 'AVCTL-IV'],
   'Andover': ['5A', 'AVCTL-II'],
@@ -78,13 +78,13 @@ const coveredSchool = name => !!schoolInfo(name);
 // "CLASS 4A | AVCTL-III", or "8-MAN DIVISION II | SOUTH CENTRAL BORDER LEAGUE"; empty for a school not listed.
 function schoolLine(name){
   const v = schoolInfo(name); if (!v) return '';
-  const cls = v[0].startsWith('8M-') ? `8-MAN DIVISION ${v[0].slice(3)}` : `CLASS ${v[0]}`;
+  const cls = ST ? v[0].toUpperCase() : v[0].startsWith('8M-') ? `8-MAN DIVISION ${v[0].slice(3)}` : `CLASS ${v[0]}`;
   return v[1] ? `${cls} | ${v[1].toUpperCase()}` : cls;
 }
 
 /* The classes the Media Rankings poll uses, as that site lists them (kansasmediarankings.com). A school not in
    SCHOOL_INFO still needs its class for the rankings and the pregame predictor. */
-const RANK_CLASSES = {
+const RANK_CLASSES = ST ? Object.fromEntries(ST.classes.map(([c, name]) => [name, ST.schools.filter(s => s.c === c).map(s => s.n)])) : {
   '6A':['Wichita East', 'Derby', 'Wichita Southeast', 'Garden City', 'Wichita North', 'Dodge City', 'Manhattan', 'KC Wyandotte', 'Olathe Northwest', 'Washburn Rural', 'Olathe North', 'Wichita South', 'Wichita Heights', 'Olathe South', 'Gardner Edgerton', 'Junction City', 'Shawnee Mission East', 'Olathe East', 'Campus', 'Topeka High', 'BV Northwest', 'BV West', 'Shawnee Mission Northwest', 'Lawrence Free State', 'Lawrence', 'Shawnee Mission South', 'Shawnee Mission West', 'Olathe West', 'Maize', 'Wichita Northwest', 'Shawnee Mission North', 'Mill Valley'],
   '5A':['Blue Valley', 'Liberal', 'Blue Valley North', 'Wichita West', 'KC Washington', 'JC Harmon', 'Bishop Carroll', 'Leavenworth', 'Hutchinson', 'Emporia', 'Topeka West', 'Blue Valley Southwest', 'Spring Hill', 'Seaman', 'Maize South', 'KC Turner', 'Hays', 'Shawnee Heights', 'Valley Center', 'Salina South', 'St. James Academy', 'KC Piper', 'Andover', 'De Soto', 'Salina Central', 'Pittsburg', 'Goddard', 'Eisenhower', 'Newton', 'Kapaun Mt. Carmel', 'Basehor-Linwood', 'Andover Central'],
   '4A':['Arkansas City', 'Lansing', 'KC Sumner Academy', 'Great Bend', 'Highland Park', 'St. Thomas Aquinas', 'KC Schlagle', 'Bonner Springs', 'Bishop Miege', 'Ottawa', 'Buhler', 'McPherson', 'Circle', 'Paola', 'Tonganoxie', 'Winfield', 'Eudora', 'Louisburg', 'Mulvane', 'Independence', 'Fort Scott', 'Augusta', 'Field Kindley', 'Rose Hill', 'Chanute', 'Wamego', 'El Dorado', 'Abilene', 'Wellington', 'Labette County', 'Rock Creek', 'Ulysses'],
@@ -100,6 +100,7 @@ let rankClassIdx = null;
 // Null when we don't know the school, so the format is left alone.
 function menOfSchool(name){
   const info = schoolInfo(name), cls = (info && info[0]) || rankClassOf(name);
+  if (ST) return cls ? +sizeOfCls(cls) || null : null;
   return cls ? (/^(?:6M|6-Man)/i.test(cls) ? 6 : /^(?:8M|8-Man)/i.test(cls) ? 8 : 11) : null;
 }
 function rankClassOf(name){

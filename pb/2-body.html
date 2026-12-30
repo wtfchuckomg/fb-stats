@@ -1,5 +1,5 @@
 
-<!--@kmr--><div class="topbar"><div class="top-in">
+<!--@kmr,st--><div class="topbar"><div class="top-in">
   <div class="sitebar sites"><button type="button" class="dots" id="sitemenu-btn" aria-label="Kansas Media sites" aria-expanded="false" aria-controls="sitelinks"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="0" y="0" width="4" height="4" rx="1"/><rect x="7" y="0" width="4" height="4" rx="1"/><rect x="14" y="0" width="4" height="4" rx="1"/><rect x="0" y="7" width="4" height="4" rx="1"/><rect x="7" y="7" width="4" height="4" rx="1"/><rect x="14" y="7" width="4" height="4" rx="1"/><rect x="0" y="14" width="4" height="4" rx="1"/><rect x="7" y="14" width="4" height="4" rx="1"/><rect x="14" y="14" width="4" height="4" rx="1"/></svg></button><nav class="sitelinks" id="sitelinks" aria-label="Kansas Media sites">
       <a class="sitelink" href="https://kansasmediarankings.com/">Media Rankings</a>
       <a class="sitelink" href="https://picks.kansasmediarankings.com">Pick 'Em</a>
@@ -23,11 +23,11 @@
       </div>
     </div>
     <button type="button" class="lookbtn" id="lookbtn" aria-label="Dark or light"><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.900v2.6M2.500 12h2.600M18.900 12h2.600M5.300 5.300l1.800 1.800M16.900 16.900l1.800 1.800M18.700 5.300l-1.800 1.800M7.100 16.900l-1.800 1.800"/></svg><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.300A8.300 8.300 0 0 1 9.700 4a8.300 8.300 0 1 0 10.300 10.300z"/></svg></button>
-    <details class="allst" id="allst"><summary>All Stats<svg viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></summary><nav class="allst-m" aria-label="All stats"><b>Football</b><a href="?home" class="on" aria-current="page">Kansas</a><a href="https://avctlstats.com/">AVCTL</a><b>Basketball</b><a href="https://bball.pressrowlive.com/?home">Kansas</a><a href="https://bball.pressrowlive.com/mo/?home">Missouri</a><b>Tournaments</b><a href="https://chaneymedia.org/bluestem-classic/">Bluestem Classic</a><a href="https://chaneymedia.org/lady-cat-classic/">Lady Cat Classic</a></nav></details>
+    <details class="allst" id="allst"><summary>States<svg viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></summary><nav class="allst-m" aria-label="States">{{FOOTBALL}}</nav></details>
   </div>
 </div></div>
 <!--@end-->
-<!--@kmr--><nav class="navbar" aria-label="Press Row Live pages"><!--@end-->
+<!--@kmr,st--><nav class="navbar" aria-label="Press Row Live pages"><!--@end-->
 <!--@avctl--><nav class="navbar" aria-label="AVCTL Stats pages"><!--@end-->
 
   <div class="navbar-in">
@@ -66,6 +66,19 @@
       <a role="menuitem" data-menu="phist-titles" href="?brackets&amp;view=titles">State Championships</a>
     </div>
 <!--@end-->
+<!--@st-->    <div class="navlinks">
+      <a class="navlink" data-nav="home" href="?home">Home</a>
+      <button type="button" class="navlink navdrop" data-nav="state" id="nav-state" aria-haspopup="true" aria-expanded="false" aria-controls="nav-state-menu">{{STATE}}<svg viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+      <a class="navlink" data-nav="tracker" id="nav-tracker" href="?tracker">Game Tracker</a>
+    </div>
+    <div class="navmenu" id="nav-state-menu" role="menu" aria-label="{{STATE}}" hidden>
+      <a role="menuitem" data-menu="state" href="?state">Scoreboard</a>
+      <a role="menuitem" data-menu="standings" href="?standings">Standings</a>
+      <a role="menuitem" data-menu="sstats" href="?statestats">Player Stats</a>
+      <a role="menuitem" data-menu="steam" href="?statestats=team">Team Stats</a>
+      <a role="menuitem" data-menu="teams" href="?teams">Teams</a>
+    </div>
+<!--@end-->
 <!--@avctl-->    <div class="navlinks">
       <a class="navlink" data-nav="home" href="?home">Home</a>
       <a class="navlink" data-nav="avctl" href="?avctl">Scoreboard</a>
@@ -94,7 +107,7 @@
   </div>
 </nav>
 <div class="scores" id="scores" hidden></div>
-<!--@kmr--><nav class="lgtabs" id="lgtabs" aria-label="Sections">
+<!--@kmr,st--><nav class="lgtabs" id="lgtabs" aria-label="Sections">
   <a href="?state" data-lgtab="scores"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M3.5 10h17M9.5 10v9"/></svg><span>Scores</span></a>
   <a href="?standings" data-lgtab="standings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19V11M12 19V5M18 19v-6"/></svg><span>Standings</span></a>
   <a href="?home" data-lgtab="gamecast" id="lgtab-gc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l7 2.6v5.4c0 4.3-2.9 7.6-7 9-4.1-1.4-7-4.7-7-9V6.1z"/></svg><span>Gamecast</span></a>

@@ -33,7 +33,7 @@ async () => {
   const snap = await fsM.getDocs(fsM.query(fsM.collection(fsdb, 'pressbox'), fsM.where('public', '==', true)));
   const list = [];
   snap.forEach(d => {
-    const v = d.data(); if (!v || v.deleted || !v.json) return;
+    const v = d.data(); if (!v || v.deleted || !v.json || v.st) return;   // st: another state's game (/mo/ …), not Kansas's
     try { const x = JSON.parse(v.json); if (x && x.teams && x.teams.A && x.teams.H) list.push(Object.assign(x, {id:d.id})); } catch (e) {}
   });
   const side = T => ({name:T.name, abbr:T.abbr || '', color:T.color || '', mascot:T.mascot || '', rec:T.rec || '', hrec:T.hrec || ''});

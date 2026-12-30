@@ -20,7 +20,7 @@ function watchOthers(){
     snap.forEach(d => {
       const v = d.data();
       if (v.kind === 'user' && v.email){ who[v.owner] = v.email; return; }
-      if (v.deleted || !v.json || v.owner === ADMIN_UID || ['roster', 'teams', 'hidden', 'records'].includes(v.kind)) return;
+      if (v.deleted || !v.json || otherSt(v) || v.owner === ADMIN_UID || ['roster', 'teams', 'hidden', 'records'].includes(v.kind)) return;
       try {
         const x = Object.assign(JSON.parse(v.json), {id:d.id});
         if (x.teams && x.teams.A && x.teams.H) list.push({x, owner:v.owner || '', shared:!!v.public, updated:v.updated || x.updated || 0});
@@ -96,7 +96,7 @@ function adoptGame(id){
 async function editAnyone(id){
   try {
     const {fsM, fsdb} = sync.api, snap = await fsM.getDoc(fsM.doc(fsdb, 'pressbox', id)), d = snap.exists() ? snap.data() : null;
-    if (!d || d.deleted || !d.json) return toast('That game is no longer in the database');
+    if (!d || d.deleted || !d.json || otherSt(d)) return toast('That game is no longer in the database');
     adoptCopy(id, {x:Object.assign(JSON.parse(d.json), {id}), owner:d.owner || '', updated:d.updated || 0});
   } catch (e) { toast('Couldn’t open that game. Check your connection and try again.'); }
 }
@@ -122,20 +122,20 @@ const scorerName = uid => `scorer ${String(uid || '').slice(0, 6)}`;
 async function pushPrivateFinals(){
   if (!sync.api || !sync.user || sync.user.uid !== ADMIN_UID) return;
   const day = new Date().toDateString();
-  try { if (localStorage.getItem('pressbox.finalsCheck') === day) return; localStorage.setItem('pressbox.finalsCheck', day); } catch (e) { return; }
+  try { if (localStorage.getItem('pressbox.finalsCheck' + stTag) === day) return; localStorage.setItem('pressbox.finalsCheck' + stTag, day); } catch (e) { return; }
   const {fsM, fsdb} = sync.api, since = Date.now() - 10 * 864e5;
   try {
     const snap = await fsM.getDocs(fsM.query(fsM.collection(fsdb, 'pressbox'), fsM.where('public', '==', false)));
     let n = 0;
     for (const d of snap.docs){
       const v = d.data();
-      if (v.deleted || !v.json || v.finalLive || v.owner === ADMIN_UID || v.kind || (v.updated || 0) < since) continue;
+      if (v.deleted || !v.json || otherSt(v) || v.finalLive || v.owner === ADMIN_UID || v.kind || (v.updated || 0) < since) continue;
       await new Promise(r => setTimeout(r, 30));
       let x; try { x = Object.assign(JSON.parse(v.json), {id:d.id}); } catch (e) { continue; }
       if (!x.teams || !x.teams.A || !x.teams.H || x.sample || x.finalLive) continue;
       let fin = false; try { fin = !!summary(Object.assign({plays:[]}, x)).fin; } catch (e) {}
       if (!fin) continue;
-      await fsM.updateDoc(fsM.doc(fsdb, 'pressbox', d.id), {public:true, finalLive:true, week:gameWeek(x)});
+      await patchDoc(fsM, fsM.doc(fsdb, 'pressbox', d.id), {public:true, finalLive:true, week:gameWeek(x)});
       n++;
     }
     if (n) toast(`${n} private final${n === 1 ? '' : 's'} put on the scoreboards`);
@@ -150,7 +150,7 @@ async function deleteOthersGame(id){
   if (!sync.api || !sync.user) return toast('Sign in first');
   try {
     const {fsM, fsdb} = sync.api;
-    await fsM.updateDoc(fsM.doc(fsdb, 'pressbox', id), {deleted:true, json:'', public:false, updated:Date.now()});
+    await patchDoc(fsM, fsM.doc(fsdb, 'pressbox', id), {deleted:true, json:'', public:false, updated:Date.now()});
     if (db.games[id] && db.games[id].foreign){
       delete db.games[id];
       if (g && g.id === id){ g = newestGame() || sampleGame(); resetUi(); ui.start = idleGame(g); }
@@ -170,7 +170,7 @@ async function pushOthersLive(id){
   const on = !o.shared;
   try {
     const {fsM, fsdb} = sync.api;
-    await fsM.updateDoc(fsM.doc(fsdb, 'pressbox', id), {public:on, week:gameWeek(o.x)});
+    await patchDoc(fsM, fsM.doc(fsdb, 'pressbox', id), {public:on, week:gameWeek(o.x)});
     // A game taken off the scoreboards by hand shouldn't come back as hidden as well.
     if (on && hideList.ids.has(id)) toggleHide(id);
     toast(on ? `${o.x.teams.A.name} at ${o.x.teams.H.name} is live on the scoreboards` : 'Taken off the scoreboards');
@@ -219,7 +219,7 @@ async function saveForeign(force, quiet){
     }
     const sent = game.updated || 0, now = Math.max(Date.now(), sent + 1);
     const out = Object.assign({}, game, {updated:now}); delete out.foreign;
-    await fsM.setDoc(ref, {owner:d.owner, updated:now, public:!!d.public, week:gameWeek(out),
+    await putDoc(fsM, ref, {owner:d.owner, updated:now, public:!!d.public, week:gameWeek(out),
       title:`${out.teams.A.abbr} at ${out.teams.H.abbr}`, card:shareCard(out), json:JSON.stringify(out)});
     // A change made while this one was on its way is newer than what went up: it goes in the next save.
     const changed = (game.updated || 0) !== sent;

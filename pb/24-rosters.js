@@ -10,7 +10,7 @@ const sharedRosters = {list:null, unsub:null};
 function watchRosters(api){
   if (sharedRosters.unsub || !api) return;
   const {fsM, fsdb} = api;
-  const q = fsM.query(fsM.collection(fsdb, 'pressbox'), fsM.where('public', '==', true), fsM.where('kind', '==', 'roster'));
+  const q = fsM.query(fsM.collection(fsdb, 'pressbox'), fsM.where('public', '==', true), fsM.where('kind', '==', 'roster' + stTag));
   sharedRosters.unsub = fsM.onSnapshot(q, snap => {
     const out = [];
     snap.forEach(d => {
@@ -108,10 +108,10 @@ function shareRoster(t){
   if (!Object.keys(t.roster || {}).length || !sharedRosters.list) return;   // (not before the saved copies are in)
   // Adds to your copy, never shrinks it: a game set up with half a roster mustn't wipe out the full one saved
   // for the school (a roster is cut down only on the school's own page).
-  const id = `roster-${teamKey(t.name)}-${sync.user.uid}`, mine = (sharedRosters.list || []).find(r => r.id === id);
+  const id = `roster${stTag}-${teamKey(t.name)}-${sync.user.uid}`, mine = (sharedRosters.list || []).find(r => r.id === id);
   const roster = Object.assign({}, mine && mine.roster, t.roster), n = Object.keys(roster).length;
   const {fsM, fsdb} = sync.api, r = {name:t.name, roster, count:n, updated:Date.now()};
-  fsM.setDoc(fsM.doc(fsdb, 'pressbox', id),
+  putDoc(fsM, fsM.doc(fsdb, 'pressbox', id),
     {owner:sync.user.uid, updated:r.updated, public:true, kind:'roster', title:`${t.name} roster`, json:JSON.stringify(r)}).catch(() => {});
 }
 // The line under a roster box in Setup: up to three others' copies, each with Use it.
@@ -299,7 +299,7 @@ async function loadFillRoster(name){
   try {
     const {fsM, fsdb} = await viewerApi();
     const snap = await fsM.getDocs(fsM.query(fsM.collection(fsdb, 'pressbox'), fsM.where('public', '==', true),
-      fsM.where('kind', '==', 'roster'), fsM.where('title', '==', `${name} roster`)));
+      fsM.where('kind', '==', 'roster' + stTag), fsM.where('title', '==', `${name} roster`)));
     let best = null;
     snap.forEach(d => {
       const v = d.data(); if (v.deleted || !v.json) return;

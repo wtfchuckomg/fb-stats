@@ -5,28 +5,30 @@
    site opens at a field with no signal. The network is still asked first whenever it can answer quickly:
    a cached app that won't update is worse than a slow one. */
 const VER = '__BUILD__';
-const SHELL = 'pb-shell-' + VER, DATA = 'pb-data-' + VER;
+// Another state's page has caches of its own; build.py fills in its folder and the script and styles it shares.
+const PRE = '__PRE__', HOME = '__HOME__', MORE = [/*__MORE__*/];
+const SHELL = PRE + 'shell-' + VER, DATA = PRE + 'data-' + VER;
 const NET_MS = 3000;                 // how long to wait for the network before reaching for the cache
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(SHELL).then(c => c.add(new Request('./index.html', {cache:'reload'}))).catch(() => {}));
+  e.waitUntil(caches.open(SHELL).then(c => Promise.all([c.add(new Request('./index.html', {cache:'reload'})), ...MORE.map(u => c.add(u))])).catch(() => {}));
   self.skipWaiting();                // a new build takes over straight away; the page is served network-first anyway
 });
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
     const keep = new Set([SHELL, DATA]);
-    for (const k of await caches.keys()) if (k.startsWith('pb-') && !keep.has(k)) await caches.delete(k);
+    for (const k of await caches.keys()) if (k.startsWith(PRE) && !keep.has(k)) await caches.delete(k);
     await self.clients.claim();
   })());
 });
 
 // Something the page can't run without: the page itself. Only the site's own front door — the game cards
 // under /g/ and /pv/ and the embed pages are their own files and must never be answered with the app.
-const isShell = url => url.pathname === '/' || url.pathname === '/index.html';
+const isShell = url => url.pathname === HOME || url.pathname === HOME + 'index.html';
 // Worth having offline, but the page still works without it.
 const isData = url => /\.(json|png|jpe?g|svg|webp|ico)$/i.test(url.pathname);
 // The Game Tracker's tools (tracker-<hash>.js): named by their contents, so a copy never goes stale. Cache first.
-const isTracker = url => /\/tracker-[0-9a-f]+\.js$/.test(url.pathname);
+const isTracker = url => /\/(?:tracker|states)-[0-9a-f]+\.(?:js|css)$/.test(url.pathname);
 
 async function fromNet(req, cacheName, ms, fresh){
   const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), ms);

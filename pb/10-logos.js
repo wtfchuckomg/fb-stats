@@ -4,8 +4,8 @@
    with no logo there gets a monogram in its own team color.
    ================================================================ */
 // This site's own logos folder first (football.pressrowlive.com/logos), then the Pick 'ems library for the rest.
-const LOGO_SRC = [{base:DATA ? `${DATA}/logos/` : 'logos/', list:[]}, {base:'https://picks.kansasmediarankings.com/logos/', list:[]}];
-const logoLib = {list:null, busy:false};   // list: every school from both, for the school-name suggestions
+const LOGO_SRC = ST ? [{base:`/${SITE_ST}/logos/`, list:ST.schools.map(s => ({name:s.n, slug:s.n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''), file:s.l || '', mascot:s.m || '', aliases:s.a || [], color:(s.col || [])[0] || ''}))}] : [{base:DATA ? `${DATA}/logos/` : 'logos/', list:[]}, {base:'https://picks.kansasmediarankings.com/logos/', list:[]}];
+const logoLib = {list:ST ? LOGO_SRC[0].list : null, busy:false};   // list: every school from both, for the school-name suggestions
 const logoSlug = s => String(s || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 function loadLogos(){
   if (logoLib.list || logoLib.busy || typeof fetch !== 'function') return;
@@ -52,6 +52,11 @@ function listAbbr(name){
   const hit = (logoLib.list || []).find(t => t.abbr && (logoSlug(t.name) === k || t.slug === k || (t.aliases || []).some(a => logoSlug(a) === k)));
   return hit ? hit.abbr : '';
 }
+// A school's color, for a state whose list carries them.
+function listColor(name){
+  const k = canonSchool(name), hit = ST && k && (logoLib.list || []).find(t => t.color && logoSlug(t.name) === k);
+  return hit ? hit.color : '';
+}
 // A school's mascot from logos/teams.json (.github/kp/mascots.py fills it from KPreps): "Jaguars" for Mill Valley.
 function listMascot(name){
   const k = logoSlug(name);
@@ -73,7 +78,7 @@ const STATS_LOGOS = 'https://football.pressrowlive.com/logos/';
 function logoUrls(team){
   if (!team) return [];
   const keys = [logoSlug(team.name), logoSlug(team.abbr)].filter(Boolean), out = [];
-  keys.forEach(k => { if (LOGO_MAP[k]) out.push(LOGO_MAP[k]); });
+  if (!ST) keys.forEach(k => { if (LOGO_MAP[k]) out.push(LOGO_MAP[k]); });
   if (logoLib.list){
     const want = new Set(keys);
     LOGO_SRC.forEach(src => {
@@ -81,7 +86,7 @@ function logoUrls(team){
       if (hit) out.push(src.base + encodeURIComponent(hit.file));   // some file names have spaces
     });
   }
-  if (!out.length && team.name){
+  if (!out.length && team.name && !ST){
     const guesses = [STATS_LOGOS + encodeURIComponent(String(team.name).trim()) + '.png', STATS_LOGOS + logoSlug(team.name) + '.png'];
     guesses.forEach(u => LOGO_GUESS.add(u)); out.push(...guesses);
   }

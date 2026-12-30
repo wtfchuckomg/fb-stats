@@ -59,7 +59,7 @@ function rankOf(name){
 function loadRatings(){
   if (pre.rat !== null) return;
   pre.rat = false;
-  fetch(DATA + '/ratings.json', {cache:'no-cache'}).then(r => r.ok ? r.json() : null)
+  dataFetch(DATA + '/ratings.json', {cache:'no-cache'}).then(r => r.ok ? r.json() : null)
     .then(d => { if (d && d.teams){ pre.rat = d; renderPreview(); renderScoreboard(); if (typeof renderRail === 'function') renderRail(); } }).catch(() => {});
 }
 // The ratings are keyed the way KPreps writes a school ("towanda-circle"); match ours to them once each.
@@ -146,7 +146,7 @@ function fetchHistory(name, done){
   if (r && r.slug && !tries.includes(r.slug)) tries.push(r.slug);
   (function next(i){
     if (i >= tries.length) return done(false);
-    fetch(`${DATA}/history/${tries[i]}.json`, {cache:'no-cache'}).then(x => x.ok ? x.json() : null)
+    dataFetch(`${DATA}/history/${tries[i]}.json`, {cache:'no-cache'}).then(x => x.ok ? x.json() : null)
       .then(d => d ? done(d) : next(i + 1)).catch(() => next(i + 1));
   })(0);
 }
@@ -159,7 +159,7 @@ function loadMeetings(name){
   if (r && r.slug && !tries.includes(r.slug)) tries.push(r.slug);
   (function next(i){
     if (i >= tries.length){ pre.meet[k] = false; if (ui.matchup) renderMatchup(); return renderPreview(); }
-    fetch(`${DATA}/meetings/${tries[i]}.json`, {cache:'no-cache'}).then(x => x.ok ? x.json() : null)
+    dataFetch(`${DATA}/meetings/${tries[i]}.json`, {cache:'no-cache'}).then(x => x.ok ? x.json() : null)
       .then(d => { if (!d) return next(i + 1); pre.meet[k] = d; renderPreview(); if (ui.matchup) renderMatchup(); }).catch(() => next(i + 1));
   })(0);
 }
@@ -334,7 +334,7 @@ async function startPreview(id){
     clearInterval(wait);
     ['A', 'H'].forEach(s => { loadHistory(x.teams[s].name); loadMeetings(x.teams[s].name); });
     const classes = ['A', 'H'].map(s => { const n = x.teams[s].name, i = schoolInfo(n); return rankClassOf(n) || (i && RANK_CLASS[i[0]]); });
-    loadRankings(classes).then(r => { pre.rank = r; renderPreview(); }).catch(() => { pre.rank = {week:null, byClass:{}}; renderPreview(); });
+    (ST ? Promise.resolve({week:null, byClass:{}}) : loadRankings(classes)).then(r => { pre.rank = r; renderPreview(); }).catch(() => { pre.rank = {week:null, byClass:{}}; renderPreview(); });
   }, 300);
 }
 function previewGame(){
@@ -396,7 +396,7 @@ function previewHtml(){
         <table class="pg-parts">${partRows}</table>${sosNote(A, H, P)}</details>
     </section>`;
 
-  const info = n => { const i = schoolInfo(n); return i ? `Class ${i[0].replace('8M-', '8-Man ').replace('6M', '6-Man')} · ${i[1]}` : ''; };
+  const info = n => { const i = schoolInfo(n); return i ? ST ? `${i[0]} · ${i[1]}` : `Class ${i[0].replace('8M-', '8-Man ').replace('6M', '6-Man')} · ${i[1]}` : ''; };
   const gameInfo = `<section class="bcard pg-card"><h2 class="pg-h">Game information</h2>
       <div class="pg-info"><b>${esc(time)}, ${esc(day.toLocaleDateString('en-US', {month:'long', day:'numeric', year:'numeric'}))}</b><span>At ${esc(H)}</span></div>
       ${[A, H].map(n => info(n) ? `<div class="pg-info"><b>${esc(n)}</b><span>${esc(info(n))}</span></div>` : '').join('')}
@@ -419,7 +419,7 @@ function previewHtml(){
 
   // Three columns on a computer, the way a gamecast reads: the predictor and the game's details down the left, the
   // leaders and last games in the middle, the line and standings down the right.
-  return `${head}<div class="pg-grid"><div class="pg-col">${predictor}${gameInfo}</div><div class="pg-col pg-mid">${leaders}${five}${past}</div><div class="pg-col">${odds}${standings}</div></div>`;
+  return `${head}<div class="pg-grid"><div class="pg-col">${ST ? '' : predictor}${gameInfo}</div><div class="pg-col pg-mid">${leaders}${five}${past}</div><div class="pg-col">${ST ? '' : odds}${standings}</div></div>`;
 }
 
 // The two teams' cards — season leaders, last five games, past meetings, AVCTL standings — for the preview and the

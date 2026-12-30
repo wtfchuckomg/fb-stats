@@ -39,14 +39,14 @@ async function loadSeason(api){
   // Only reading the file is worth falling back over. Anything that goes wrong drawing what it says is a bug to
   // see in the console, not a reason to throw the file away and ask the database for all 400 games again.
   try {
-    const r = await fetch(DATA + '/season.json', {cache:'no-cache'});
+    const r = await dataFetch(DATA + '/season.json', {cache:'no-cache'});
     if (!r.ok) throw new Error(r.status);
     d = await r.json();
     if (!d || !Array.isArray(d.games) || !d.games.length) throw new Error('empty');
   } catch (e) {
     // No file, or it can't be read: ask the database for the games, the way this used to work.
     allGames.unsub = null;
-    return watchAllGamesLive(api);
+    return watchAllGamesLive(api || allGames.api);
   }
   allGames.list = d.games.map(seasonGame); allGames.built = d.built || 0; allGames.err = '';
   indexGames(); recordsChanged();
@@ -68,7 +68,7 @@ function watchSince(api, built){
       snap.docChanges().forEach(ch => {
         if (ch.type === 'removed') return;
         const d = ch.doc, v = d.data();
-        if (!v || v.public !== true) return;
+        if (!v || v.public !== true || otherSt(v)) return;
         const at = allGames.list.findIndex(x => x.id === d.id);
         if (v.deleted || !v.json){ if (at >= 0){ allGames.list.splice(at, 1); changed = true; } return; }
         let x; try { x = JSON.parse(v.json); } catch (e) { return; }
@@ -90,10 +90,10 @@ function watchSince(api, built){
 function watchAllGamesLive(api){
   if (allGames.unsub || !api) return;
   const {fsM, fsdb} = api;
-  allGames.unsub = fsM.onSnapshot(fsM.query(fsM.collection(fsdb, 'pressbox'), fsM.where('public', '==', true)), snap => {
+  allGames.unsub = fsM.onSnapshot(fsM.query(fsM.collection(fsdb, 'pressbox'), fsM.where('public', '==', true), ...stOnly(fsM)), snap => {
     const out = [];
     snap.forEach(d => {
-      const v = d.data(); if (v.deleted || !v.json) return;
+      const v = d.data(); if (v.deleted || !v.json || otherSt(v)) return;
       try { const x = JSON.parse(v.json); if (x.teams && x.teams.A && x.teams.H) out.push(Object.assign(x, {id:d.id})); } catch (e) {}
     });
     allGames.list = out; allGames.err = '';
@@ -142,7 +142,7 @@ function finalOf(x){
 
 /* ---------- team records, kept by the admin ---------- */
 // One shared list, like the hidden games: only the admin's account can change it, and anyone can read it.
-const RECS_DOC = 'team-records';
+const RECS_DOC = 'team-records' + stTag;
 const teamRecs = {map:{}, api:null, unsub:null};
 function watchTeamRecs(api){
   teamRecs.api = api;
@@ -208,7 +208,7 @@ async function saveTeamRecord(name, rec){
   teamRecs.map = map; recCache.clear(); recordsChanged();
   const {fsM, fsdb} = teamRecs.api;
   try {
-    await fsM.setDoc(fsM.doc(fsdb, 'pressbox', RECS_DOC), {owner:ADMIN_UID, updated:Date.now(), public:true, kind:'records',
+    await putDoc(fsM, fsM.doc(fsdb, 'pressbox', RECS_DOC), {owner:ADMIN_UID, updated:Date.now(), public:true, kind:'records',
       title:'Team records', json:JSON.stringify({teams:map})});
     toast('Record saved');
     if (!teamRecs.unsub) watchTeamRecs(teamRecs.api);   // the first save makes the list: follow it from now on
@@ -225,7 +225,7 @@ async function clearTeamRecords(){
   const {fsM, fsdb} = teamRecs.api;
   try {
     // Save first, then forget them here: a refused write must not leave the screen saying they are gone.
-    await fsM.setDoc(fsM.doc(fsdb, 'pressbox', RECS_DOC), {owner:ADMIN_UID, updated:Date.now(), public:true, kind:'records',
+    await putDoc(fsM, fsM.doc(fsdb, 'pressbox', RECS_DOC), {owner:ADMIN_UID, updated:Date.now(), public:true, kind:'records',
       title:'Team records', json:JSON.stringify({teams:{}})});
     teamRecs.map = {}; recCache.clear(); recordsChanged();
     toast(`Cleared ${n} typed record${n === 1 ? '' : 's'}`);
@@ -274,7 +274,7 @@ function renderTeamPage(){
 
 // Every 11-man school in Kansas (6A-1A, KPreps' 2026 list, in this site's names), so the Teams page has each one
 // whether or not a game of theirs is on the site yet. Printed by .github/kp/eleven.py.
-const ELEVEN_MAN = [
+const ELEVEN_MAN = ST ? [] : [
   "Abilene", "Andale", "Anderson County", "Andover", "Andover Central", "Arkansas City", "Atchison", "Atchison County",
   "Augusta", "Baldwin", "Basehor-Linwood", "Baxter Springs", "Belle Plaine", "Beloit", "Bishop Carroll", "Bishop Miege",
   "Bishop Ward", "Blue Valley", "Blue Valley North", "Blue Valley Northwest", "Blue Valley Southwest", "Blue Valley West", "Bluestem", "Bonner Springs",
@@ -310,6 +310,7 @@ const ROUND_OF_WEEK = {9:'Round 1', 10:'Regional', 11:'Sectional', 12:'Sub-State
 const isEleven = name => ELEVEN_MAN.some(s => canonSchool(s) === canonSchool(name));
 function roundOf(day, school){
   const n = weekNum(weekKey(day.getTime()));
+  if (ST) return PLAYOFFS[n - REG_WEEKS - 1] || '';
   return n === 9 && !isEleven(school) ? '' : ROUND_OF_WEEK[n] || '';
 }
 const roundTag = r => r ? `<span class="tp-rnd">${esc(r)}</span>` : '';
@@ -318,7 +319,7 @@ function teamPlayoffs(name){
   const k = logoSlug(name); if (!k) return null;
   if (tpage.po[k] === undefined){
     tpage.po[k] = null;
-    fetch(`${DATA}/playoffs/${k}.json`, {cache:'no-cache'}).then(x => x.ok ? x.json() : false)
+    dataFetch(`${DATA}/playoffs/${k}.json`, {cache:'no-cache'}).then(x => x.ok ? x.json() : false)
       .then(d => { tpage.po[k] = d || false; renderTeamPage(); }).catch(() => { tpage.po[k] = false; });
   }
   return tpage.po[k] || null;
@@ -374,6 +375,15 @@ function teamsIndexHtml(){
   if (SITE_AV) return `<section class="bcard bhead"><div class="bhead-top"><h1>Teams</h1></div></section>`
     + AV_NAMES.map(d => `<section class="bcard"><h2 class="tp-h">Division ${d}</h2><div class="tp-grid">${AVCTL_DIV[d].map(n => { const r = recParts(shownRecord(n));
       return `<a class="tp-card" href="?team=${encodeURIComponent(n)}">${markFor({name:n, abbr:shortName(n), color:'#4A4B4D'}, 56)}<b>${esc(n)}</b>${r.length ? `<span>${esc(r[0])}</span>` : ''}</a>`; }).join('')}</div></section>`).join('');
+  // A state's schools, one class at a time, by district.
+  if (ST){
+    const names = ST.classes.map(c => c[1]);
+    if (!names.includes(stand.cls)){ const q = PAGE_Q.get('class'); stand.cls = names.includes(q) ? q : names[0]; }
+    return `<section class="bcard bhead"><div class="bhead-top"><h1>${esc(ST_LABEL)} Teams</h1></div>
+      <div class="c-pills st-cls">${names.map(n => `<button type="button"${n === stand.cls ? ' class="on"' : ''} data-stcls="${esc(n)}">${stClsTxt(n)}</button>`).join('')}</div></section>
+      ${LEAGUES.filter(l => l.cls === stand.cls).map(l => `<section class="bcard"><h2 class="tp-h">${esc(l.short)}</h2><div class="tp-grid">${l.teams.map(n => { const r = recParts(shownRecord(n));
+        return `<a class="tp-card" href="?team=${encodeURIComponent(n)}">${markFor({name:n, abbr:shortName(n), color:listColor(n) || '#4A4B4D'}, 56)}<b>${esc(n)}</b>${r.length ? `<span>${esc(r[0])}</span>` : ''}</a>`; }).join('')}</div></section>`).join('')}`;
+  }
   // The teams the county plays, each with its whole schedule on the site (their own opponents aren't listed: the site
   // has only their games against these teams).
   const others = otherTeams();
@@ -392,7 +402,7 @@ function teamPageHtml(nameIn){
   const name = COUNTY.find(n => canonSchool(n) === k) || (lib && lib.name) || (tm && tm.name) || nameIn;
   tpage.name = name; document.title = `${name}${PO_VIEW ? ' Playoff History' : ''} · ${SITE_TITLE}`;
   const inCounty = COUNTY.some(n => canonSchool(n) === k), r = shownRecord(name);
-  const mark = {name, abbr:(tm && tm.abbr) || shortName(name), color:(tm && tm.color) || '#4A4B4D'};
+  const mark = {name, abbr:(tm && tm.abbr) || shortName(name), color:(tm && tm.color) || listColor(name) || '#4A4B4D'};
   // The record from the finals on the site, offered when entering one (it misses any game that isn't on the site).
   const c = {w:0, l:0, t:0, hw:0, hl:0, aw:0, al:0};
   rows.forEach(({x, side, opp}) => {
@@ -544,12 +554,12 @@ async function saveTeamRoster(name, text){
   const api = sync.api || teamRecs.api, uid = (sync.user && sync.user.uid) || (ui.admin ? ADMIN_UID : null);
   if (!ui.admin || !api || !uid) return toast('Sign in on the Game Tracker first');
   const roster = parseRosterText(text), n = Object.keys(roster).length;
-  const {fsM, fsdb} = api, id = `roster-${teamKey(name)}-${uid}`;
+  const {fsM, fsdb} = api, id = `roster${stTag}-${teamKey(name)}-${uid}`;
   const doc = n ? {owner:uid, updated:Date.now(), public:true, kind:'roster', title:`${name} roster`,
     json:JSON.stringify({name, roster, count:n, updated:Date.now()})}
     : {owner:uid, updated:Date.now(), public:true, kind:'roster', deleted:true, json:''};
   try {
-    await fsM.setDoc(fsM.doc(fsdb, 'pressbox', id), doc);
+    await putDoc(fsM, fsM.doc(fsdb, 'pressbox', id), doc);
     tpage.rosterEdit = null; renderTeamPage();
     toast(n ? `Roster saved — ${plural2(n, 'player')}` : 'Roster cleared');
   } catch (e) { toast('Couldn’t save that roster. Sign in on the Game Tracker, then try again.'); }
@@ -581,7 +591,7 @@ async function removeTeamGame(){
         if (!keep) keep = d.data().json || ''; if (d.data().owner) owner = d.data().owner;   // its owner stays, or the write is refused
       }
     } catch (e) {}
-    await fsM.setDoc(fsM.doc(fsdb, 'pressbox', id), {owner, updated:Date.now(), public:true, week:gameWeek(x0), kind:'score',
+    await putDoc(fsM, fsM.doc(fsdb, 'pressbox', id), {owner, updated:Date.now(), public:true, week:gameWeek(x0), kind:'score',
       title, deleted:true, json:keep});
     toast(`Removed ${title}`);
   } catch (e) { toast('Couldn’t remove that game. Sign in on the Game Tracker, then try again.'); }
@@ -627,7 +637,7 @@ async function saveFinal(x0, sc, ot, per){
         if (was.data().owner) owner = was.data().owner;
       }
     } catch (e) {}
-    await fsM.setDoc(fsM.doc(fsdb, 'pressbox', x.id), {owner, updated:x.updated, public:true, week:gameWeek(x), kind:'score',
+    await putDoc(fsM, fsM.doc(fsdb, 'pressbox', x.id), {owner, updated:x.updated, public:true, week:gameWeek(x), kind:'score',
       title:`${x.teams.A.abbr || shortName(x.teams.A.name)} at ${x.teams.H.abbr || shortName(x.teams.H.name)}`, json:JSON.stringify(x)});
     toast(sc ? 'Score saved' : 'Back to not played');
     return true;

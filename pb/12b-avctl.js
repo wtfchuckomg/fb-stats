@@ -5,7 +5,7 @@
    schools only. The alignment is KPreps' (its league pages, 2026);
    the names are this site's, so logos and rosters match.
    ================================================================ */
-const AVCTL_DIV = {
+const AVCTL_DIV = ST ? {} : {
   I:   ['Campus', 'Derby', 'Hutchinson', 'Maize', 'Maize South', 'Salina South', 'Valley Center'],
   II:  ['Andover', 'Andover Central', 'Arkansas City', 'Eisenhower', 'Goddard', 'Newton', 'Salina Central'],
   III: ['Augusta', 'Buhler', 'Circle', 'McPherson', 'Mulvane', 'Winfield'],
@@ -14,7 +14,7 @@ const AVCTL_DIV = {
 // What KPreps and the schools themselves call some of them.
 const AVCTL_ALIASES = {Campus:['Haysville Campus'], Eisenhower:['Goddard-Eisenhower'], Circle:['Towanda-Circle']};
 const AVCTL = Object.keys(AVCTL_DIV).reduce((all, d) => all.concat(AVCTL_DIV[d]), []);
-const AV_NAMES = ['I', 'II', 'III', 'IV'];
+const AV_NAMES = ST ? [] : ['I', 'II', 'III', 'IV'];
 const avctlOf = name => AVCTL.find(c => [c, ...(AVCTL_ALIASES[c] || [])].some(a => logoSlug(a) === logoSlug(name))) || null;
 const avctlDiv = name => { const s = avctlOf(name); return s ? AV_NAMES.find(d => AVCTL_DIV[d].indexOf(s) > -1) : null; };
 // A game belongs to the league if either team does.
@@ -106,13 +106,32 @@ function standingsCard(title, list){
   }).join('');
   return `<section class="bcard ccard"><div class="ccard-hd"><h2>${esc(title)}</h2></div>
     <div class="tbl-wrap"><table class="ctbl av-st"><thead>
-      <tr class="cgrp"><th class="rk"></th><th class="nm"></th><th colspan="3">League</th><th colspan="5">Overall</th></tr>
+      <tr class="cgrp"><th class="rk"></th><th class="nm"></th><th colspan="3">${ST ? ST.group : 'League'}</th><th colspan="5">Overall</th></tr>
       <tr><th class="rk"></th><th class="nm"></th><th class="num gsep">W-L</th><th class="num">PF</th><th class="num">PA</th>
         <th class="num gsep">W-L</th><th class="num">PF</th><th class="num">PA</th><th class="num">Home</th><th class="num">Away</th></tr></thead>
     <tbody>${rows}</tbody></table></div></section>`;
 }
 
+// A state's standings: one class at a time, a table for each district (?standings&class=<class>).
+function stStandingsHtml(){
+  const names = ST.classes.map(c => c[1]);
+  if (!names.includes(stand.cls)){ const q = new URLSearchParams(location.search).get('class'); stand.cls = names.includes(q) ? q : names[0]; }
+  document.title = `${stand.cls} Standings · ${ST_LABEL} · ${SITE_TITLE}`;
+  const head = `<section class="bcard bhead"><div class="bhead-top"><h1 class="c-title">${esc(ST_LABEL)} Standings</h1></div>
+    <div class="c-pills st-cls">${names.map(n => `<button type="button"${n === stand.cls ? ' class="on"' : ''} data-stcls="${esc(n)}">${stClsTxt(n)}</button>`).join('')}</div></section>`;
+  if (stand.err) return head + `<section class="bcard"><p class="bempty">${esc(stand.err)}</p></section>`;
+  if (!allGames.list) return head + skelRows(8, 4);
+  return head + LEAGUES.filter(l => l.cls === stand.cls).map(l => { const mine = new Set(l.teams.map(canonSchool));
+    return standingsCard(l.short, standSort(l.teams.map(name => ({name, r:avRecord(name, o => mine.has(canonSchool(o))), rec:shownRecord(name)})))); }).join('');
+}
+document.addEventListener('click', e => {
+  const b = ST && e.target.closest && e.target.closest('[data-stcls]'); if (!b) return;
+  const cls = b.dataset.stcls, q = ui.teamPage ? 'teams' : 'standings';
+  stand.cls = cls; history.replaceState(null, '', `?${q}&class=${encodeURIComponent(cls)}`);
+  ui.teamPage ? renderTeamPage() : renderStandings();
+});
 function standingsHtml(){
+  if (ST) return stStandingsHtml();
   document.title = `${SITE_AV ? 'Standings' : 'AVCTL Standings'} · ${SITE_TITLE}`;
   const head = leagueNav('standings');
   if (stand.err) return head + `<section class="bcard"><p class="bempty">${esc(stand.err)}</p></section>`;

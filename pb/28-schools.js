@@ -6,7 +6,7 @@
    everyone reads (the same trick as the hidden-games list), so no
    rules change and no editing the file by hand.
    ================================================================ */
-const SCHOOLS_DOC = 'schools-list';
+const SCHOOLS_DOC = 'schools-list' + stTag;
 const schoolsDoc = {abbr:{}, hidden:[], added:[], api:null, unsub:null};
 const schoolsHidden = () => new Set(schoolsDoc.hidden.map(logoSlug));
 
@@ -77,7 +77,7 @@ async function saveSchools(patch, note){
   const next = {abbr:{...schoolsDoc.abbr}, hidden:[...schoolsDoc.hidden], added:[...schoolsDoc.added], ...patch};
   const {fsM, fsdb} = schoolsDoc.api;
   try {
-    await fsM.setDoc(fsM.doc(fsdb, 'pressbox', SCHOOLS_DOC), {owner:ADMIN_UID, updated:Date.now(), public:true, kind:'schools',
+    await putDoc(fsM, fsM.doc(fsdb, 'pressbox', SCHOOLS_DOC), {owner:ADMIN_UID, updated:Date.now(), public:true, kind:'schools',
       title:'The school list', json:JSON.stringify(next)});
     Object.assign(schoolsDoc, next); schoolsChanged(); toast(note);
     if (!schoolsDoc.unsub) watchSchools(schoolsDoc.api);   // the first save makes the document: follow it from now on
@@ -133,7 +133,7 @@ document.addEventListener('input', e => {
    ================================================================ */
 const mySchoolLib = () => db.schools || (db.schools = {});
 const mySchoolNames = () => Object.values(mySchoolLib()).filter(s => s && !s.deleted && s.name).map(s => s.name);
-const mySchoolsDocId = () => 'schools-' + (sync.user ? sync.user.uid : '');
+const mySchoolsDocId = () => `schools${stTag}-` + (sync.user ? sync.user.uid : '');
 let mySchoolTimer = null;
 function addMySchool(name){
   const k = logoSlug(name); if (!k || DEFAULT_TEAM_NAMES.includes(k)) return;
@@ -147,7 +147,7 @@ function syncMySchools(delay = 700){
   clearTimeout(mySchoolTimer);
   mySchoolTimer = setTimeout(() => {
     const {fsM, fsdb} = sync.api;
-    fsM.setDoc(fsM.doc(fsdb, 'pressbox', mySchoolsDocId()), {owner:sync.user.uid, updated:Date.now(), public:false, kind:'my-schools',
+    putDoc(fsM, fsM.doc(fsdb, 'pressbox', mySchoolsDocId()), {owner:sync.user.uid, updated:Date.now(), public:false, kind:'my-schools',
       json:JSON.stringify(mySchoolLib())}).catch(() => {});
   }, delay);
 }

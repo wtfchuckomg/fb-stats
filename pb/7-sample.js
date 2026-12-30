@@ -97,6 +97,6 @@ if ('serviceWorker' in navigator && !EMBEDDED && window.isSecureContext){
 // A scorer's phone (games kept here, or signed in on the tracker) fetches the tracker's file on every page, so sw.js
 // has this build's copy when the next game is at a field with no signal.
 try {
-  if (!EMBEDDED && (localStorage.getItem('pressbox.v1') || localStorage.getItem('pressbox.scorer')))
+  if (!EMBEDDED && (localStorage.getItem(STORE) || localStorage.getItem('pressbox.scorer')))
     addEventListener('load', () => setTimeout(() => fetch(TRACKER_JS).catch(() => {}), 2500));
 } catch (e) {}

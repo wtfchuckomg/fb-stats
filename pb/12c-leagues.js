@@ -14,7 +14,9 @@
      ?league=<slug>&lgstats         player stats (lgstats=rushing …)
      ?league=<slug>&lgstats=team    team stats
    ================================================================ */
-const LEAGUES = [
+// A state's groups are its districts, class by class.
+const LEAGUES = ST ? ST.classes.flatMap(([c, name]) => [...new Set(ST.schools.filter(s => s.c === c).map(s => s.d))].sort((a, b) => a - b)
+  .map(d => ({slug:stGroupSlug(c, d), name:`${name} ${ST.group} ${d}`, short:`${ST.group} ${d}`, cls:name, teams:ST.schools.filter(s => s.c === c && s.d === d).map(s => s.n)}))) : [
   {slug:'big-east-league', name:"Big East League", teams:["Hiawatha", "Holton", "Jefferson West", "Nemaha Central", "Perry-Lecompton", "Riley County", "Rossville", "Royal Valley", "Sabetha", "Silver Lake", "St Marys"]},
   {slug:'cnc-league', name:"CNC League", teams:["Baxter Springs", "Columbus", "Frontenac", "Galena", "Girard", "Riverton", "St Mary's Colgan"]},
   {slug:'centennial-league', name:"Centennial League", teams:["Emporia", "Hayden", "Junction City", "Manhattan", "Topeka High", "Washburn Rural"]},
@@ -50,7 +52,7 @@ const lgPlain = n => n.replace(/\s*\((?:8|6)-Man\)$/, '');
 const lgDivs = l => LEAGUES.filter(x => lgPlain(x.name) === lgPlain(l.name));
 const lgDivName = l => (l.name.match(/\(((?:8|6)-Man)\)$/) || [, '11-Man'])[1];
 // The Leagues menu, AVCTL first: its pages are on its own site, AVCTLstats.com.
-const LEAGUE_MENU = [{name:'AVCTL', href:`${AV_SITE}?standings`},
+const LEAGUE_MENU = [...(ST ? [] : [{name:'AVCTL', href:`${AV_SITE}?standings`}]),
   ...LEAGUES.filter(l => lgDivs(l)[0] === l).map(l => ({name:lgPlain(l.name), href:`?league=${l.slug}`}))];
 
 const LG_Q = new URLSearchParams(location.search);

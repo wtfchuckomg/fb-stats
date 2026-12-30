@@ -11,7 +11,7 @@
 // State Stats (?statestats) is this same page for every school in the state, next to the State Scoreboard.
 const STATE_STATS = new URLSearchParams(location.search).has('statestats');
 const COUNTY_PAGE = new URLSearchParams(location.search).has('stats') || STATE_STATS || AV_STATS || LG_STATS;
-const COUNTY = ['Andover', 'Andover Central', 'Augusta', 'Bluestem', 'Circle', 'Douglass', 'El Dorado', 'Flinthills', 'Remington', 'Rose Hill'];
+const COUNTY = ST ? [] : ['Andover', 'Andover Central', 'Augusta', 'Bluestem', 'Circle', 'Douglass', 'El Dorado', 'Flinthills', 'Remington', 'Rose Hill'];
 const COUNTY_ALIASES = {Bluestem:['Leon-Bluestem'], Circle:['Towanda-Circle'], Remington:['Whitewater-Remington']};
 // Which schools this page covers: Butler County, the AVCTL, a league (State › Leagues), or (State Stats) whoever
 // turns up in the games.
@@ -21,7 +21,9 @@ const GROUP_ALIASES = AV_STATS || SITE_AV ? AVCTL_ALIASES : LG_STATS ? {} : COUN
 const groupOf = name => LG_STATS ? lgOf(name)
   : GROUP.find(c => [c, ...(GROUP_ALIASES[c] || [])].some(a => logoSlug(a) === logoSlug(name))) || null;
 const countyOf = name => COUNTY.find(c => [c, ...(COUNTY_ALIASES[c] || [])].some(a => logoSlug(a) === logoSlug(name))) || null;
-const groupName = () => AV_STATS ? 'AVCTL' : LG_STATS ? LG.name : STATE_STATS ? 'State' : 'BUCO';
+// Whole-state numbers: State Stats, and a state's own front page.
+const ALL_STATE = STATE_STATS || (!!ST && !LG_STATS);
+const groupName = () => AV_STATS ? 'AVCTL' : LG_STATS ? LG.name : ST ? ST_LABEL : STATE_STATS ? 'State' : 'BUCO';
 const C_VIEWS = ['passing', 'rushing', 'receiving', 'scoring', 'kicking', 'team'];
 const county = {games:null, err:'', team:'all', season:new Date().getFullYear(), view:'passing', sort:{}, part:'team', cls:'', size:''};
 // Team Stats comes in three parts, like the player pages' Passing / Rushing / Receiving: Team, Offense, Defense
@@ -33,8 +35,8 @@ const cAddr = () => `?${LG_STATS ? `league=${LG.slug}&lgstats` : AV_STATS ? 'avs
   + (STATE_STATS && county.cls ? `&class=${encodeURIComponent(county.cls)}` : '');
 // 11-Man, 8-Man or 6-Man only (Chuck, 2026-11-02), then State Stats one class at a time. A school we have no
 // class for shows only under All.
-const C_SIZES = [['', 'All'], ['11', '11-Man'], ['8', '8-Man'], ['6', '6-Man']];
-const sizeOfCls = c => /^[1-6]A$/.test(c || '') ? '11' : /^8-Man/.test(c || '') ? '8' : /^6-Man/.test(c || '') ? '6' : null;
+const C_SIZES = [['', 'All'], ['11', '11-Man'], ['8', '8-Man'], ['6', '6-Man']].filter(([k]) => !ST || !k || ST.classes.some(c => String(c[2]) === k));
+const sizeOfCls = c => ST ? String((ST.classes.find(x => x[1] === c) || [])[2] || '') || null : /^[1-6]A$/.test(c || '') ? '11' : /^8-Man/.test(c || '') ? '8' : /^6-Man/.test(c || '') ? '6' : null;
 const inCls = name => (!county.size || sizeOfCls(boardClassOf(name)) === county.size)
   && (!STATE_STATS || !county.cls || boardClassOf(name) === county.cls);
 // The toggle shows where the page has both kinds of schools: always statewide, and a county or league only if so.
@@ -85,7 +87,7 @@ const statsGame = e => ({id:e.id, date:e.date || '', wk:e.wk, updated:e.updated 
 let statsFile = null;
 function loadStatsFile(){
   loadRosterNames();
-  return statsFile || (statsFile = fetch(DATA + '/stats.json', {cache:'no-cache'})
+  return statsFile || (statsFile = dataFetch(DATA + '/stats.json', {cache:'no-cache'})
     .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(d => {
       if (!d || !Array.isArray(d.games) || !d.games.length) throw new Error('empty');
@@ -104,10 +106,10 @@ async function loadStats(api){
   const {fsM, fsdb} = api;
   const built = await loadStatsFile();
   const col = fsM.collection(fsdb, 'pressbox'), pub = fsM.where('public', '==', true);
-  listenStats(fsM, built ? fsM.query(col, pub, fsM.where('updated', '>', built)) : fsM.query(col, pub), () => {
+  listenStats(fsM, built ? fsM.query(col, pub, fsM.where('updated', '>', built)) : fsM.query(col, pub, ...stOnly(fsM)), () => {
     // Refused (the public + updated index isn't there yet): read every game instead, so nothing is stale.
     console.warn('Press Row Live: catch-up query refused, reading every game instead.');
-    listenStats(fsM, fsM.query(col, pub), null);
+    listenStats(fsM, fsM.query(col, pub, ...stOnly(fsM)), null);
   });
 }
 function listenStats(fsM, q, onRefused){
@@ -115,7 +117,7 @@ function listenStats(fsM, q, onRefused){
     const by = new Map((county.games || []).map(x => [x.id, x]));
     snap.docChanges().forEach(ch => {
       if (ch.type === 'removed') return;
-      const d = ch.doc, v = d.data(); if (!v || v.public !== true) return;
+      const d = ch.doc, v = d.data(); if (!v || v.public !== true || otherSt(v)) return;
       if (v.deleted || v.kind === 'score' || !v.json){ by.delete(d.id); return; }
       try { const x = JSON.parse(v.json); if (x.teams && ((x.plays && x.plays.length) || x.box)) by.set(d.id, Object.assign(x, {id:d.id})); } catch (e) {}
     });
@@ -133,7 +135,7 @@ const rosterBook = {map:null, busy:false};
 function loadRosterNames(){
   if (rosterBook.map || rosterBook.busy || typeof fetch !== 'function') return;
   rosterBook.busy = true;
-  fetch(DATA + '/rosters.json', {cache:'no-cache'}).then(r => r.ok ? r.json() : null)
+  dataFetch(DATA + '/rosters.json', {cache:'no-cache'}).then(r => r.ok ? r.json() : null)
     .then(d => { rosterBook.map = new Map(Object.entries((d && d.schools) || {})); statsArrived(); })
     .catch(() => { rosterBook.map = new Map(); });
 }
@@ -259,7 +261,7 @@ function fullNameOf(team, raw, played){
 /* ---------- the numbers ---------- */
 const seasonOf = x => fromYmd(gameWeek(x)).getFullYear();
 function countySeasons(){
-  const ys = new Set([new Date().getFullYear(), ...(STATE_STATS || AV_STATS || LG_STATS ? [] : [2025])]);   // 2025: Butler County's season leaderboard (25-stats2025.js)
+  const ys = new Set([new Date().getFullYear(), ...(ST || STATE_STATS || AV_STATS || LG_STATS ? [] : [2025])]);   // 2025: Butler County's season leaderboard (25-stats2025.js)
   (county.games || []).forEach(x => ys.add(seasonOf(x)));
   return [...ys].sort((a, b) => b - a);
 }
@@ -305,10 +307,10 @@ function countyStats(games){
   // Each team's own offense and, from the other side of the same games, what opponents did against it ('o' keys).
   const blank = c => Object.assign({name:c, gp:0, w:0, l:0, t:0, pf:0, pa:0, qf:[0, 0, 0, 0, 0], qa:[0, 0, 0, 0, 0], ot:false},
     zeros(T_KEYS), zeros(T_KEYS.map(k => 'o' + k)));
-  const teams = Object.fromEntries((STATE_STATS ? [] : GROUP).map(c => [c, blank(c)])), players = {};
+  const teams = Object.fromEntries((ALL_STATE ? [] : GROUP).map(c => [c, blank(c)])), players = {};
   // Whose side counts: in Butler County only its ten schools, by their proper names; statewide every school, one row
   // each however its name was typed (the first spelling seen names the row).
-  const names = {}, sideOf = n => STATE_STATS ? (outOfState(n) ? null : names[canonSchool(n)] || (names[canonSchool(n)] = n)) : groupOf(n);
+  const names = {}, sideOf = n => ALL_STATE ? (outOfState(n) ? null : names[canonSchool(n)] || (names[canonSchool(n)] = n)) : groupOf(n);
   const played = playedNames(games);
   for (const x of games){
     const g = gameNumbers(x); if (!g) continue;
@@ -421,7 +423,7 @@ function quarterCols(ot){
 // One shared setting, like the hidden games: only the admin's account can change it, and anyone can read it.
 // {passing:25} means a passer needs 25 attempts to be ranked when the table is sorted by RTG, CMP% or AVG.
 // Totals (yards, touchdowns) rank everyone, the way ESPN does it.
-const MINS_DOC = 'stat-minimums';
+const MINS_DOC = 'stat-minimums' + stTag;
 const statMins = {map:{}, api:null, unsub:null};
 const statMin = view => Math.max(0, +statMins.map[view] || 0);
 function watchStatMins(api){
@@ -444,7 +446,7 @@ async function saveStatMin(view, val){
   const {fsM, fsdb} = statMins.api;
   try {
     // Save first, then show it: a refused write must not leave the table ranked by a minimum nobody else sees.
-    await fsM.setDoc(fsM.doc(fsdb, 'pressbox', MINS_DOC), {owner:ADMIN_UID, updated:Date.now(), public:true, kind:'minimums',
+    await putDoc(fsM, fsM.doc(fsdb, 'pressbox', MINS_DOC), {owner:ADMIN_UID, updated:Date.now(), public:true, kind:'minimums',
       title:'Minimums to rank', json:JSON.stringify({views:map})});
     statMins.map = map; renderCounty();
     toast(n ? `Minimum saved: ${n} ${P_VIEWS[view].unit}` : 'Minimum removed');
@@ -486,7 +488,7 @@ function statTable(id, rows, cols, def, o){
     <tbody>${sorted.map((r, j) => `${j === firstShort ? `<tr class="nq-hd"><td colspan="${cols.length + 2}">${esc(o.shortLabel || 'Below the minimum')}</td></tr>` : ''}<tr class="${[o.hi && o.hi(r) && 'hi', q && !q(r) && 'nq'].filter(Boolean).join(' ')}"><td class="rk">${rk[j]}</td><td class="nm"><div class="cn-in">${o.name(r)}</div></td>
       ${cols.map((c, i) => `<td class="num${i === s.i ? ' on' : ''}">${esc(String(cell(c, r)))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
-const cMark = name => markFor({name, abbr:shortName(name), color:'#4A4B4D'}, 26);   // phones: 22 (1-head.html)
+const cMark = name => markFor({name, abbr:shortName(name), color:listColor(name) || '#4A4B4D'}, 26);   // phones: 22 (1-head.html)
 // "Will Quinn" -> "W. Quinn"; one-word names and numbers ("#12") stay as they are.
 const plShort = n => { const p = String(n).trim().split(/\s+/); return p.length < 2 || p[0].startsWith('#') ? n : `${p[0][0]}. ${p.slice(1).join(' ')}`; };
 // Statewide: every school in the season's games, once each, by the first spelling seen (as countyStats names them).
@@ -500,7 +502,7 @@ function stateTeamList(games){
 function renderCounty(){
   if (!ui.county) return;
   const box = $('#board'), v = county.view, tab = tabOf(v), games = countyGames();
-  const allLabel = STATE_STATS ? 'All Kansas Teams' : AV_STATS ? 'All AVCTL Teams' : LG_STATS ? `All ${LG.name} Teams` : 'All County Teams', allTeams = STATE_STATS ? stateTeamList(games) : GROUP;
+  const allLabel = STATE_STATS ? `All ${ST_LABEL} Teams` : AV_STATS ? 'All AVCTL Teams' : LG_STATS ? `All ${LG.name} Teams` : 'All County Teams', allTeams = STATE_STATS ? stateTeamList(games) : GROUP;
   const sizes = hasSizes(allTeams);
   if (!sizes) county.size = '';
   const teamList = allTeams.filter(inCls);

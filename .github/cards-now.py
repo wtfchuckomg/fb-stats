@@ -25,7 +25,7 @@ async (since) => {
     fsM.where('public', '==', true), fsM.where('updated', '>', since)));
   const out = [];
   snap.forEach(d => {
-    const v = d.data();
+    const v = d.data(); if (v.st) return;   // another state's game: no Kansas link page
     out.push({id:d.id, updated:v.updated || 0, kind:v.kind || '', deleted:!!v.deleted,
       card:v.card || null, teams:(() => { try { const x = JSON.parse(v.json || 'null'); return x && x.teams ? [x.teams.A.name, x.teams.H.name] : null; } catch (e) { return null; } })()});
   });

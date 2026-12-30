@@ -86,7 +86,7 @@ def rows_from_database():
         d = row.get('document')
         if not d: continue
         doc_id, f = d['name'].rsplit('/', 1)[-1], d.get('fields', {})
-        if f.get('deleted', {}).get('booleanValue') or f.get('kind', {}).get('stringValue') in NOT_GAMES or 'json' not in f: continue
+        if f.get('deleted', {}).get('booleanValue') or f.get('kind', {}).get('stringValue') in NOT_GAMES or 'json' not in f or 'st' in f: continue   # st: another state's game
         title, sub = card_of(doc_id, f, seed)
         if title: yield doc_id, title, sub
 

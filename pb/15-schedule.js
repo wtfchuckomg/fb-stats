@@ -85,6 +85,7 @@ const SCHEDULE_2026 = [   // [week, away, home]
 ];
 const SCHED_STAMP = Date.UTC(2026, 8, 14);
 function seedSchedule(){
+  if (ST) return;
   const lib = qsLib(); let added = false;
   const team = name => { const t = findTeam(name); return {name, abbr:(t && t.abbr) || shortName(name), color:(t && t.color) || '#4A4B4D'}; };
   SCHEDULE_2026.forEach(([w, A, H]) => {

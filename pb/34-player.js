@@ -33,7 +33,7 @@ async function startPlayerPage(){
 function shareAddress(){
   if (location.hostname !== 'football.pressrowlive.com' || location.pathname.startsWith('/p/')) return;
   const k = `${logoSlug(pTeam())}-${logoSlug(ppage.name)}`;
-  fetch(`${DATA}/p/${k}/`, {method:'HEAD'}).then(r => {
+  dataFetch(`${DATA}/p/${k}/`, {method:'HEAD'}).then(r => {
     if (!r.ok || location.pathname.startsWith('/p/')) return;
     if (!document.querySelector('base')){ const b = document.createElement('base'); b.href = '/'; document.head.prepend(b); }
     history.replaceState(null, '', `/p/${k}/`);

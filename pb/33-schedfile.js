@@ -12,7 +12,7 @@ const sched = {rows:null, stubs:null, byId:null, want:false, logos:-1};
 function loadSchedFile(){
   if (sched.want) return;
   sched.want = true;
-  fetch(DATA + '/schedule.json', {cache:'no-cache'}).then(r => r.ok ? r.json() : null).then(d => {
+  dataFetch(DATA + '/schedule.json', {cache:'no-cache'}).then(r => r.ok ? r.json() : null).then(d => {
     if (!d || !Array.isArray(d.games)) return;
     // A bye week ("OPEN" on KPreps) isn't a game: leave it off every schedule (Chuck, 2026-10-22).
     const bye = n => /^(open|bye)$/i.test(String(n || '').trim());
@@ -90,7 +90,7 @@ async function schedRemove(id){
   hideList.ids = ids; hideList.shown = shown; hiddenChanged();
   const {fsM, fsdb} = hideList.api;
   try {
-    await fsM.setDoc(fsM.doc(fsdb, 'pressbox', HIDE_DOC), {owner:ADMIN_UID, updated:Date.now(), public:true, kind:'hidden',
+    await putDoc(fsM, fsM.doc(fsdb, 'pressbox', HIDE_DOC), {owner:ADMIN_UID, updated:Date.now(), public:true, kind:'hidden',
       title:'Hidden from the scoreboards', json:JSON.stringify({ids:[...ids], shown:[...shown]})});
     if (!hideList.unsub) watchHidden(hideList.api);
     return true;

@@ -50,14 +50,14 @@ function seedTeamLibrary(){
 }
 
 /* ---------- sync: one document per account ---------- */
-const teamsDocId = () => 'teams-' + (sync.user ? sync.user.uid : '');
+const teamsDocId = () => `teams${stTag}-` + (sync.user ? sync.user.uid : '');
 let teamTimer = null;
 function syncTeams(delay = 700){
   if (!sync.user || !sync.api) return;
   clearTimeout(teamTimer);
   teamTimer = setTimeout(() => {
     const {fsM, fsdb} = sync.api;
-    fsM.setDoc(fsM.doc(fsdb, 'pressbox', teamsDocId()), {owner:sync.user.uid, updated:Date.now(), public:false, kind:'teams', json:JSON.stringify(teamLib())})
+    putDoc(fsM, fsM.doc(fsdb, 'pressbox', teamsDocId()), {owner:sync.user.uid, updated:Date.now(), public:false, kind:'teams', json:JSON.stringify(teamLib())})
       .catch(e => { sync.err = friendlySync(e); sync.state = 'error'; renderSync(); });
   }, delay);
 }
@@ -132,7 +132,7 @@ document.addEventListener('input', e => {
   const el = e.target; if (!el.id || !/^s-[AH]-name$/.test(el.id)) return;
   const s = el.id[2], t = findTeam(el.value), hint = $(`#s-${s}-lib`);
   // A school on the list but not saved as a team still brings its mascot.
-  if (!t){ if (hint) hint.textContent = ''; const mc = listMascot(el.value), f = $(`#s-${s}-mascot`); if (mc && f && !f.value) f.value = mc; return; }
+  if (!t){ if (hint) hint.textContent = ''; const mc = listMascot(el.value), f = $(`#s-${s}-mascot`); if (mc && f && !f.value) f.value = mc; const lc = listColor(el.value), cf = $(`#s-${s}-color`); if (lc && cf) cf.value = lc; return; }
   $(`#s-${s}-mascot`).value = t.mascot || listMascot(t.name) || '';
   $(`#s-${s}-abbr`).value = t.abbr || '';
   $(`#s-${s}-color`).value = t.color || '#1F4E9C';

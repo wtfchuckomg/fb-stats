@@ -8,8 +8,29 @@
    ================================================================ */
 const SITE = '__SITE__';
 const SITE_AV = SITE === 'avctl';
+/* Another state's football (football.pressrowlive.com/mo/ …; Chuck, 2026-12-30: "we eventually want all 50 states on
+   there"). Every state runs this same script from one file (build.py); its page hands over ST, the state's own schools,
+   classes and districts from pb/states/<st>.json. Kansas has no ST. A state's games are kept apart in the database by
+   `st` on each record, by a week that starts with the state ("mo:2026-08-25"), and by the state in shared record names. */
+const ST = window.ST || null;
+const SITE_ST = ST ? ST.st : '';
+const ST_LABEL = ST ? ST.label : 'Kansas';
+const stTag = SITE_ST ? '-' + SITE_ST : '';
+const stWeek = k => SITE_ST ? `${SITE_ST}:${k}` : k;
+const otherSt = d => !!d && (d.st || '') !== SITE_ST;                 // a record from another state's page
+const stOnly = fsM => SITE_ST ? [fsM.where('st', '==', SITE_ST)] : [];
+const stRec = o => { if (!SITE_ST || o.kind === 'user') return o;
+  const r = {...o, st:SITE_ST}; if (r.week) r.week = stWeek(r.week); if (r.kind === 'roster') r.kind += stTag; return r; };
+const putDoc = (fsM, ref, o) => fsM.setDoc(ref, stRec(o));
+const patchDoc = (fsM, ref, o) => fsM.updateDoc(ref, o.week ? {...o, week:stWeek(o.week)} : o);
+// The nightly files (season.json, ratings, schedules, playoff history) are Kansas's: a state's page has none of them.
+const dataFetch = (u, o) => ST ? Promise.resolve({ok:false, status:404, json:() => Promise.resolve(null)}) : fetch(u, o);
+const stClass = c => ST.classes.find(x => x[0] === c);
+const stClsTxt = n => n.replace(/^Class /, '<span class="st-w">Class </span>');   // a phone shows just the number
+const stGroup = s => `${ST.group} ${s.d}`;
+const stGroupSlug = (c, d) => `${stClass(c)[1]} ${ST.group} ${d}`.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 // The scorer's tools (shorthand, voice, imports, the spreadsheet) are a file of their own, named by build.py.
-const TRACKER_JS = '__TRACKER__';
+const TRACKER_JS = (ST ? '/' : '') + '__TRACKER__';
 const SITE_NAME = SITE_AV ? 'Ark Valley Chisholm Trail League statistics and leaders' : 'Press Row Live';
 const SITE_TITLE = SITE_AV ? 'AVCTL Stats' : 'Press Row Live';   // after the page's own name in a tab's title
 // Where the nightly files (season.json, stats.json, schedules, logos, game snapshots) live: stats/KMR builds
@@ -29,6 +50,15 @@ try {
     if (a && a.hostname === 'avctlstats.com' && !a.hash && localStorage.getItem('pressbox.admin') === '1') a.hash = 'admin';
   }, true));
 } catch (e) {}
+
+// A state's pages are the statewide ones: an address for a Kansas-only page becomes its statewide twin, or Home.
+if (ST) (function(){
+  const q = new URLSearchParams(location.search), to = new URLSearchParams();
+  const twin = {scores:'state', avctl:'state', stats:'statestats', avstats:'statestats'}, gone = ['bracket', 'brackets', 'matchup', 'playoffs', 'embed'];
+  q.forEach((v, k) => { if (!gone.includes(k)) to.set(twin[k] || k, v); });
+  const s = to.toString().replace(/=(?=&|$)/g, '');
+  if (s !== location.search.slice(1).replace(/=(?=&|$)/g, '')) history.replaceState(null, '', `${location.pathname}${s ? '?' + s : ''}${location.hash}`);
+})();
 
 // The AVCTL site has the league's pages only: any other page's address becomes its league twin before a part reads
 // the address, and the Game Tracker's becomes the home page (the site is for fans).

@@ -191,7 +191,7 @@ async function saveFlips(map){
   flips.map = map; renderBracket();
   const {fsM, fsdb} = flips.api;
   try {
-    await fsM.setDoc(fsM.doc(fsdb, 'pressbox', FLIPS_DOC), {owner:ADMIN_UID, updated:Date.now(), public:true, kind:'flips',
+    await putDoc(fsM, fsM.doc(fsdb, 'pressbox', FLIPS_DOC), {owner:ADMIN_UID, updated:Date.now(), public:true, kind:'flips',
       title:'Coin flips', json:JSON.stringify({flips:map})});
   } catch (e) { toast('Couldn’t save that. Sign in on the Game Tracker, then try again.'); }
 }
@@ -650,7 +650,7 @@ const BK_STATE_PAIRS = {2026:{'derby|mill-valley':'6A', 'bishop-carroll|blue-val
   'andale|jefferson-west':'3A', 'marysville|silver-lake':'2A', 'rossville|sterling':'1A', 'lincoln|oswego':'8M-I',
   'hanover|little-river':'8M-II', 'tescott|weskan':'6M'}};
 function titleTime(x){
-  if (!x || !x.teams || !x.teams.A || !x.teams.H || weekLabel(gameWeek(x)) !== 'State Championship') return '';
+  if (ST || !x || !x.teams || !x.teams.A || !x.teams.H || weekLabel(gameWeek(x)) !== 'State Championship') return '';
   const cls = (BK_STATE_PAIRS[gameDay(x).getFullYear()] || {})[[canonSchool(x.teams.A.name), canonSchool(x.teams.H.name)].sort().join('|')];
   return cls ? BK_STATE_TIME[cls] || '' : '';
 }
@@ -680,7 +680,7 @@ function bkSides(cls){
 // 2026-10-24: "On week 9 and beyond, we need to see what round it is"). Null for a regular-season game.
 const BK_ROUND_NAMES = ['First Round', 'Regional', 'Sectional', 'Sub-State', 'State Championship'];
 function bkGameInfo(x){
-  if (!x || !x.teams || !x.teams.A || !x.teams.H || gameDay(x) <= fromYmd(BK_WEEK8_END)) return null;
+  if (ST || !x || !x.teams || !x.teams.A || !x.teams.H || gameDay(x) <= fromYmd(BK_WEEK8_END)) return null;
   const pair = [canonSchool(x.teams.A.name), canonSchool(x.teams.H.name)].sort().join('|');
   // A title game is known from the year's list, not the pairings, which can be missing a class while the bracket loads.
   const tc = weekLabel(gameWeek(x)) === 'State Championship' && (BK_STATE_PAIRS[gameDay(x).getFullYear()] || {})[pair];
@@ -689,6 +689,7 @@ function bkGameInfo(x){
   return i ? {label:`${bkLabel(i.cls)} Playoffs · ${BK_ROUND_NAMES[i.r]}`, seed:n => i.seed[canonSchool(n)] || null} : null;
 }
 function bkSchedRefresh(){
+  if (ST) return false;
   const out = [], info = new Map();
   // Each playoff pairing's class, round and seeds, played or not, for the scoreboards (bkGameInfo).
   const note = (cls, r, a, b) => { if (a && b && !a.bye && !b.bye) info.set([canonSchool(a.name), canonSchool(b.name)].sort().join('|'),

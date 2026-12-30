@@ -94,7 +94,7 @@ function saveProfile(user){
   const key = `${user.uid}|${user.email}|${new Date().toDateString()}`;
   try { if (localStorage.getItem('pressbox.profile') === key) return; } catch (e) {}
   const {fsM, fsdb} = sync.api;
-  fsM.setDoc(fsM.doc(fsdb, 'pressbox', `user-${user.uid}`), {owner:user.uid, updated:Date.now(), public:false, kind:'user',
+  putDoc(fsM, fsM.doc(fsdb, 'pressbox', `user-${user.uid}`), {owner:user.uid, updated:Date.now(), public:false, kind:'user',
     email:user.email, name:user.displayName || '', json:'{}'})
     .then(() => { try { localStorage.setItem('pressbox.profile', key); } catch (e) {} }).catch(() => {});
 }
@@ -126,6 +126,7 @@ function listen(){
     snap.docChanges().forEach(ch => {
       if (ch.type === 'removed' || ch.doc.metadata.hasPendingWrites) return;
       const id = ch.doc.id, d = ch.doc.data(), local = db.games[id];
+      if (otherSt(d)) return;   // a game kept on another state's page
       if (id === teamsDocId()) return mergeTeams(d.json);        // the saved-teams library, not a game
       if (id === mySchoolsDocId() || d.kind === 'my-schools') return mergeMySchools(d.json);   // schools this scorer added, not a game
       if (id === HIDE_DOC || id === RECS_DOC || id === MINS_DOC || d.kind === 'user' || d.kind === 'roster' || d.kind === 'massey' || d.kind === 'flips') return;   // hidden games, team records, stat minimums, shared rosters, the old Massey lines, coin flips: not games
@@ -192,7 +193,7 @@ function shareCard(game){
 }
 // A game's link to share. On the site itself it's the preview page (/g/<id>/), which shows the game on social media
 // and sends people straight to it.
-const gameLink = id => location.hostname === 'football.pressrowlive.com'
+const gameLink = id => !ST && location.hostname === 'football.pressrowlive.com'
   ? `https://football.pressrowlive.com/g/${encodeURIComponent(id)}/` : `${location.origin}${location.pathname}?game=${encodeURIComponent(id)}`;
 
 function syncPush(game, delay = 700){
@@ -210,7 +211,7 @@ async function pushNow(id){
   const {fsM, fsdb} = sync.api;
   sync.pending++;
   try {
-    await fsM.setDoc(fsM.doc(fsdb, 'pressbox', id), {owner:sync.user.uid, updated:game.updated || Date.now(), public:!!game.share, week:gameWeek(game),
+    await putDoc(fsM, fsM.doc(fsdb, 'pressbox', id), {owner:sync.user.uid, updated:game.updated || Date.now(), public:!!game.share, week:gameWeek(game),
       title:`${game.teams.A.abbr} at ${game.teams.H.abbr}`, card:shareCard(game), json:JSON.stringify(game)});
     sync.err = ''; sync.failed.delete(id);
   } catch (e) { sync.err = friendlySync(e); sync.failed.add(id); }
@@ -229,7 +230,7 @@ function syncDelete(id){
   if (!sync.user || id === 'sample') return;
   clearTimeout(sync.timers[id]); delete sync.timers[id];
   const {fsM, fsdb} = sync.api;
-  fsM.setDoc(fsM.doc(fsdb, 'pressbox', id), {owner:sync.user.uid, updated:Date.now(), deleted:true, json:''})
+  putDoc(fsM, fsM.doc(fsdb, 'pressbox', id), {owner:sync.user.uid, updated:Date.now(), deleted:true, json:''})
     .catch(e => { sync.err = friendlySync(e); sync.state = 'error'; renderSync(); });
 }
 
@@ -324,13 +325,14 @@ async function startViewer(id){
   startViewer.unsub = fsM.onSnapshot(fsM.doc(fsdb, 'pressbox', id), snap => {
     const d = snap.exists() ? snap.data() : null;
     if (!d || d.deleted || (!d.public && !asAdmin)) return gone();
+    if (otherSt(d)) return SITE_AV ? gone() : location.replace(`/${d.st ? d.st + '/' : ''}${location.search}`);   // another state's game: its own page
     if (!d.public && !noted){ noted = true; toast('Private game: only you, as the admin, can see it'); }
     // On the site itself the address becomes the game's preview link (/g/<id>/), so copying it and posting it shows
     // this game on social media. Only once that page exists: a brand-new game's link stays ?game=, which previews
     // as the site. The base keeps the page's own links pointing at the site.
-    if (d.public && !SCHOOL_CAST && location.hostname === 'football.pressrowlive.com' && !location.pathname.startsWith('/g/') && !startViewer.checked){
+    if (d.public && !ST && !SCHOOL_CAST && location.hostname === 'football.pressrowlive.com' && !location.pathname.startsWith('/g/') && !startViewer.checked){
       startViewer.checked = true;
-      fetch(`${DATA}/g/${encodeURIComponent(id)}/`, {method:'HEAD'}).then(r => {
+      dataFetch(`${DATA}/g/${encodeURIComponent(id)}/`, {method:'HEAD'}).then(r => {
         if (!r.ok || location.pathname.startsWith('/g/')) return;
         if (!document.querySelector('base')){ const b = document.createElement('base'); b.href = '/'; document.head.prepend(b); }
         const tab = new URLSearchParams(location.search).get('tab');
@@ -400,7 +402,7 @@ async function startSchoolCast(school){
       ? `${QS_STATUS[q.per]}: ${T.A.name} ${+q.A || 0}, ${T.H.name} ${+q.H || 0}. Nobody kept stats on this game, so there’s no gamecast.`
       : `${T.A.name} at ${T.H.name}, ${dayShort(gameDay(q))}${q.time ? ' at ' + q.time : ''}. The gamecast starts here once someone keeps stats on the game.`);
   };
-  [now, prev].forEach(k => fsM.onSnapshot(fsM.query(fsM.collection(fsdb, 'pressbox'), fsM.where('public', '==', true), fsM.where('week', '==', k)), snap => {
+  [now, prev].forEach(k => fsM.onSnapshot(fsM.query(fsM.collection(fsdb, 'pressbox'), fsM.where('public', '==', true), fsM.where('week', '==', stWeek(k))), snap => {
     const docs = {};
     snap.forEach(d => { const v = d.data(); if (v.deleted || !v.json) return; try { const x = JSON.parse(v.json); if (x && x.teams) docs[d.id] = Object.assign(x, {id:d.id, _wk:k}); } catch (e) {} });
     weeks[k] = docs; pick();
@@ -422,7 +424,7 @@ function viewerTools(id, own){
   el.hidden = !mine;
   // Always the site's own address, never the current one: on a preview link the path is /g/<id>/, and that page
   // only bounces back here, so Edit built from it would send the scorer round in a circle.
-  const home = SITE_AV ? DATA + '/' : location.hostname === 'football.pressrowlive.com' || location.pathname.startsWith('/g/') ? '/' : location.pathname;
+  const home = SITE_AV ? DATA + '/' : !ST && (location.hostname === 'football.pressrowlive.com' || location.pathname.startsWith('/g/')) ? '/' : location.pathname;
   el.innerHTML = mine ? `<a class="abtn" href="${esc(home)}?edit=${encodeURIComponent(id)}">Edit</a>` : '';
 }
 function viewerMessage(msg){

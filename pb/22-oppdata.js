@@ -10,6 +10,7 @@
    ================================================================ */
 const OPP_STAMP = Date.UTC(2026, 8, 14, 18);
 function seedOppSchedule(){
+  if (ST) return;
   const lib = qsLib(); let added = false;
   // An earlier version loaded these from MaxPreps, which had some home teams and scores the wrong way round: those go.
   Object.values(lib).forEach(x => { if (x.id && x.id.startsWith('opp26-') && !x.deleted){ lib[x.id] = {id:x.id, kind:'score', deleted:true, updated:Date.now()}; added = true; } });

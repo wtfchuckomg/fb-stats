@@ -13,15 +13,15 @@ const boardParam = () => ui.av ? 'avctl' : ui.state ? 'state' : 'scores';
 // What each board is called, and which games it keeps.
 // A Butler County game: at least one of the county's schools is playing.
 const inBuco = x => !!x && !!x.teams && ['A', 'H'].some(s => x.teams[s] && COUNTY.some(n => canonSchool(n) === canonSchool(x.teams[s].name)));
-const boardName = () => ui.av ? 'AVCTL' : ui.state ? 'State' : 'BUCO';
+const boardName = () => ui.av ? 'AVCTL' : ST ? ST_LABEL : ui.state ? 'State' : 'BUCO';
 // Every game goes on the State and AVCTL boards: tracked, scored by hand or from KPreps, played or still to come.
 const onStateBoard = x => !!x;
-const SEASON_WEEKS = 13;   // nine regular-season weeks, then regionals, sectionals, sub-state and state
+const SEASON_WEEKS = REG_WEEKS + PLAYOFFS.length;   // nine regular-season weeks, then regionals, sectionals, sub-state and state
 const board = {err:'', seen:null, cls:new URLSearchParams(location.search).get('class') || '', lg:new URLSearchParams(location.search).get('lg') || ''};
 // The State Scoreboard one class at a time (Chuck, 2026-10-30): a game is in a class when either school is.
-const BOARD_CLASSES = ['6A', '5A', '4A', '3A', '2A', '1A', '8-Man I', '8-Man II', '6-Man'];
+const BOARD_CLASSES = ST ? ST.classes.map(c => c[1]) : ['6A', '5A', '4A', '3A', '2A', '1A', '8-Man I', '8-Man II', '6-Man'];
 // And one league at a time (Chuck, 2026-11-01), the same way: the list is the Leagues menu's, AVCTL first.
-const BOARD_LEAGUES = [{slug:'avctl', name:'AVCTL'}, ...LEAGUES.filter(l => lgDivs(l)[0] === l).map(l => ({slug:l.slug, name:lgPlain(l.name)}))];
+const BOARD_LEAGUES = [...(ST ? [] : [{slug:'avctl', name:'AVCTL'}]), ...LEAGUES.filter(l => lgDivs(l)[0] === l).map(l => ({slug:l.slug, name:lgPlain(l.name), cls:l.cls, short:l.short}))];
 const boardLeague = () => BOARD_LEAGUES.find(l => l.slug === board.lg) || null;
 function inBoardLeague(x){
   const l = ui.state && boardLeague(); if (!l) return true;
@@ -236,14 +236,14 @@ function storyLines(x, m, W, L, won, lost){
 // Last season's state champions, from playoffs/years/2025.json. A new list each year.
 const STORY_CHAMPS = {'Manhattan':'6A', 'Salina Central':'5A', 'Kapaun Mt Carmel':'4A', 'Andale':'3A', 'Nemaha Central':'2A', 'Sterling':'1A',
   'South Central':'8-Man I', 'Hanover':'8-Man II', 'Cunningham':'6-Man'};
-const storyChamp = n => { const k = canonSchool(n), hit = Object.keys(STORY_CHAMPS).find(c => canonSchool(c) === k); return hit ? STORY_CHAMPS[hit] : ''; };
+const storyChamp = n => { if (ST) return ''; const k = canonSchool(n), hit = Object.keys(STORY_CHAMPS).find(c => canonSchool(c) === k); return hit ? STORY_CHAMPS[hit] : ''; };
 // Every school's state titles (playoffs/records.json), for the title-game stories (Chuck, 2026-11-28: "last
 // title, repeating, first in school history"). Asked for the first time a title game's story is drawn.
 const storyTitles = {list:null, asked:false};
 function titleYears(name){
   if (!storyTitles.asked){
     storyTitles.asked = true;
-    fetch(DATA + '/playoffs/records.json', {cache:'no-cache'}).then(r => r.ok ? r.json() : null)
+    dataFetch(DATA + '/playoffs/records.json', {cache:'no-cache'}).then(r => r.ok ? r.json() : null)
       .then(d => { if (d && d.titles){ storyTitles.list = d.titles; renderScoreboard(); } }).catch(() => {});
   }
   if (!storyTitles.list) return null;
@@ -473,7 +473,7 @@ function railLeagues(){
 function boardRail(){
   if (!matchMedia('(min-width:1200px)').matches) return '';   // no room for it: drawn only when it shows
   const all = railLeagues(), I = homeIcons();
-  const table = l => allGames.list ? `<table class="rs-tbl"><thead><tr><th colspan="2"></th><th class="num">League</th><th class="num">Overall</th></tr></thead><tbody>${l.rows().map(o => `<tr><td class="rk">${cMark(o.name)}</td><td class="nm"><a class="tlink" href="?team=${encodeURIComponent(o.name)}">${esc(o.name)}</a></td>
+  const table = l => allGames.list ? `<table class="rs-tbl"><thead><tr><th colspan="2"></th><th class="num">${ST ? ST.group : 'League'}</th><th class="num">Overall</th></tr></thead><tbody>${l.rows().map(o => `<tr><td class="rk">${cMark(o.name)}</td><td class="nm"><a class="tlink" href="?team=${encodeURIComponent(o.name)}">${esc(o.name)}</a></td>
       <td class="num">${avRec(o.r.dw, o.r.dl, o.r.dt)}</td><td class="num">${esc((o.rec && o.rec.rec) || avRec(o.r.w, o.r.l, o.r.t))}</td></tr>`).join('')}</tbody></table>` : '';
   const quick = l => `<section class="hcard"><h2 class="h-rail">${homeIcon(I.link)}Quick Links</h2>
       <nav class="h-links" aria-label="Quick links">${l.map(([t, h, d]) => `<a href="${esc(h)}">${homeIcon(d)}${esc(t)}</a>`).join('')}</nav></section>`;
@@ -545,7 +545,7 @@ function renderScoreboard(){
   // Live games redraw the page every few seconds: the side bar stays put unless it changed, or its list would snap shut.
   const rail = boardRail(), oldRail = box.querySelector('.b-rail');
   box.innerHTML = `<div class="bd-grid"><div class="bd-col"><section class="bcard bhead"><div class="bhead-top"><h1 class="b-title">${boardName()} Scoreboard</h1>${ui.state ? `<div class="bfilters"><select class="c-sel bcls" id="blg" aria-label="League">
-      ${[{slug:'', name:'All leagues'}, ...BOARD_LEAGUES].map(l => `<option value="${esc(l.slug)}"${l.slug === board.lg ? ' selected' : ''}>${esc(l.name)}</option>`).join('')}</select><select class="c-sel bcls" id="bcls" aria-label="Class">
+      ${[{slug:'', name:ST ? `All ${ST.group.toLowerCase()}s` : 'All leagues'}, ...BOARD_LEAGUES.filter(l => !ST || !board.cls || l.cls === board.cls)].map(l => `<option value="${esc(l.slug)}"${l.slug === board.lg ? ' selected' : ''}>${esc(l.name)}</option>`).join('')}</select><select class="c-sel bcls" id="bcls" aria-label="Class">
       ${['', ...BOARD_CLASSES].map(c => `<option value="${esc(c)}"${c === board.cls ? ' selected' : ''}>${c ? esc(c) : 'All classes'}</option>`).join('')}</select></div>` : ''}</div>
     <div class="bweeks-wrap"><button type="button" class="bw-arrow" data-bscroll="-1" aria-label="Earlier weeks">${chev('M9 1L1 9l8 8')}</button>
       <div class="bweeks">${tabs}</div>
@@ -582,7 +582,9 @@ document.addEventListener('change', e => {
     return renderScoreboard();
   }
   if (!ui.board || (e.target.id !== 'bcls' && e.target.id !== 'blg')) return;
-  board[e.target.id === 'bcls' ? 'cls' : 'lg'] = e.target.value; history.pushState(null, '', boardUrl()); renderScoreboard();
+  board[e.target.id === 'bcls' ? 'cls' : 'lg'] = e.target.value;
+  if (ST && e.target.id === 'bcls' && board.cls && (boardLeague() || {}).cls !== board.cls) board.lg = '';   // a district of another class
+  history.pushState(null, '', boardUrl()); renderScoreboard();
 });
 // The final typed on a card: both boxes filled, then saved the same way as from a team page.
 function saveBoardFinal(){
