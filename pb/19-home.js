@@ -104,24 +104,7 @@ function homeBoard(only){
       <div class="ms-grid">${games.map(homeBoardGame).join('')}</div>
       <a class="ms-all" href="?${SITE_AV ? 'avctl' : 'state'}=${key}">Complete scoreboard</a></section>`;
 }
-// ---------- the home page in the new look: quick links, the banner, how to track, the scoreboard, the newest Gamecast, teams, leaders, standings ----------
-const homeRep = {};
-const homeReplay = x => { const k = `${x.id}|${x.updated}`; if (homeRep.k !== k){ homeRep.k = k; homeRep.r = replay(x); } return homeRep.r; };
-// The week's newest game kept play by play (live ones first), with its own Gamecast cards side by side
-function homeCast(){
-  const L = Object.entries(scores.docs || {}).map(([id, x]) => Object.assign(x, {id})).filter(x => x.teams && !x.box && (x.plays || []).length > 20 && !isHidden(x));
-  const x = L.map(x => [summary(x), x]).sort((a, b) => (b[0].live ? 1 : 0) - (a[0].live ? 1 : 0) || gameDay(b[1]) - gameDay(a[1]) || (b[1].updated || 0) - (a[1].updated || 0)).map(o => o[1])[0];
-  if (!x) return '';
-  const m = summary(x), lead = leadOf(m), href = `?game=${encodeURIComponent(x.id)}`, keep = [g, R];
-  let cards = '';
-  try { g = x; R = homeReplay(x); cards = `<div class="nc-col">${cardLinescore()}${cardLeaders()}</div>${cardCmp(false)}${wpShow(g) ? cardWinProb() : ''}`; } catch (e) { cards = ''; } finally { [g, R] = keep; }
-  if (!cards) return '';
-  cards = cards.replace(/<button([^>]*?) data-tab="(\w+)"([^>]*)>([\s\S]*?)<\/button>/g, (q, a, t, c, l) => `<a class="linkbtn2" href="${href}&tab=${t}">${l}</a>`);
-  const side = s => `<span class="nc-t${m.fin && lead && lead !== s ? ' lose' : ''}">${markFor(x.teams[s], 52)}<b>${esc(schoolName(x.teams[s].name))}</b><strong>${m.score[s]}</strong></span>`;
-  const day = gameDay(x).toLocaleDateString(undefined, {weekday:'short', month:'short', day:'numeric'});
-  return `<section class="nh-sec"><div class="nh-sh"><h2>Gamecast</h2><a href="${href}">Full Gamecast</a></div>
-    <a class="nc-hd" href="${href}">${side('A')}<span class="nc-st${m.live ? ' live' : ''}">${esc(m.status)}<small>${esc(day)}</small></span>${side('H')}</a><div class="nc-cards">${cards}</div></section>`;
-}
+// ---------- the home page in the new look: quick links, the banner, how to track, the scoreboard, teams, leaders, standings (no Gamecast: Chuck took it off) ----------
 const homeTable = (title, href, head, rows) => `<div><div class="nh-sh"><h2>${esc(title)}</h2><a href="${href}">More</a></div><table class="nh-t"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
 function homeTeams(){
   if (!allGames.list) return '';
@@ -165,7 +148,7 @@ function renderHome(){
         </ol>
         </section></div>
     <aside class="nh-right">${homeBoard()}<section class="hcard nh-gets"><h2 class="h-rail">${homeIcon(I.shield)}Every game you track gets</h2><dl>${gets.map(([t, d]) => `<dt>${t}</dt><dd>${d}</dd>`).join('')}</dl></section></aside></div>
-    ${part(homeCast)}${part(homeTeams)}${part(homeLeaders)}${part(homeStand)}
+    ${part(homeTeams)}${part(homeLeaders)}${part(homeStand)}
     <section class="nh-sec nh-modes"><div class="nh-sh"><h2>Ways to enter a play</h2></div><div class="h-modes">
           <div class="h-mode"><span class="h-tag">Fastest</span><h3>Shorthand</h3>
             <p>Type each play as one short line and press Enter. It’s built for a laptop in the press box: once you know it, you can keep up with a hurry-up offense. The line under the box shows how each play will read before you record it.</p>
