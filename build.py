@@ -50,6 +50,7 @@ PARTS_HTML = ['1-head.html', '1b-sitemenu.html', '1c-embed.html', '1d-skins.html
 # The script, in the order it has to run.
 PARTS_JS = [
     '0-site.js',         # which site this is (stats/KMR or AVCTLstats.com): first, so every part can ask
+    '0b-clean.js',      # bad language, starred out before it's saved
     '3-engine.js',       # a game is its plays; every score and stat is replayed from them
     '4-ui.js',           # scoreboard, field, play-entry pad
     '4b-quick.js',       # shorthand and plain-English play entry

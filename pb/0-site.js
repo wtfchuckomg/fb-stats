@@ -21,8 +21,8 @@ const otherSt = d => !!d && (d.st || '') !== SITE_ST;                 // a recor
 const stOnly = fsM => SITE_ST ? [fsM.where('st', '==', SITE_ST)] : [];
 const stRec = o => { if (!SITE_ST || o.kind === 'user') return o;
   const r = {...o, st:SITE_ST}; if (r.week) r.week = stWeek(r.week); if (r.kind === 'roster') r.kind += stTag; return r; };
-const putDoc = (fsM, ref, o) => fsM.setDoc(ref, stRec(o));
-const patchDoc = (fsM, ref, o) => fsM.updateDoc(ref, o.week ? {...o, week:stWeek(o.week)} : o);
+const putDoc = (fsM, ref, o) => fsM.setDoc(ref, stRec(cleanRec(o)));
+const patchDoc = (fsM, ref, o) => { o = cleanRec(o); return fsM.updateDoc(ref, o.week ? {...o, week:stWeek(o.week)} : o); };
 // The nightly files (season.json, ratings, schedules, playoff history) are Kansas's: a state's page has none of them.
 const dataFetch = (u, o) => ST ? Promise.resolve({ok:false, status:404, json:() => Promise.resolve(null)}) : fetch(u, o);
 const stClass = c => ST.classes.find(x => x[0] === c);
