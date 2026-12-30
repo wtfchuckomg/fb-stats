@@ -78,7 +78,7 @@ function startEmbed(){
 /* ---------- the admin's Embed button: the WordPress link for the page you're on ----------
    Only on the admin's devices (the same flag that shows Others). Each link is an embed/<page>/ address that
    .github/embeds.py writes; pasted on its own line in a WordPress post, it becomes this page in a box. */
-const EMBED_BASE = 'https://stats.kansasmediarankings.com/embed/';
+const EMBED_BASE = 'https://football.pressrowlive.com/embed/';
 const onAdminDevice = () => { try { return localStorage.getItem('pressbox.admin') === '1'; } catch (e) { return false; } };
 function embedChoices(){
   const q = new URLSearchParams(location.search), out = [];

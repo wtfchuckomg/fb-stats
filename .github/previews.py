@@ -17,7 +17,7 @@ import seo
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'g')
-SITE = 'https://stats.kansasmediarankings.com'
+SITE = 'https://football.pressrowlive.com'
 KEY = 'AIzaSyBnIdA4E1hhAOCIR51bjXHJKoAQ4kBIr3Q'   # the site's own public web key, already in index.html
 URL = f'https://firestore.googleapis.com/v1/projects/fb-stats-dc058/databases/(default)/documents:runQuery?key={KEY}'
 QUERY = {'structuredQuery': {'from': [{'collectionId': 'pressbox'}],

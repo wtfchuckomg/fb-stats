@@ -132,7 +132,7 @@ async function startBracket(){
   renderBracket();
   // On the site itself the address becomes the brackets' link card (po/?c=<class>), so the link people copy shows
   // the card and still opens this class. The base keeps the page's own links pointing at the site.
-  if (location.hostname === 'stats.kansasmediarankings.com' && !location.pathname.startsWith('/po/')){
+  if (location.hostname === 'football.pressrowlive.com' && !location.pathname.startsWith('/po/')){
     if (!document.querySelector('base')){ const b = document.createElement('base'); b.href = '/'; document.head.prepend(b); }
     history.replaceState(null, '', `/po/?c=${encodeURIComponent(bk.cls)}`);
   }

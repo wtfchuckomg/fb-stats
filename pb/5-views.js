@@ -214,7 +214,7 @@ function dlgShare(){
   const link = `${location.origin}${location.pathname}?game=${encodeURIComponent(g.id)}`;
   let body;
   if (g.sample) body = '<p class="hint">The sample game can’t go live. Start a real game and it goes live on its own.</p>';
-  else if (sync.state === 'unavailable') body = '<p class="hint">Live games work from your own site (stats.kansasmediarankings.com), where games sync to your Google account.</p>';
+  else if (sync.state === 'unavailable') body = '<p class="hint">Live games work from your own site (football.pressrowlive.com), where games sync to your Google account.</p>';
   else if (!sync.user) body = `<div class="acct"><div><b>Sign in to go live</b><p class="hint">A live game is read from your account, so sign in with Google first. Until then it stays on this device.</p></div>
     <button class="btn small primary" data-signin>Sign in with Google</button></div>`;
   else body = `<div class="acct"><div><b>${g.share ? 'Live on the scoreboard' : 'Private'}</b>

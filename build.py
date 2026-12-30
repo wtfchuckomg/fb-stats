@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build index.html for stats.kansasmediarankings.com out of the parts in pb/.
+"""Build index.html for football.pressrowlive.com out of the parts in pb/.
 
 The whole site is one file: the page, its styles and its entire script. That
 file is what GitHub Pages serves, so it is what gets committed — but editing

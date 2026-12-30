@@ -31,7 +31,7 @@ async function startPlayerPage(){
 // On the site itself the address becomes the player's preview link (/p/<school>-<name>/), so copying it and
 // posting it shows his card. Only once that page exists: a player added tonight keeps ?player= until the rebuild.
 function shareAddress(){
-  if (location.hostname !== 'stats.kansasmediarankings.com' || location.pathname.startsWith('/p/')) return;
+  if (location.hostname !== 'football.pressrowlive.com' || location.pathname.startsWith('/p/')) return;
   const k = `${logoSlug(pTeam())}-${logoSlug(ppage.name)}`;
   fetch(`${DATA}/p/${k}/`, {method:'HEAD'}).then(r => {
     if (!r.ok || location.pathname.startsWith('/p/')) return;

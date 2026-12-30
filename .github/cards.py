@@ -86,7 +86,7 @@ def draw_card(title, sub, out_path):
     d.line([(60, 152), (W - 60, 152)], fill=LINE, width=2)
     d.line([(60, y - 22), (W - 60, y - 22)], fill=LINE, width=2)
     if sub: d.text((60, H - 70), sub, font=font('bold', 32), fill=INK)
-    d.text((W - 60, H - 66), 'stats.kansasmediarankings.com', font=font('reg', 26), fill=MUTE, anchor='rm')
+    d.text((W - 60, H - 66), 'football.pressrowlive.com', font=font('reg', 26), fill=MUTE, anchor='rm')
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     im.save(out_path, optimize=True)
     return True
@@ -142,7 +142,7 @@ def draw_state_card(cls, sides, sub, out_path, year=2026):
         if scored: d.text((W - 80, y + 66), str(score), font=font('black', 80), fill=MUTE if dim else INK, anchor='rm')
         y += 160
     if sub: d.text((60, H - 56), sub, font=font('bold', 30), fill=INK, anchor='lm')
-    d.text((W - 60, H - 56), 'stats.kansasmediarankings.com', font=font('reg', 24), fill=MUTE, anchor='rm')
+    d.text((W - 60, H - 56), 'football.pressrowlive.com', font=font('reg', 24), fill=MUTE, anchor='rm')
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     im.save(out_path, optimize=True)
     return True

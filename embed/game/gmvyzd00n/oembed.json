@@ -2,10 +2,10 @@
   "version": "1.0",
   "type": "rich",
   "provider_name": "Kansas Media Stats",
-  "provider_url": "https://stats.kansasmediarankings.com",
+  "provider_url": "https://football.pressrowlive.com",
   "title": "Ellinwood at Moundridge",
   "width": 700,
   "height": 1000,
   "cache_age": 86400,
-  "html": "<iframe src=\"https://stats.kansasmediarankings.com/?game=gmvyzd00n&amp;embed=1\" width=\"700\" height=\"1000\" frameborder=\"0\" scrolling=\"yes\" title=\"Ellinwood at Moundridge - Kansas Media Stats\"></iframe>"
+  "html": "<iframe src=\"https://football.pressrowlive.com/?game=gmvyzd00n&amp;embed=1\" width=\"700\" height=\"1000\" frameborder=\"0\" scrolling=\"yes\" title=\"Ellinwood at Moundridge - Kansas Media Stats\"></iframe>"
 }

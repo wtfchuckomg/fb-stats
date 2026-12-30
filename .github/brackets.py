@@ -15,7 +15,7 @@ from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'po')
-SITE = 'https://stats.kansasmediarankings.com'
+SITE = 'https://football.pressrowlive.com'
 YEAR = 2026
 TITLE = f'{YEAR} Playoff Brackets'
 CLASSES = ['6A', '5A', '4A', '3A', '2A', '1A', '8-Man I', '8-Man II', '6-Man']

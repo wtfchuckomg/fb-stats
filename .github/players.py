@@ -15,7 +15,7 @@ from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'p')
-SITE = 'https://stats.kansasmediarankings.com'
+SITE = 'https://football.pressrowlive.com'
 W, H = cards.W, cards.H
 INK, MUTE, LINE, BLUE = cards.INK, cards.MUTE, cards.LINE, cards.BLUE
 
@@ -59,7 +59,7 @@ def draw(p, path):
     line = stat_line(p)
     d.line([(60, H - 130), (W - 60, H - 130)], fill=LINE, width=2)
     if line: d.text((60, H - 84), line, font=cards.fit(d, line, 'bold', 32, W - 60 - 470), fill=INK, anchor='lm')
-    d.text((W - 60, H - 84), 'stats.kansasmediarankings.com', font=cards.font('reg', 26), fill=MUTE, anchor='rm')
+    d.text((W - 60, H - 84), 'football.pressrowlive.com', font=cards.font('reg', 26), fill=MUTE, anchor='rm')
 
     os.makedirs(os.path.dirname(path), exist_ok=True)
     im.save(path, optimize=True)

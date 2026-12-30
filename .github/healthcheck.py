@@ -19,7 +19,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-KMR = os.environ.get('SITE', 'https://stats.kansasmediarankings.com')
+KMR = os.environ.get('SITE', 'https://football.pressrowlive.com')
 AV = 'https://avctlstats.com'
 LOAD_LIMIT = 20     # seconds until the page's content is there (a phone on a slow line is slower than this machine)
 DRAW_LIMIT = 1.5    # seconds for one redraw; the slow scoreboard took 8

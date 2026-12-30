@@ -15,7 +15,7 @@ sys.path.insert(0, str(REPO / '.github'))
 import previews
 
 STATE = REPO / '.github' / 'cards-state.json'
-SITE = os.environ.get('SITE', 'https://stats.kansasmediarankings.com')
+SITE = os.environ.get('SITE', 'https://football.pressrowlive.com')
 LOOKBACK_MS = 6 * 60 * 60 * 1000
 
 FETCH = r"""

@@ -14,7 +14,7 @@ import html
 import json
 from pathlib import Path
 
-SITE = 'https://stats.kansasmediarankings.com'
+SITE = 'https://football.pressrowlive.com'
 PAGES = [  # slug, title, the page's address, starting height
     ('buco-scoreboard', 'BUCO Scoreboard', '?scores', 900),
     ('buco-stats', 'BUCO Player Stats', '?stats', 1000),

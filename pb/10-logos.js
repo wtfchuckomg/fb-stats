@@ -3,7 +3,7 @@
    domain (picks.kansasmediarankings.com/logos/teams.json). A school
    with no logo there gets a monogram in its own team color.
    ================================================================ */
-// This site's own logos folder first (stats.kansasmediarankings.com/logos), then the Pick 'ems library for the rest.
+// This site's own logos folder first (football.pressrowlive.com/logos), then the Pick 'ems library for the rest.
 const LOGO_SRC = [{base:DATA ? `${DATA}/logos/` : 'logos/', list:[]}, {base:'https://picks.kansasmediarankings.com/logos/', list:[]}];
 const logoLib = {list:null, busy:false};   // list: every school from both, for the school-name suggestions
 const logoSlug = s => String(s || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
@@ -69,7 +69,7 @@ function schoolPicker(id, value, label){
 // then the logo lists, then, for a school neither knows, its own name in this site's logos folder. An address
 // that failed to load once is skipped from then on.
 const LOGO_MISS = new Set(), LOGO_GUESS = new Set();
-const STATS_LOGOS = 'https://stats.kansasmediarankings.com/logos/';
+const STATS_LOGOS = 'https://football.pressrowlive.com/logos/';
 function logoUrls(team){
   if (!team) return [];
   const keys = [logoSlug(team.name), logoSlug(team.abbr)].filter(Boolean), out = [];
@@ -96,7 +96,7 @@ function logoMiss(img){
 }
 const logoUrl = team => logoUrls(team)[0] || '';
 // This site's own logos have a small copy in logos/sm (.github/logos_sm.py), for anything shown 56 pixels or less.
-const smallLogo = u => String(u).replace(/^((?:https:\/\/stats\.kansasmediarankings\.com\/)?logos\/)(?!sm\/)([^/]+\.png)$/i, '$1sm/$2');
+const smallLogo = u => String(u).replace(/^((?:https:\/\/(?:football\.pressrowlive|stats\.kansasmediarankings)\.com\/)?logos\/)(?!sm\/)([^/]+\.png)$/i, '$1sm/$2');
 function teamMark(s, size){ return markFor(g.teams[s], size); }
 // Any team's mark, for places that show other games (the scoreboard).
 function markFor(t, size){

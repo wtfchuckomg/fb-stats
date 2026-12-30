@@ -2,10 +2,10 @@
   "version": "1.0",
   "type": "rich",
   "provider_name": "Kansas Media Stats",
-  "provider_url": "https://stats.kansasmediarankings.com",
+  "provider_url": "https://football.pressrowlive.com",
   "title": "Onaga Gamecast",
   "width": 700,
   "height": 1000,
   "cache_age": 86400,
-  "html": "<iframe src=\"https://stats.kansasmediarankings.com/?gamecast=onaga&amp;embed=1\" width=\"700\" height=\"1000\" frameborder=\"0\" scrolling=\"yes\" title=\"Onaga Gamecast - Kansas Media Stats\"></iframe>"
+  "html": "<iframe src=\"https://football.pressrowlive.com/?gamecast=onaga&amp;embed=1\" width=\"700\" height=\"1000\" frameborder=\"0\" scrolling=\"yes\" title=\"Onaga Gamecast - Kansas Media Stats\"></iframe>"
 }

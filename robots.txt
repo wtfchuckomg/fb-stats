@@ -3,4 +3,4 @@ Disallow: /embed/
 Disallow: /*?tracker
 Disallow: /*&open=
 
-Sitemap: https://stats.kansasmediarankings.com/sitemap.xml
+Sitemap: https://football.pressrowlive.com/sitemap.xml

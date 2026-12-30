@@ -7,7 +7,7 @@ import json, os
 from xml.sax.saxutils import escape
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SITE = 'https://stats.kansasmediarankings.com'
+SITE = 'https://football.pressrowlive.com'
 VIEWS = ['?scores', '?state', '?stats', '?stats=team', '?statestats', '?standings', '?teams', '?matchup',
          '?brackets', '?brackets&view=streak', '?brackets&view=home', '?brackets&view=alltime', '?brackets&view=titles']
 CLASSES = ['6A', '5A', '4A', '3A', '2A', '1A', '8M-I', '8M-II', '6M']

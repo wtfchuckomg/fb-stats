@@ -18,7 +18,7 @@ import json, os, subprocess, sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-SITE = os.environ.get('SITE', 'https://stats.kansasmediarankings.com')
+SITE = os.environ.get('SITE', 'https://football.pressrowlive.com')
 sys.path.insert(0, str(REPO / '.github'))
 
 # Runs inside the site's page. ?gamecast= is the page that sets up the database through viewerApi() and nothing

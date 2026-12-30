@@ -192,8 +192,8 @@ function shareCard(game){
 }
 // A game's link to share. On the site itself it's the preview page (/g/<id>/), which shows the game on social media
 // and sends people straight to it.
-const gameLink = id => location.hostname === 'stats.kansasmediarankings.com'
-  ? `https://stats.kansasmediarankings.com/g/${encodeURIComponent(id)}/` : `${location.origin}${location.pathname}?game=${encodeURIComponent(id)}`;
+const gameLink = id => location.hostname === 'football.pressrowlive.com'
+  ? `https://football.pressrowlive.com/g/${encodeURIComponent(id)}/` : `${location.origin}${location.pathname}?game=${encodeURIComponent(id)}`;
 
 function syncPush(game, delay = 700){
   // Another scorer's game (the admin editing it) goes back to them through saveForeign, a moment after each change.
@@ -328,7 +328,7 @@ async function startViewer(id){
     // On the site itself the address becomes the game's preview link (/g/<id>/), so copying it and posting it shows
     // this game on social media. Only once that page exists: a brand-new game's link stays ?game=, which previews
     // as the site. The base keeps the page's own links pointing at the site.
-    if (d.public && !SCHOOL_CAST && location.hostname === 'stats.kansasmediarankings.com' && !location.pathname.startsWith('/g/') && !startViewer.checked){
+    if (d.public && !SCHOOL_CAST && location.hostname === 'football.pressrowlive.com' && !location.pathname.startsWith('/g/') && !startViewer.checked){
       startViewer.checked = true;
       fetch(`${DATA}/g/${encodeURIComponent(id)}/`, {method:'HEAD'}).then(r => {
         if (!r.ok || location.pathname.startsWith('/g/')) return;
@@ -422,7 +422,7 @@ function viewerTools(id, own){
   el.hidden = !mine;
   // Always the site's own address, never the current one: on a preview link the path is /g/<id>/, and that page
   // only bounces back here, so Edit built from it would send the scorer round in a circle.
-  const home = SITE_AV ? DATA + '/' : location.hostname === 'stats.kansasmediarankings.com' || location.pathname.startsWith('/g/') ? '/' : location.pathname;
+  const home = SITE_AV ? DATA + '/' : location.hostname === 'football.pressrowlive.com' || location.pathname.startsWith('/g/') ? '/' : location.pathname;
   el.innerHTML = mine ? `<a class="abtn" href="${esc(home)}?edit=${encodeURIComponent(id)}">Edit</a>` : '';
 }
 function viewerMessage(msg){

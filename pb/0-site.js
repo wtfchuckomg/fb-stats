@@ -1,6 +1,6 @@
 /* ================================================================
    Which site this build is. The same parts build two sites:
-   stats.kansasmediarankings.com (kmr) and AVCTLstats.com (avctl), the
+   football.pressrowlive.com (kmr) and AVCTLstats.com (avctl), the
    AVCTL's own fans-only site. build.py writes the site's name in for
    __SITE__. The AVCTL site keeps no games of its own: it reads the
    same database and the same nightly files as stats/KMR, so anything
@@ -14,7 +14,7 @@ const SITE_NAME = SITE_AV ? 'Ark Valley Chisholm Trail League statistics and lea
 const SITE_TITLE = SITE_AV ? 'AVCTL Stats' : 'Kansas Media Stats';   // after the page's own name in a tab's title
 // Where the nightly files (season.json, stats.json, schedules, logos, game snapshots) live: stats/KMR builds
 // them, so the AVCTL site reads them from there.
-const DATA = SITE_AV ? 'https://stats.kansasmediarankings.com' : '';
+const DATA = SITE_AV ? 'https://football.pressrowlive.com' : '';
 // The AVCTL's pages live on their own site: stats/KMR's AVCTL links go there.
 const AV_SITE = 'https://avctlstats.com/';
 // The admin's devices, on the AVCTL site: a link there from the stats site carries #admin, which that browser keeps, and

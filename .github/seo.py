@@ -7,7 +7,7 @@ nothing to read until the data loads. Link-preview scrapers never ran the script
 """
 import html, json
 
-SITE = 'https://stats.kansasmediarankings.com'
+SITE = 'https://football.pressrowlive.com'
 CRAWLERS = ('googlebot|google-inspectiontool|storebot-google|adsbot-google|bingbot|duckduckbot|yandexbot|baiduspider'
             '|applebot|slurp|facebookexternalhit|twitterbot|linkedinbot|discordbot|slackbot')
 
