@@ -52,11 +52,12 @@ function renderBoard(){
   // The site's own name for the school ("Campus", not "Haysville Campus"), whatever the game was saved under.
   // The mascot in its own span, so a phone can drop it (Chuck, 2026-11-27: "on mobile, you can drop the mascot").
   const fullName = t => { const n = schoolName(t.name), mc = t.mascot || listMascot(t.name); return mc && !String(n).toLowerCase().endsWith(mc.toLowerCase()) ? `${esc(n)}<span class="st-masc"> ${esc(mc)}</span>` : esc(n); };
+  const nameTwo = t => { const n = String(schoolName(t.name)), mc = t.mascot || listMascot(t.name) || ''; return mc && !n.toLowerCase().endsWith(mc.toLowerCase()) ? `<div class="st-sch">${esc(n)}</div><div class="st-mas">${esc(mc)}</div>` : `<div class="st-mas only">${esc(n)}</div>`; };
   const side = s => {
     const has = !st.final && st.poss === s && st.phase !== 'kick';
     return `<div class="st-side ${s === 'H' ? 'home' : 'away'}${won && won !== s ? ' lose' : ''}" style="--tc:${esc(T[s].color)}">
-      <div class="st-logo">${teamMark(s, 64)}</div>
-      <div class="st-id"><div class="st-name">${ui.viewer ? `<a class="tlink" href="?team=${encodeURIComponent(schoolName(T[s].name))}">${fullName(T[s])}</a>` : fullName(T[s])}</div><div class="st-rec">${esc(recordText(T[s], s, !st.final, gameWeek(g), st.score) || (neutralGame(g) ? '' : s === 'A' ? 'Away' : 'Home'))}</div></div>
+      <div class="st-wm" aria-hidden="true">${teamMark(s, 380)}</div><div class="st-logo">${teamMark(s, 72)}</div>
+      <div class="st-id">${ui.viewer ? `<a class="tlink" href="?team=${encodeURIComponent(schoolName(T[s].name))}">${nameTwo(T[s])}</a>` : nameTwo(T[s])}<div class="st-rec">${esc(recordText(T[s], s, !st.final, gameWeek(g), st.score) || (neutralGame(g) ? '' : s === 'A' ? 'Away' : 'Home'))}</div></div>
       <div class="st-scorebox"><div class="st-score"><span>${st.score[s]}</span>${has ? '<span class="st-poss" title="Has the ball"></span>' : ''}${won === s ? '<i class="st-win" title="Won"></i>' : ''}</div>
         ${st.final ? '' : `<div class="st-tos" title="${st.to[s]} timeout${st.to[s] === 1 ? '' : 's'} left">${dots(s)}</div>`}</div></div>`;
   };

@@ -90,10 +90,21 @@ function adoptGame(id){
   }
   const o = (others.list || []).find(v => v.x.id === id);
   if (!o) return toast('That game isn’t loaded any more');
+  adoptCopy(id, o);
+}
+// ?edit=<id> of a game another scorer keeps, from the Edit button on its own page.
+async function editAnyone(id){
+  try {
+    const {fsM, fsdb} = sync.api, snap = await fsM.getDoc(fsM.doc(fsdb, 'pressbox', id)), d = snap.exists() ? snap.data() : null;
+    if (!d || d.deleted || !d.json) return toast('That game is no longer in the database');
+    adoptCopy(id, {x:Object.assign(JSON.parse(d.json), {id}), owner:d.owner || '', updated:d.updated || 0});
+  } catch (e) { toast('Couldn’t open that game. Check your connection and try again.'); }
+}
+function adoptCopy(id, o){
   let copy; try { copy = soundGame(JSON.parse(JSON.stringify(o.x))); } catch (e) { copy = null; }
   if (!copy) return toast('That game can’t be opened');
   copy.foreign = {uid:o.owner, base:o.updated || copy.updated || 0};
-  db.games[id] = copy; g = copy; resetUi(); setCurrent(); closeDialog(); refresh();
+  db.games[id] = copy; g = copy; resetUi(); ui.start = false; setCurrent(); closeDialog(); refresh();
   toast(`Editing ${scorerName(o.owner)}’s game`);
 }
 const scorerName = uid => `scorer ${String(uid || '').slice(0, 6)}`;

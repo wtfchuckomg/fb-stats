@@ -17,6 +17,18 @@ const SITE_TITLE = SITE_AV ? 'AVCTL Stats' : 'Kansas Media Stats';   // after th
 const DATA = SITE_AV ? 'https://stats.kansasmediarankings.com' : '';
 // The AVCTL's pages live on their own site: stats/KMR's AVCTL links go there.
 const AV_SITE = 'https://avctlstats.com/';
+// The admin's devices, on the AVCTL site: a link there from the stats site carries #admin, which that browser keeps, and
+// game pages then show an Edit link to the stats site's tracker. It is only a link: the tracker's sign-in decides.
+let AV_ADMIN = false;
+try {
+  if (SITE_AV){
+    if (location.hash === '#admin'){ localStorage.setItem('avctl.admin', '1'); history.replaceState(null, '', location.pathname + location.search); }
+    AV_ADMIN = localStorage.getItem('avctl.admin') === '1';
+  } else ['pointerdown', 'click'].forEach(ev => document.addEventListener(ev, e => {
+    const a = e.target.closest && e.target.closest('a[href]');
+    if (a && a.hostname === 'avctlstats.com' && !a.hash && localStorage.getItem('pressbox.admin') === '1') a.hash = 'admin';
+  }, true));
+} catch (e) {}
 
 // The AVCTL site has the league's pages only: any other page's address becomes its league twin before a part reads
 // the address, and the Game Tracker's becomes the home page (the site is for fans).

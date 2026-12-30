@@ -171,7 +171,7 @@ function listen(){
     }
     // ?edit=<id> on a device that didn't have the game yet: now it does, or the database says it isn't this account's.
     if (sync.editId && db.games[sync.editId]) openToEdit();
-    else if (sync.editId && !snap.metadata.fromCache){ sync.editId = null; toast('That game isn’t in your account'); }
+    else if (sync.editId && !snap.metadata.fromCache){ const id = sync.editId; sync.editId = null; if (ui.admin) editAnyone(id); else toast('That game isn’t in your account'); }
     if (ui.dlg === 'games') dlg().innerHTML = dlgGames();
     if (!sync.pending && !Object.keys(sync.timers).length && !sync.err) sync.state = 'on';
     renderSync();
@@ -342,7 +342,7 @@ async function startViewer(id){
     g = game; $('#tabs').hidden = false;
     // The admin sees every play's shorthand on a game's own page too (Chuck, 2026-11-28): that needs the tracker's reader.
     if (asAdmin && !ui.admin){ ui.admin = true; loadTracker(() => { if (typeof renderView === 'function') renderView(); }); }
-    refresh(); viewerTools(id, asAdmin && d.owner === ADMIN_UID);
+    refresh(); viewerTools(id, asAdmin);
     const [hi, lo] = R.st.score.H > R.st.score.A ? ['H', 'A'] : ['A', 'H'];   // the higher score first, like the link's preview
     document.title = `${schoolName(g.teams[hi].name)} ${R.st.score[hi]}, ${schoolName(g.teams[lo].name)} ${R.st.score[lo]} · ${SITE_TITLE}`;
   }, gone);
@@ -408,7 +408,8 @@ async function startSchoolCast(school){
   setInterval(pick, 60000);   // the school list arriving, or the day turning over
 }
 // On a game's own page: Edit, only for its scorer, signed in on the device where the game is kept, and for the
-// admin's own games on any of his devices (Chuck, 2026-11-01: a game saved on another device had no Edit here).
+// admin every game, whoever keeps it (Chuck, 2026-12-29: "I need to be able to edit all"). AVCTLstats.com has no sign-in:
+// there the admin's devices (AV_ADMIN, 0-site.js) get a link to the stats site's tracker, which checks who they are.
 // Everyone else just watches (the address bar has the link).
 function viewerTools(id, own){
   const el = $('#vbtns'); if (!el) return;
@@ -417,10 +418,11 @@ function viewerTools(id, own){
     const d = JSON.parse(localStorage.getItem(STORE) || 'null');
     mine = !!own || (localStorage.getItem('pressbox.scorer') === '1' && !!(d && d.games && d.games[id]));
   } catch (e) {}
+  if (SITE_AV) mine = AV_ADMIN;
   el.hidden = !mine;
   // Always the site's own address, never the current one: on a preview link the path is /g/<id>/, and that page
   // only bounces back here, so Edit built from it would send the scorer round in a circle.
-  const home = location.hostname === 'stats.kansasmediarankings.com' || location.pathname.startsWith('/g/') ? '/' : location.pathname;
+  const home = SITE_AV ? DATA + '/' : location.hostname === 'stats.kansasmediarankings.com' || location.pathname.startsWith('/g/') ? '/' : location.pathname;
   el.innerHTML = mine ? `<a class="abtn" href="${esc(home)}?edit=${encodeURIComponent(id)}">Edit</a>` : '';
 }
 function viewerMessage(msg){

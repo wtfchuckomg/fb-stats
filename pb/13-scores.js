@@ -254,7 +254,9 @@ function watchWeek(key){
 function shownWeek(){
   if (ui.week) return ui.week;
   if (g && !g.sample) return gameWeek(g);
-  return weekKey(Date.now());
+  // once the season is over, the scores open on its last week instead of an empty one
+  const k = weekKey(Date.now()), d = new Date(), y = d.getMonth() < 7 ? d.getFullYear() - 1 : d.getFullYear(), last = week1(y); last.setDate(last.getDate() + 84);
+  return k > ymd(last) && d < week1(y + 1) ? ymd(last) : k;
 }
 // Shared copies first; this device's own copy wins, since it's the working copy.
 // The admin's hidden games are left out, unless asked for (the admin's own view of a scoreboard); so are the
@@ -568,7 +570,7 @@ function renderScores(){
     <div class="sc-wrap"><div class="sc-list">${games.length ? games.map(scoreCard).join('') : `<div class="sc-empty">No games for ${esc(weekLabel(key))} yet.</div>`}</div>
       <button type="button" class="sc-arrow l" data-scroll="-1" aria-label="Earlier games" hidden>${chev('M9 1L1 9l8 8')}</button>
       <button type="button" class="sc-arrow r" data-scroll="1" aria-label="More games" hidden>${chev('M1 1l8 8-8 8')}</button></div>
-    <a class="sc-full" href="?${LG ? 'state' : league ? 'avctl' : 'scores'}=${key}">Full Scoreboard »</a>
+    <a class="sc-full" href="?${LG ? 'state' : league ? 'avctl' : 'scores'}=${key}">All Scores</a>
     ${ui.viewer ? '' : `<button type="button" class="sc-add" data-qs-new aria-label="Add a score from another game"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2v14M2 9h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>Score</span></button>`}</div>`;
   const sel = box.querySelector('#scweek');
   fitSelect(sel); sel.addEventListener('change', () => fitSelect(sel));
@@ -708,5 +710,6 @@ setInterval(() => {
   btn.addEventListener('click', e => { e.stopPropagation(); set(!bar.classList.contains('open')); });
   document.addEventListener('click', e => { if (bar.classList.contains('open') && !bar.contains(e.target)) set(false); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && bar.classList.contains('open')){ set(false); btn.focus(); } });
-  addEventListener('resize', () => { if (innerWidth > 640) set(false); });
+  document.addEventListener('click', e => { const d = $('#allst'); if (d && d.open && !d.contains(e.target)) d.open = false; }, true);
+  document.addEventListener('keydown', e => { const d = $('#allst'); if (e.key === 'Escape' && d && d.open){ d.open = false; d.querySelector('summary').focus(); } });
 })();
