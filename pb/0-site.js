@@ -35,7 +35,7 @@ const patchDoc = (fsM, ref, o) => { o = cleanRec(o); return fsM.updateDoc(ref, o
 // The nightly files (season.json, ratings, schedules, playoff history) are Kansas's: a state's page has none of them.
 const dataFetch = (u, o) => ST ? Promise.resolve({ok:false, status:404, json:() => Promise.resolve(null)}) : fetch(u, o);
 const stClass = c => ST.classes.find(x => x[0] === c);
-const stClsTxt = n => n.replace(/^Class /, '<span class="st-w">Class </span>');   // a phone shows just the number
+const stClsTxt = n => n.replace(/^(Class|Division) /, '<span class="st-w">$1 </span>');   // a phone shows just the number
 // A group is a number (District 5, Region 12) or a name of its own (Utah's 3A North, its 8-Player).
 const stGrp = d => typeof d === 'number' ? `${ST.group} ${d}` : d;
 const stGroup = s => stGrp(s.d);
