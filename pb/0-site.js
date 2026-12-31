@@ -36,8 +36,10 @@ const patchDoc = (fsM, ref, o) => { o = cleanRec(o); return fsM.updateDoc(ref, o
 const dataFetch = (u, o) => ST ? Promise.resolve({ok:false, status:404, json:() => Promise.resolve(null)}) : fetch(u, o);
 const stClass = c => ST.classes.find(x => x[0] === c);
 const stClsTxt = n => n.replace(/^Class /, '<span class="st-w">Class </span>');   // a phone shows just the number
-const stGroup = s => `${ST.group} ${s.d}`;
-const stGroupSlug = (c, d) => `${stClass(c)[1]} ${ST.group} ${d}`.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+// A group is a number (District 5, Region 12) or a name of its own (Utah's 3A North, its 8-Player).
+const stGrp = d => typeof d === 'number' ? `${ST.group} ${d}` : d;
+const stGroup = s => stGrp(s.d);
+const stGroupSlug = (c, d) => `${stClass(c)[1]} ${stGrp(d)}`.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 // The scorer's tools (shorthand, voice, imports, the spreadsheet) are a file of their own, named by build.py.
 const TRACKER_JS = (ST ? '/' : '') + '__TRACKER__';
 const SITE_NAME = SITE_AV ? 'Ark Valley Chisholm Trail League statistics and leaders' : 'Press Row Live';

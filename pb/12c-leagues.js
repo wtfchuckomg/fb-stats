@@ -15,8 +15,8 @@
      ?league=<slug>&lgstats=team    team stats
    ================================================================ */
 // A state's groups are its districts, class by class.
-const LEAGUES = ST ? ST.classes.flatMap(([c, name]) => [...new Set(ST.schools.filter(s => s.c === c).map(s => s.d))].sort((a, b) => a - b)
-  .map(d => ({slug:stGroupSlug(c, d), name:`${name} ${ST.group} ${d}`, short:`${ST.group} ${d}`, cls:name, teams:ST.schools.filter(s => s.c === c && s.d === d).map(s => s.n)}))) : [
+const LEAGUES = ST ? ST.classes.flatMap(([c, name]) => [...new Set(ST.schools.filter(s => s.c === c).map(s => s.d))].sort((a, b) => typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b)))
+  .map(d => ({slug:stGroupSlug(c, d), name:d === name ? name : `${name} ${stGrp(d)}`, short:typeof d === 'number' || d === name ? stGrp(d) : `${name} ${d}`, cls:name, teams:ST.schools.filter(s => s.c === c && s.d === d).map(s => s.n)}))) : [
   {slug:'big-east-league', name:"Big East League", teams:["Hiawatha", "Holton", "Jefferson West", "Nemaha Central", "Perry-Lecompton", "Riley County", "Rossville", "Royal Valley", "Sabetha", "Silver Lake", "St Marys"]},
   {slug:'cnc-league', name:"CNC League", teams:["Baxter Springs", "Columbus", "Frontenac", "Galena", "Girard", "Riverton", "St Mary's Colgan"]},
   {slug:'centennial-league', name:"Centennial League", teams:["Emporia", "Hayden", "Junction City", "Manhattan", "Topeka High", "Washburn Rural"]},

@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Utah Football · Press Row Live</title>
+<!-- the preview card when a link to the site is shared (Facebook, iMessage, X, Slack…); page.png is 1200x630 -->
+<meta name="description" content="Live Utah high school football: scores, play-by-play, box scores and stats.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Press Row Live">
+<meta property="og:title" content="Utah Football · Press Row Live">
+<meta property="og:description" content="Live Utah high school football: scores, play-by-play, box scores and stats.">
+<meta property="og:url" content="https://football.pressrowlive.com/ut/">
+<meta property="og:image" content="https://football.pressrowlive.com/page-plain.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Press Row Live">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Utah Football · Press Row Live">
+<meta name="twitter:description" content="Live Utah high school football: scores, play-by-play, box scores and stats.">
+<meta name="twitter:image" content="https://football.pressrowlive.com/page-plain.png">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" type="image/png" href="/img/0492f96e6475.png">
+<link rel="apple-touch-icon" href="/img/908387a2138f.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Roboto+Condensed:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="/states-78c0b89a52.css">
+<script>
+/* ?embed=1: the page is running inside someone else's page (the Times-Gazette
+   runs it in an iframe). Flag it here, in the head, so the site's own chrome
+   never paints before it is taken off. */
+try { if (new URLSearchParams(location.search).has('embed')) document.documentElement.className += ' is-embed'; } catch (e) {}
+</script>
+<script>
+/* The site's look: ESPN's, flat white cards on gray. One look, the same on every device, applied before the
+   page paints. An embedded page stays plain: it lives inside someone else's. */
+(function(){
+  if (new URLSearchParams(location.search).has('embed')) return;
+  var ua = navigator.userAgent || '';
+  window.KMS_DEVICE = /iPhone|iPod/.test(ua) ? 'iphone' : /Android.*Mobile/i.test(ua) ? 'android' : 'other';
+  window.KMS_SKIN = 'espn';
+  document.documentElement.setAttribute('data-skin', 'espn');
+})();
+</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+<script>
+/* Dark or light, known before the first paint: what the person picked, else what the device is set to. */
+const darkNow = () => document.documentElement.dataset.theme === 'dark';
+function setTheme(t){ document.documentElement.dataset.theme = t; document.querySelector('meta[name="theme-color"]').content = t === 'dark' ? '#1A1C20' : '#FFFFFF'; nameLook(); }
+function nameLook(){ const b = document.getElementById('lookbtn'); if (b) b.title = b.ariaLabel = darkNow() ? 'Turn off dark mode' : 'Turn on dark mode'; }
+document.addEventListener('DOMContentLoaded', nameLook);
+{ const inside = /is-embed/.test(document.documentElement.className);   // inside someone else's page: always light
+  const kept = () => { try { return localStorage.getItem('pressbox.look') || ''; } catch (e) { return ''; } };
+  const t = new URLSearchParams(location.search).get('look') || kept(), mq = matchMedia('(prefers-color-scheme:dark)');
+  setTheme(inside ? 'light' : t === 'dark' || t === 'light' ? t : mq.matches ? 'dark' : 'light');
+  mq.addEventListener('change', e => { if (!kept() && !inside){ setTheme(e.matches ? 'dark' : 'light'); if (typeof redrawAll === 'function') redrawAll(); } }); }
+</script>
+
+<div class="topbar"><div class="top-in">
+  <div class="sitebar sites"><button type="button" class="dots" id="sitemenu-btn" aria-label="Kansas Media sites" aria-expanded="false" aria-controls="sitelinks"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="0" y="0" width="4" height="4" rx="1"/><rect x="7" y="0" width="4" height="4" rx="1"/><rect x="14" y="0" width="4" height="4" rx="1"/><rect x="0" y="7" width="4" height="4" rx="1"/><rect x="7" y="7" width="4" height="4" rx="1"/><rect x="14" y="7" width="4" height="4" rx="1"/><rect x="0" y="14" width="4" height="4" rx="1"/><rect x="7" y="14" width="4" height="4" rx="1"/><rect x="14" y="14" width="4" height="4" rx="1"/></svg></button><nav class="sitelinks" id="sitelinks" aria-label="Kansas Media sites">
+      <a class="sitelink" href="https://kansasmediarankings.com/">Media Rankings</a>
+      <a class="sitelink" href="https://picks.kansasmediarankings.com">Pick 'Em</a>
+      <a class="sitelink" href="https://kansasmediarankings.com/helmets.html">Helmets</a>
+    </nav></div>
+  <a class="mark" href="?home" aria-label="Press Row Live home"><img class="mk-l" src="/img/2080456c066e.png" alt="Press Row Live" width="83" height="40"><img class="mk-d" src="/img/6f61b601605d.png" alt="Press Row Live" width="83" height="40"></a>
+  <div class="top-r"><div class="navlive">
+      <div class="livebadge" id="livebadge" hidden></div>
+      <div class="vbtns" id="vbtns" hidden></div>
+    </div>
+    <div class="navtools">
+      <span id="sync"></span>
+      <div class="abtns">
+        <button class="abtn" data-open="share" id="sharebtn">Share</button>
+        <button class="abtn" data-open="games">Games</button>
+        <button class="abtn" data-open="teams">Teams</button>
+        <button class="abtn" data-open="others" id="othersbtn" hidden>Others</button>
+        <button class="abtn" data-open="setup">Setup</button>
+        <button class="abtn" data-open="lines">Line score</button>
+        <button class="abtn" data-box-pop id="boxpopbtn" hidden>Edit</button>
+      </div>
+    </div>
+    <button type="button" class="lookbtn" id="lookbtn" aria-label="Dark or light"><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.900v2.6M2.500 12h2.600M18.900 12h2.600M5.300 5.300l1.800 1.800M16.900 16.900l1.800 1.800M18.700 5.300l-1.800 1.800M7.100 16.900l-1.800 1.800"/></svg><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.300A8.300 8.300 0 0 1 9.700 4a8.300 8.300 0 1 0 10.300 10.300z"/></svg></button>
+    <details class="allst" id="allst"><summary>States<svg viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></summary><nav class="allst-m" aria-label="States"><a href="/?home">Kansas</a><a href="/mo/?home">Missouri</a><a href="?home" class="on" aria-current="page">Utah</a></nav></details>
+  </div>
+</div></div>
+<nav class="navbar" aria-label="Press Row Live pages">
+  <div class="navbar-in">
+    <div class="navlinks">
+      <a class="navlink" data-nav="home" href="?home">Home</a>
+      <button type="button" class="navlink navdrop" data-nav="state" id="nav-state" aria-haspopup="true" aria-expanded="false" aria-controls="nav-state-menu">Utah<svg viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+      <a class="navlink" data-nav="tracker" id="nav-tracker" href="?tracker">Game Tracker</a>
+    </div>
+    <div class="navmenu" id="nav-state-menu" role="menu" aria-label="Utah" hidden>
+      <a role="menuitem" data-menu="state" href="?state">Scoreboard</a>
+      <a role="menuitem" data-menu="standings" href="?standings">Standings</a>
+      <a role="menuitem" data-menu="sstats" href="?statestats">Player Stats</a>
+      <a role="menuitem" data-menu="steam" href="?statestats=team">Team Stats</a>
+      <a role="menuitem" data-menu="teams" href="?teams">Teams</a>
+    </div>
+  </div>
+</nav>
+<div class="scores" id="scores" hidden></div>
+<nav class="lgtabs" id="lgtabs" aria-label="Sections">
+  <a href="?state" data-lgtab="scores"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M3.5 10h17M9.5 10v9"/></svg><span>Scores</span></a>
+  <a href="?standings" data-lgtab="standings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19V11M12 19V5M18 19v-6"/></svg><span>Standings</span></a>
+  <a href="?home" data-lgtab="gamecast" id="lgtab-gc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l7 2.6v5.4c0 4.3-2.9 7.6-7 9-4.1-1.4-7-4.7-7-9V6.1z"/></svg><span>Gamecast</span></a>
+  <a href="?tracker" data-lgtab="tracker"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5l4 4L9 19H5v-4z"/></svg><span>Tracker</span></a>
+</nav>
+<div class="sample" id="sample" hidden>
+  <span>This is a sample game with made-up teams and plays, so you can see how it works.</span>
+  <button type="button" data-open="new">Start a real game</button>
+</div>
+<div class="foreign" id="foreign" hidden></div>
+<header class="strip" id="sb"></header>
+<nav class="gtabs" id="tabs" aria-label="Game sections">
+  <div class="gtabs-in" role="tablist">
+    <button class="gtab" role="tab" data-tab="gamecast">Gamecast</button>
+    <button class="gtab" role="tab" data-tab="box">Box Score</button>
+    <button class="gtab" role="tab" data-tab="pbp">Play-by-Play</button>
+    <button class="gtab" role="tab" data-tab="team">Team Stats</button>
+    <button class="gtab gtab-print" type="button" data-print-game>Print</button>
+  </div>
+</nav>
+<main class="gc">
+  <section class="card pad" id="pad" aria-label="Record the next play"></section>
+  <div class="gc-view" id="view"></div>
+  <aside class="gc-rail" id="rail" aria-label="Game leaders and team stats"></aside>
+</main>
+<main class="start" id="start" hidden></main>
+<main class="board" id="board" hidden></main>
+<dialog id="dlg"></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>window.ST={"st":"ut","label":"Utah","opener":-14,"weeks":9,"rounds":["Playoffs Week 1","Playoffs Week 2","Playoffs Week 3","Playoffs Week 4","Playoffs Week 5"],"group":"Region","classes":[["6","6A",11],["5","5A",11],["4","4A",11],["3","3A",11],["2","2A",11],["1","1A",11],["0","8-Player",8]],"schools":[{"n":"Alta","c":"5","d":6,"m":"Hawks","col":["#111111","#A7ADB5"],"a":[],"l":"alta.png"},{"n":"Altamont","c":"0","d":"8-Player","m":"Longhorns","col":["#C8202F","#FFFFFF"],"a":[],"l":"altamont.png"},{"n":"American Fork","c":"6","d":3,"m":"Cavemen","col":["#C8202F","#FFFFFF"],"a":[],"l":"american-fork.png"},{"n":"American Leadership Academy","c":"2","d":"North","m":"Eagles","col":["#14264B","#C8202F"],"a":["ALA"],"l":"american-leadership-academy.png"},{"n":"Bear River","c":"4","d":11,"m":"Bears","col":["#C8202F","#FFFFFF"],"a":[],"l":"bear-river.png"},{"n":"Beaver","c":"1","d":"South","m":"Beavers","col":["#1F4FB4","#FFFFFF"],"a":[],"l":"beaver.png"},{"n":"Ben Lomond","c":"3","d":"North","m":"Scots","col":["#C8202F","#0E7C86"],"a":[],"l":"ben-lomond.png"},{"n":"Bingham","c":"6","d":2,"m":"Miners","col":["#1F4FB4","#FFFFFF"],"a":[],"l":"bingham.png"},{"n":"Bonneville","c":"5","d":5,"m":"Lakers","col":["#14264B","#E9B52B"],"a":[],"l":"bonneville.png"},{"n":"Bountiful","c":"5","d":6,"m":"Braves","col":["#C8202F","#8A9099"],"a":[],"l":"bountiful.png"},{"n":"Box Elder","c":"5","d":5,"m":"Bees","col":["#56288A","#FFFFFF"],"a":[],"l":"box-elder.png"},{"n":"Brighton","c":"5","d":6,"m":"Bengals","col":["#1F4FB4","#E8681A"],"a":[],"l":"brighton.png"},{"n":"Canyon View","c":"3","d":"South","m":"Falcons","col":["#0E7C86","#111111"],"a":[],"l":"canyon-view.png"},{"n":"Carbon","c":"3","d":"South","m":"Dinos","col":["#1F4FB4","#FFFFFF"],"a":[],"l":"carbon.png"},{"n":"Cedar","c":"3","d":"South","m":"Reds","col":["#C8202F","#E9B52B"],"a":[],"l":"cedar.png"},{"n":"Cedar Valley","c":"6","d":2,"m":"Aviators","col":["#C8202F","#74182B"],"a":[],"l":"cedar-valley.png"},{"n":"Clearfield","c":"5","d":5,"m":"Falcons","col":["#157A3C","#FFFFFF"],"a":[],"l":"clearfield.png"},{"n":"Copper Hills","c":"6","d":2,"m":"Grizzlies","col":["#14264B","#157A3C"],"a":[],"l":"copper-hills.png"},{"n":"Corner Canyon","c":"6","d":3,"m":"Chargers","col":["#14264B","#A7ADB5"],"a":[],"l":"corner-canyon.png"},{"n":"Cottonwood","c":"4","d":10,"m":"Colts","col":["#111111","#E9B52B"],"a":[],"l":"cottonwood.png"},{"n":"Crimson Cliffs","c":"4","d":9,"m":"Mustangs","col":["#14264B","#1F4FB4"],"a":[],"l":"crimson-cliffs.png"},{"n":"Cyprus","c":"5","d":4,"m":"Pirates","col":["#1F4FB4","#E9B52B"],"a":[],"l":"cyprus.png"},{"n":"Davis","c":"6","d":1,"m":"Darts","col":["#E8681A","#E9B52B"],"a":[],"l":"davis.png"},{"n":"Deer Creek","c":"4","d":8,"m":"Riverhawks","col":["#14264B","#A7ADB5"],"a":[],"l":"deer-creek.png"},{"n":"Delta","c":"2","d":"South","m":"Rabbits","col":["#C8202F","#A7ADB5"],"a":[],"l":"delta.png"},{"n":"Deseret Peak","c":"4","d":11,"m":"Golden Eagles","col":["#111111","#C5B06B"],"a":[]},{"n":"Desert Hills","c":"4","d":9,"m":"Thunder","col":["#111111","#E9B52B"],"a":[],"l":"desert-hills.png"},{"n":"Dixie","c":"4","d":9,"m":"Flyers","col":["#1F4FB4","#FFFFFF"],"a":[],"l":"dixie.png"},{"n":"Duchesne","c":"1","d":"North","m":"Eagles","col":["#14264B","#FFFFFF"],"a":[],"l":"duchesne.png"},{"n":"East","c":"4","d":10,"m":"Leopards","col":["#C8202F","#FFFFFF"],"a":[],"l":"east.png"},{"n":"Emery","c":"2","d":"South","m":"Spartans","col":["#111111","#E9B52B"],"a":[],"l":"emery.png"},{"n":"Enterprise","c":"1","d":"South","m":"Wolves","col":["#1F4FB4","#E9B52B"],"a":[],"l":"enterprise.png"},{"n":"Escalante","c":"0","d":"8-Player","m":"Moquis","col":["#C8202F","#111111"],"a":[],"l":"escalante.png"},{"n":"Farmington","c":"6","d":1,"m":"Phoenix","col":["#0E7C86","#FFFFFF"],"a":[],"l":"farmington.png"},{"n":"Fremont","c":"5","d":5,"m":"Silver Wolves","col":["#1F4FB4","#A7ADB5"],"a":[],"l":"fremont.png"},{"n":"Grand County","c":"2","d":"South","m":"Red Devils","col":["#C8202F","#FFFFFF"],"a":["Grand"],"l":"grand-county.png"},{"n":"Granger","c":"5","d":4,"m":"Lancers","col":["#C8202F","#1F4FB4"],"a":[],"l":"granger.png"},{"n":"Grantsville","c":"3","d":"North","m":"Cowboys","col":["#C8202F","#111111"],"a":[],"l":"grantsville.png"},{"n":"Green Canyon","c":"4","d":11,"m":"Wolves","col":["#0E7C86","#FFFFFF"],"a":[],"l":"green-canyon.png"},{"n":"Gunnison Valley","c":"1","d":"North","m":"Bulldogs","col":["#1F4FB4","#FFFFFF"],"a":[],"l":"gunnison-valley.png"},{"n":"Herriman","c":"6","d":2,"m":"Mustangs","col":["#74182B","#14264B"],"a":[],"l":"herriman.png"},{"n":"Highland","c":"4","d":10,"m":"Rams","col":["#111111","#FFFFFF"],"a":[],"l":"highland.png"},{"n":"Hillcrest","c":"5","d":4,"m":"Huskies","col":["#157A3C","#FFFFFF"],"a":[],"l":"hillcrest.png"},{"n":"Hunter","c":"5","d":4,"m":"Wolverines","col":["#14264B","#8A9099"],"a":[],"l":"hunter.png"},{"n":"Hurricane","c":"4","d":9,"m":"Tigers","col":["#C8202F","#111111"],"a":[],"l":"hurricane.png"},{"n":"Jordan","c":"4","d":10,"m":"Beetdiggers","col":["#74182B","#8A9099"],"a":[],"l":"jordan.png"},{"n":"Juab","c":"3","d":"South","m":"Wasps","col":["#74182B","#E9B52B"],"a":[],"l":"juab.png"},{"n":"Juan Diego","c":"4","d":10,"m":"Soaring Eagle","col":["#14264B","#A7ADB5"],"a":["Juan Diego Catholic"],"l":"juan-diego.png"},{"n":"Judge Memorial","c":"2","d":"North","m":"Bulldogs","col":["#C8202F","#E9B52B"],"a":["Judge Memorial Catholic"],"l":"judge-memorial.png"},{"n":"Kanab","c":"1","d":"South","m":"Cowboys","col":["#C8202F","#FFFFFF"],"a":[],"l":"kanab.png"},{"n":"Kearns","c":"5","d":4,"m":"Cougars","col":["#157A3C","#E9B52B"],"a":[],"l":"kearns.png"},{"n":"Layton","c":"6","d":1,"m":"Lancers","col":["#14264B","#6CA9DC"],"a":[],"l":"layton.png"},{"n":"Lehi","c":"6","d":3,"m":"Pioneers","col":["#56288A","#FFFFFF"],"a":[],"l":"lehi.png"},{"n":"Logan","c":"3","d":"North","m":"Grizzlies","col":["#74182B","#E9B52B"],"a":[],"l":"logan.png"},{"n":"Lone Peak","c":"6","d":3,"m":"Knights","col":["#74182B","#111111"],"a":[],"l":"lone-peak.png"},{"n":"Manti","c":"3","d":"South","m":"Templars","col":["#C8202F","#FFFFFF"],"a":[],"l":"manti.png"},{"n":"Maple Mountain","c":"5","d":7,"m":"Golden Eagles","col":["#74182B","#E9B52B"],"a":[],"l":"maple-mountain.png"},{"n":"Milford","c":"0","d":"8-Player","m":"Tigers","col":["#C8202F","#FFFFFF"],"a":[],"l":"milford.png"},{"n":"Millard","c":"1","d":"North","m":"Eagles","col":["#1F4FB4","#FFFFFF"],"a":[],"l":"millard.png"},{"n":"Monticello","c":"0","d":"8-Player","m":"Buckaroos","col":["#E8681A","#111111"],"a":[],"l":"monticello.png"},{"n":"Monument Valley","c":"0","d":"8-Player","m":"Cougars","col":["#56288A","#E9B52B"],"a":[],"l":"monument-valley.png"},{"n":"Morgan","c":"3","d":"North","m":"Trojans","col":["#74182B","#FFFFFF"],"a":[],"l":"morgan.png"},{"n":"Mountain Crest","c":"4","d":11,"m":"Mustangs","col":["#1F4FB4","#FFFFFF"],"a":[],"l":"mountain-crest.png"},{"n":"Mountain Ridge","c":"6","d":2,"m":"Sentinels","col":["#C8202F","#FFFFFF"],"a":[],"l":"mountain-ridge.png"},{"n":"Mountain View","c":"4","d":8,"m":"Bruins","col":["#C8202F","#E9B52B"],"a":[],"l":"mountain-view.png"},{"n":"Murray","c":"4","d":10,"m":"Spartans","col":["#E8681A","#111111"],"a":[],"l":"murray.png"},{"n":"North Sanpete","c":"3","d":"South","m":"Hawks","col":["#C8202F","#FFFFFF"],"a":[],"l":"north-sanpete.png"},{"n":"North Sevier","c":"1","d":"North","m":"Wolves","col":["#14264B","#C8202F"],"a":[],"l":"north-sevier.png"},{"n":"North Summit","c":"1","d":"North","m":"Braves","col":["#56288A","#E9B52B"],"a":[],"l":"north-summit.png"},{"n":"Northridge","c":"5","d":5,"m":"Knights","col":["#74182B","#A7ADB5"],"a":[],"l":"northridge.png"},{"n":"Ogden","c":"3","d":"North","m":"Tigers","col":["#E8681A","#111111"],"a":[],"l":"ogden.png"},{"n":"Olympus","c":"5","d":6,"m":"Titans","col":["#157A3C","#8A9099"],"a":[],"l":"olympus.png"},{"n":"Orem","c":"5","d":7,"m":"Tigers","col":["#1F4FB4","#E9B52B"],"a":[],"l":"orem.png"},{"n":"Panguitch","c":"0","d":"8-Player","m":"Bobcats","col":["#1F4FB4","#6CA9DC"],"a":[],"l":"panguitch.png"},{"n":"Park City","c":"4","d":8,"m":"Miners","col":["#C8202F","#FFFFFF"],"a":[],"l":"park-city.png"},{"n":"Parowan","c":"1","d":"South","m":"Rams","col":["#1F4FB4","#E9B52B"],"a":[],"l":"parowan.png"},{"n":"Payson","c":"5","d":7,"m":"Lions","col":["#157A3C","#A7ADB5"],"a":[],"l":"payson.png"},{"n":"Pine View","c":"4","d":9,"m":"Panthers","col":["#74182B","#111111"],"a":[],"l":"pine-view.png"},{"n":"Pleasant Grove","c":"5","d":7,"m":"Vikings","col":["#1F4FB4","#FFFFFF"],"a":[],"l":"pleasant-grove.png"},{"n":"Providence Hall","c":"2","d":"North","m":"Patriots","col":["#C8202F","#FFFFFF"],"a":[],"l":"providence-hall.png"},{"n":"Provo","c":"4","d":8,"m":"Bulldogs","col":["#157A3C","#FFFFFF"],"a":[],"l":"provo.png"},{"n":"Rich","c":"0","d":"8-Player","m":"Rebels","col":["#1F4FB4","#A7ADB5"],"a":[],"l":"rich.png"},{"n":"Richfield","c":"3","d":"South","m":"Wildcats","col":["#1F4FB4","#C8202F"],"a":[],"l":"richfield.png"},{"n":"Ridgeline","c":"4","d":11,"m":"Riverhawks","col":["#14264B","#157A3C"],"a":[],"l":"ridgeline.png"},{"n":"Riverton","c":"6","d":2,"m":"Silverwolves","col":["#56288A","#111111"],"a":[],"l":"riverton.png"},{"n":"Roy","c":"5","d":5,"m":"Royals","col":["#111111","#E9B52B"],"a":[],"l":"roy.png"},{"n":"Saint Joseph","c":"0","d":"8-Player","m":"Jayhawks","col":["#157A3C","#E9B52B"],"a":["St. Joseph"],"l":"saint-joseph.png"},{"n":"Salem Hills","c":"4","d":8,"m":"Skyhawks","col":["#14264B","#0E7C86"],"a":[],"l":"salem-hills.png"},{"n":"San Juan","c":"2","d":"South","m":"Broncos","col":["#1F4FB4","#E9B52B"],"a":[],"l":"san-juan.png"},{"n":"Sky View","c":"4","d":11,"m":"Bobcats","col":["#1F4FB4","#E9B52B"],"a":[],"l":"sky-view.png"},{"n":"Skyline","c":"4","d":10,"m":"Eagles","col":["#14264B","#E9B52B"],"a":[],"l":"skyline.png"},{"n":"Skyridge","c":"6","d":3,"m":"Falcons","col":["#E8681A","#8A9099"],"a":[],"l":"skyridge.png"},{"n":"Snow Canyon","c":"4","d":9,"m":"Warriors","col":["#14264B","#157A3C"],"a":[],"l":"snow-canyon.png"},{"n":"South Sevier","c":"2","d":"South","m":"Rams","col":["#C8202F","#FFFFFF"],"a":[],"l":"south-sevier.png"},{"n":"South Summit","c":"2","d":"North","m":"Wildcats","col":["#157A3C","#FFFFFF"],"a":[],"l":"south-summit.png"},{"n":"Spanish Fork","c":"5","d":7,"m":"Dons","col":["#C8202F","#8A9099"],"a":[],"l":"spanish-fork.png"},{"n":"Springville","c":"5","d":7,"m":"Red Devils","col":["#1F4FB4","#C8202F"],"a":[],"l":"springville.png"},{"n":"Stansbury","c":"4","d":11,"m":"Stallions","col":["#1F4FB4","#111111"],"a":[],"l":"stansbury.png"},{"n":"Summit Academy","c":"2","d":"North","m":"Bears","col":["#14264B","#E9B52B"],"a":[],"l":"summit-academy.png"},{"n":"Syracuse","c":"6","d":1,"m":"Titans","col":["#1F4FB4","#157A3C"],"a":[],"l":"syracuse.png"},{"n":"Taylorsville","c":"5","d":4,"m":"Warriors","col":["#1F4FB4","#E9B52B"],"a":[],"l":"taylorsville.png"},{"n":"Timpanogos","c":"4","d":8,"m":"Timberwolves","col":["#14264B","#157A3C"],"a":[],"l":"timpanogos.png"},{"n":"Timpview","c":"5","d":7,"m":"Thunderbirds","col":["#1F4FB4","#E8681A"],"a":[],"l":"timpview.png"},{"n":"Tooele","c":"4","d":11,"m":"Buffaloes","col":["#56288A","#FFFFFF"],"a":[],"l":"tooele.png"},{"n":"Uintah","c":"4","d":8,"m":"Utes","col":["#C8202F","#FFFFFF"],"a":[],"l":"uintah.png"},{"n":"UMA Camp Williams","c":"0","d":"8-Player","m":"Marauders","col":["#4A4B4D","#FFFFFF"],"a":["Utah Military Academy Camp Williams","Utah Military Academy - Camp Williams"],"l":"uma-camp-williams.png"},{"n":"UMA Hill Field","c":"0","d":"8-Player","m":"Thunderbirds","col":["#C8202F","#1F4FB4"],"a":["Utah Military Academy Hill Field","Utah Military Academy - Hill Field"],"l":"uma-hill-field.png"},{"n":"Union","c":"3","d":"North","m":"Cougars","col":["#111111","#E9B52B"],"a":[],"l":"union.png"},{"n":"USDB","c":"0","d":"8-Player","m":"Eagles","col":["#E9B52B","#FFFFFF"],"a":["Utah Schools for the Deaf and the Blind"],"l":"usdb.png"},{"n":"Viewmont","c":"5","d":6,"m":"Vikings","col":["#C8202F","#E9B52B"],"a":[],"l":"viewmont.png"},{"n":"Wasatch","c":"4","d":8,"m":"Wasps","col":["#111111","#E9B52B"],"a":[],"l":"wasatch.png"},{"n":"Water Canyon","c":"0","d":"8-Player","m":"Wildcats","col":["#1F4FB4","#E8681A"],"a":[],"l":"water-canyon.png"},{"n":"Weber","c":"6","d":1,"m":"Warriors","col":["#C8202F","#111111"],"a":[],"l":"weber.png"},{"n":"West","c":"5","d":4,"m":"Panthers","col":["#C8202F","#111111"],"a":[],"l":"west.png"},{"n":"West Field","c":"5","d":5,"m":"Longhorns","col":["#E8681A","#FFFFFF"],"a":[],"l":"west-field.png"},{"n":"West Jordan","c":"5","d":4,"m":"Jaguars","col":["#1F4FB4","#111111"],"a":[],"l":"west-jordan.png"},{"n":"Westlake","c":"6","d":2,"m":"Thunder","col":["#14264B","#E9B52B"],"a":[],"l":"westlake.png"},{"n":"Whitehorse","c":"0","d":"8-Player","m":"Raiders","col":["#111111","#E9B52B"],"a":[],"l":"whitehorse.png"},{"n":"Woods Cross","c":"5","d":6,"m":"Wildcats","col":["#1F4FB4","#C8202F"],"a":[],"l":"woods-cross.png"}]}</script>
+<script src="/states-4f45a84ac3.js"></script>

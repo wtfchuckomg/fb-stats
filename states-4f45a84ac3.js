@@ -21,16 +21,27 @@ const otherSt = d => !!d && (d.st || '') !== SITE_ST;                 // a recor
 const stOnly = fsM => SITE_ST ? [fsM.where('st', '==', SITE_ST)] : [];
 const stRec = o => { if (!SITE_ST || o.kind === 'user') return o;
   const r = {...o, st:SITE_ST}; if (r.week) r.week = stWeek(r.week); if (r.kind === 'roster') r.kind += stTag; return r; };
-const putDoc = (fsM, ref, o) => fsM.setDoc(ref, stRec(o));
-const patchDoc = (fsM, ref, o) => fsM.updateDoc(ref, o.week ? {...o, week:stWeek(o.week)} : o);
+/* Between seasons (Chuck, 2026-12-30: "keep any game from now until August as private unless marked public … to prevent a
+   wrong game from going into the system"): a new game, pasted box score, import or typed-in score is private until
+   someone marks it public, stays private when it goes final, and its rosters aren't shared. The boards, stats and records
+   read public games only. Set the dates again next winter. */
+const QUIET_FROM = new Date(2026, 11, 30).getTime(), QUIET_UNTIL = new Date(2027, 7, 1).getTime();
+const quietNow = () => { const t = Date.now(); return t >= QUIET_FROM && t < QUIET_UNTIL; };
+const quietGame = x => !!x && (x.created || 0) >= QUIET_FROM && x.created < QUIET_UNTIL;   // made between seasons
+const publicBox = on => `<label style="display:flex;align-items:center;gap:8px;margin-top:10px;font:500 14px/1.3 var(--sans)"><input type="checkbox" id="s-public"${on ? ' checked' : ''}> Make this game public: on the scoreboard and in the stats and records</label>`;
+const markedPublic = () => !!($('#s-public') && $('#s-public').checked);
+const putDoc = (fsM, ref, o) => fsM.setDoc(ref, stRec(cleanRec(o)));
+const patchDoc = (fsM, ref, o) => { o = cleanRec(o); return fsM.updateDoc(ref, o.week ? {...o, week:stWeek(o.week)} : o); };
 // The nightly files (season.json, ratings, schedules, playoff history) are Kansas's: a state's page has none of them.
 const dataFetch = (u, o) => ST ? Promise.resolve({ok:false, status:404, json:() => Promise.resolve(null)}) : fetch(u, o);
 const stClass = c => ST.classes.find(x => x[0] === c);
 const stClsTxt = n => n.replace(/^Class /, '<span class="st-w">Class </span>');   // a phone shows just the number
-const stGroup = s => `${ST.group} ${s.d}`;
-const stGroupSlug = (c, d) => `${stClass(c)[1]} ${ST.group} ${d}`.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+// A group is a number (District 5, Region 12) or a name of its own (Utah's 3A North, its 8-Player).
+const stGrp = d => typeof d === 'number' ? `${ST.group} ${d}` : d;
+const stGroup = s => stGrp(s.d);
+const stGroupSlug = (c, d) => `${stClass(c)[1]} ${stGrp(d)}`.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 // The scorer's tools (shorthand, voice, imports, the spreadsheet) are a file of their own, named by build.py.
-const TRACKER_JS = (ST ? '/' : '') + 'tracker-01b7210b7b.js';
+const TRACKER_JS = (ST ? '/' : '') + 'tracker-60d752fc04.js';
 const SITE_NAME = SITE_AV ? 'Ark Valley Chisholm Trail League statistics and leaders' : 'Press Row Live';
 const SITE_TITLE = SITE_AV ? 'AVCTL Stats' : 'Press Row Live';   // after the page's own name in a tab's title
 // Where the nightly files (season.json, stats.json, schedules, logos, game snapshots) live: stats/KMR builds
@@ -73,6 +84,58 @@ if (SITE_AV) (function(){
   const s = to.toString().replace(/=(?=&|$)/g, '');
   if (s !== location.search.slice(1)) history.replaceState(null, '', `${location.pathname}${s ? '?' + s : ''}${location.hash}`);
 })();
+/* ================================================================
+   Bad language (Chuck, 2026-12-30): starred out as it's typed and
+   again as it's saved, so none of it reaches anyone else.
+   Whole words only, so Hancock, Dickson and Scunthorpe are safe, and
+   a word that can be somebody's last name is never on the list: Dick,
+   Cock, Cox, Butts, Weiner, Hooker, Gay, Dyke, Coon, Prick, Hoe,
+   Boner, Kuntz, Fuchs, Phuc, Bich, Cumming, Crapp, Hell, Ball.
+   ================================================================ */
+const BAD_END = '(?:s|es|ed|er|ers|in|ing|y)?';
+const BAD_WORDS = new RegExp('^(?:' + [
+  '(?:mother|mutha|mofo)*f+u+c+k+\\w*', '\\w*(?:mother|bull|clust\\w*|dumb|un)f+u+c+k+\\w*', 'f+c+k+' + BAD_END, 'f+u+k+(?:ed|er|ers|in|ing)', 'p+h+u+c+k+' + BAD_END, 'mofos?', 'stfu', 'gtfo', 'milfs?',
+  '(?:bull|horse|dip|dumb|ape|bat|chicken)?s+h+i+t+(?:s|ty|tier|tiest|ted|ting|ter|ters|head|heads|hole|holes|face|bag|bags|show|show\\w*)?',
+  '(?:dumb|jack|smart|fat|bad|hard|lard|kick|half|wise)?a+s+s+(?:hole|holes|wipe|wipes|hat|hats|clown|clowns|face)', '(?:dumb|jack|smart|fat|bad|lard)a+s+s+(?:es)?', 'a+s+s+(?:es)?',
+  '(?:son\\w*)?b+i+t+c+h+(?:es|ed|in|ing|y|ass)?', 'b+i+a+t+c+h+(?:es)?', 'c+u+n+t+(?:s|y)?', 'twats?', 'p+u+s+s+(?:y|ies)', 'c+o+c+k+s+u+c+k\\w*', 'd+i+c+k+(?:head|heads|wad|wads|less|face|sucker|suckers)', 'cum(?:shot|shots|dump\\w*|slut\\w*)',
+  'b+a+s+t+a+r+d+s?', 'w+h+o+r+e+s?', 's+l+u+t+(?:s|ty)?', 'd+o+u+c+h+e+(?:s|bag|bags)?', 'w+a+n+k+(?:er|ers|ing)', 'j+a+c+k+o+f+f', 'jerkoffs?', 'blowjobs?', 'handjobs?', 'rimjobs?', 'dildos?', 'penis(?:es)?', 'vaginas?', 't+i+t+(?:s|ties)', 'boob(?:s|ies)', 'jizz\\w*', 'porn\\w*', 'rapists?', 'raped?', 'p+i+s+s+(?:ed|es|ing|er)?', '(?:god)?d+a+m+n+(?:ed|it)?', 'goddam', 'crap(?:py)?',
+  'n+i+g+g+(?:a+|a+s|a+z|e+r+|e+r+s|uh)', 'fag(?:s|got|gots|gy)?', 'k+y+k+e+s?', 'wetbacks?', 'beaners?', 'chinks?', 'trann(?:y|ies)', 'retard(?:s|ed)?', 'towelheads?', 'ragheads?'
+].join('|') + ')$');
+const BAD_SPACED = /(^|[^\p{L}\d])(f[\s._*-]+u[\s._*-]+c[\s._*-]+k|s[\s._*-]+h[\s._*-]+i[\s._*-]+t|c[\s._*-]+u[\s._*-]+n[\s._*-]+t|n[\s._*-]+i[\s._*-]+g[\s._*-]+g[\s._*-]+[ea][\s._*-]*r?)(?![\p{L}\d])/giu;
+// f*ck, sh!t, b1tch, a$$: signs and digits read as letters only inside a word, never at its end, so "SH17" stays a yard line.
+const BAD_SIGNS = {'@':'a', '$':'s', '!':'i', '|':'i', '1':'i', '0':'o', '3':'e'};
+function badWord(w){
+  const s = w.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  if (BAD_WORDS.test(s)) return true;
+  if (/^(?:f[*#@!]+(?:c?k)\w*|s[*#]+i?t|sh[*#]+t?|b[*#]+(?:t?ch)\w*|c[*#]+nt|n[*#]+(?:ger|ga)s?|a\$\$(?:hole)?)$/.test(s)) return true;
+  if (!/[@$!|103]/.test(s) || !/[a-z].*[a-z]/.test(s)) return false;
+  const t = s.replace(/^[!|]+|[!|]+$/g, '').replace(/[@$]|(?<=[a-z@$])[!|103](?=[a-z@$])/g, c => BAD_SIGNS[c]);
+  return /^[a-z]+$/.test(t) && BAD_WORDS.test(t);
+}
+const stars = w => '*'.repeat([...w].length);
+const cleanText = s => String(s).replace(BAD_SPACED, (m, a, w) => a + stars(w)).replace(/[\p{L}\d@$!|*#]+/gu, (w, i, all) => w.length > 2 && badWord(w) && !(/^ass$/i.test(w) && /^['’]t/i.test(all.slice(i + 3))) ? stars(w) : w);
+// Every piece of text inside a record. The game itself travels as text in `json`, so that is opened and closed again.
+function cleanDeep(v, k){
+  if (typeof v === 'string'){
+    if (k === 'json' && /^[{[]/.test(v)){ try { const o = JSON.parse(v), c = cleanDeep(o); return c === o ? v : JSON.stringify(c); } catch (e) { return v; } }
+    return k === 'id' || k === 'owner' || k === 'logo' ? v : cleanText(v);
+  }
+  if (!v || typeof v !== 'object' || (!Array.isArray(v) && Object.getPrototypeOf(v) !== Object.prototype)) return v;
+  let out = v;
+  for (const q of Object.keys(v)){ const n = cleanDeep(v[q], q), nq = Array.isArray(v) ? q : cleanText(q);
+    if (n !== v[q] || nq !== q){ if (out === v) out = Array.isArray(v) ? [...v] : {...v}; if (nq !== q) delete out[q]; out[nq] = n; } }
+  return out;
+}
+const cleanRec = o => o.kind === 'user' ? o : cleanDeep(o);
+// Typed text is cleaned the moment it's entered (Enter, a button, or leaving the box), before anything reads it.
+function cleanBoxes(){
+  let hit = false;
+  document.querySelectorAll('input:not([type]),input[type="text"],textarea').forEach(b => { if (b.readOnly || !b.value) return; const c = cleanText(b.value); if (c !== b.value){ b.value = c; hit = true; b.dispatchEvent(new Event('input', {bubbles:true})); } });
+  if (hit && typeof toast === 'function') toast('Bad language was taken out');
+}
+addEventListener('click', cleanBoxes, true);
+addEventListener('change', cleanBoxes, true);
+addEventListener('keydown', e => { if (e.key === 'Enter') cleanBoxes(); }, true);
 /* ================================================================
    Engine. A game is its setup plus an ordered list of plays; every
    score, down, spot and stat is derived by replaying that list, so
@@ -1766,7 +1829,7 @@ function dlgSetup(isNew){
       <div class="fld"><label class="eyebrow" for="s-qtr">Quarter, minutes</label><input class="inp" id="s-qtr" inputmode="numeric" value="${src.set.qtr}"></div></div>
       <div class="fld"><label class="eyebrow" for="s-date">Game date · sets its week on the scoreboard</label><input class="inp" type="date" id="s-date" value="${from && from.date ? from.date : isNew ? ymd(new Date()) : ymd(gameDay(g))}"></div>
       <p class="hint" id="s-rulehint">${ruleHint(ru.men)}</p>
-      ${isNew ? `<label style="display:flex;align-items:center;gap:8px;margin-top:10px;font:500 14px/1.3 var(--sans)"><input type="checkbox" id="s-private"> Keep this game private: off the scoreboard, with no live link</label>` : ''}</div></div>
+      ${isNew ? quietNow() ? publicBox(false) : `<label style="display:flex;align-items:center;gap:8px;margin-top:10px;font:500 14px/1.3 var(--sans)"><input type="checkbox" id="s-private"> Keep this game private: off the scoreboard, with no live link</label>` : ''}</div></div>
     <div class="dlg-ft"><button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn primary" data-save-setup="${isNew ? 1 : 0}">${isNew ? 'Start game' : 'Save'}</button></div>`;
 }
 function saveSetup(isNew){
@@ -1790,18 +1853,19 @@ function saveSetup(isNew){
   if (!isNew && g.set.toss && tossKicker(g.set.toss) === set.firstKick) set.toss = g.set.toss;   // changed by hand: the toss no longer says
   const teams = {A:team('A', 'Visitors'), H:team('H', 'Home')};
   const keptA = rememberTeam(teams.A), keptH = rememberTeam(teams.H);
-  shareRoster(teams.A); shareRoster(teams.H);   // up for everyone to use, when signed in
+  if (isNew ? !quietNow() || markedPublic() : g.share || !quietGame(g)){ shareRoster(teams.A); shareRoster(teams.H); }   // up for everyone to use, when signed in
   if (keptA || keptH) syncTeams();
   const date = /^\d{4}-\d\d-\d\d$/.test(v('s-date')) ? v('s-date') : ymd(new Date());
   // New games go live by default: on the scoreboard, with a link fans can follow (its card opens once plays come in).
   // The scorer keeps one to themselves with "Keep this game private", or Live → Make private later.
-  const keepPrivate = !!($('#s-private') && $('#s-private').checked);
+  // Between seasons it's the other way round: private unless marked public (0-site.js).
+  const keepPrivate = quietNow() ? !markedPublic() : !!($('#s-private') && $('#s-private').checked);
   if (isNew){ g = {id:'g' + Date.now().toString(36), created:Date.now(), date, teams, set, plays:[], clk:{s:set.qtr * 60, run:false, at:0}, share:!keepPrivate}; resetUi(); }
   else { if (!g.plays.length && set.qtr !== g.set.qtr) g.clk = {s:set.qtr * 60, run:false, at:0}; Object.assign(g, {teams, set, date}); }
   save(); closeDialog(); refresh();
   // Signed out, a change stays on this device and the scoreboards keep the old copy: say so (Chuck, 2026-10-17:
   // Winfield-Buhler's date "won't change" — it had, on his device only).
-  toast(!sync.user && !g.sample ? 'Saved on this device only. Sign in under Games to put it on the scoreboards.' : isNew ? 'Game started' : 'Setup saved');
+  toast(!sync.user && !g.sample ? 'Saved on this device only. Sign in under Games to put it on the scoreboards.' : isNew ? (g.share ? 'Game started' : 'Private game started') : 'Setup saved');
 }
 
 // The quarter-by-quarter summary, typed by hand: for a game the play-by-play doesn't tell the whole story of —
@@ -1855,7 +1919,7 @@ function dlgShare(){
   // switches its address to that when it does.)
   const link = `${location.origin}${location.pathname}?game=${encodeURIComponent(g.id)}`;
   let body;
-  if (g.sample) body = '<p class="hint">The sample game can’t go live. Start a real game and it goes live on its own.</p>';
+  if (g.sample) body = '<p class="hint">The sample game can’t go live. Start a real game to go live.</p>';
   else if (sync.state === 'unavailable') body = '<p class="hint">Live games work from your own site (football.pressrowlive.com), where games sync to your Google account.</p>';
   else if (!sync.user) body = `<div class="acct"><div><b>Sign in to go live</b><p class="hint">A live game is read from your account, so sign in with Google first. Until then it stays on this device.</p></div>
     <button class="btn small primary" data-signin>Sign in with Google</button></div>`;
@@ -1996,7 +2060,8 @@ function refresh(){
   if (!ui.viewer && R.st.final && ui.seen && ui.seen.id === g.id && !ui.seen.final){
     ui.start = true;
     // A private game goes on the scoreboards once it's final (Chuck, 2026-10-27), once: made private again after, it stays.
-    if (!g.share && !g.finalLive && !g.sample){ g.share = true; g.finalLive = true; save(); }
+    // Not between seasons: a private game then stays private.
+    if (!g.share && !g.finalLive && !g.sample && !quietNow() && !quietGame(g)){ g.share = true; g.finalLive = true; save(); }
   }
   ui.seen = {id:g.id, final:!!R.st.final};
   // A replay in progress (the Gamecast's Replay button): the whole page shows the game as of that play.
@@ -2153,7 +2218,9 @@ document.addEventListener('click', e => {
   if (ui.viewer && !d.tab && !d.pbp && !d.pbsort) return;     // viewers can switch tabs and nothing else
   if ('xlsx' in d) return downloadXlsx();
   if (d.share){
-    g.share = d.share === 'on'; save(); refresh(); toast(g.share ? 'Live on the scoreboard' : 'Private: off the scoreboard');
+    g.share = d.share === 'on';
+    if (g.share && quietGame(g)){ shareRoster(g.teams.A); shareRoster(g.teams.H); }   // held back while it was private
+    save(); refresh(); toast(g.share ? 'Live on the scoreboard' : 'Private: off the scoreboard');
     dlg().innerHTML = dlgShare();
     return toast(g.share ? 'Live link on' : 'Live link off');
   }
@@ -3353,8 +3420,8 @@ document.addEventListener('scroll', e => {
      ?league=<slug>&lgstats=team    team stats
    ================================================================ */
 // A state's groups are its districts, class by class.
-const LEAGUES = ST ? ST.classes.flatMap(([c, name]) => [...new Set(ST.schools.filter(s => s.c === c).map(s => s.d))].sort((a, b) => a - b)
-  .map(d => ({slug:stGroupSlug(c, d), name:`${name} ${ST.group} ${d}`, short:`${ST.group} ${d}`, cls:name, teams:ST.schools.filter(s => s.c === c && s.d === d).map(s => s.n)}))) : [
+const LEAGUES = ST ? ST.classes.flatMap(([c, name]) => [...new Set(ST.schools.filter(s => s.c === c).map(s => s.d))].sort((a, b) => typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b)))
+  .map(d => ({slug:stGroupSlug(c, d), name:d === name ? name : `${name} ${stGrp(d)}`, short:typeof d === 'number' || d === name ? stGrp(d) : `${name} ${d}`, cls:name, teams:ST.schools.filter(s => s.c === c && s.d === d).map(s => s.n)}))) : [
   {slug:'big-east-league', name:"Big East League", teams:["Hiawatha", "Holton", "Jefferson West", "Nemaha Central", "Perry-Lecompton", "Riley County", "Rossville", "Royal Valley", "Sabetha", "Silver Lake", "St Marys"]},
   {slug:'cnc-league', name:"CNC League", teams:["Baxter Springs", "Columbus", "Frontenac", "Galena", "Girard", "Riverton", "St Mary's Colgan"]},
   {slug:'centennial-league', name:"Centennial League", teams:["Emporia", "Hayden", "Junction City", "Manhattan", "Topeka High", "Washburn Rural"]},
@@ -4109,7 +4176,7 @@ function pushScore(x){
   if (!x || !api || !uid) return;
   const {fsM, fsdb} = api;
   const doc = x.deleted ? {owner:uid, updated:x.updated, deleted:true, kind:'score', json:''}
-    : {owner:uid, updated:x.updated, public:true, week:gameWeek(x), kind:'score', title:`${x.teams.A.abbr} at ${x.teams.H.abbr}`, json:JSON.stringify(x)};
+    : {owner:uid, updated:x.updated, public:x.share !== false, week:gameWeek(x), kind:'score', title:`${x.teams.A.abbr} at ${x.teams.H.abbr}`, json:JSON.stringify(x)};
   putDoc(fsM, fsM.doc(fsdb, 'pressbox', x.id), doc).catch(e => {
     // A schedule entry another account already put up can't be written from this one; that's expected.
     if (x.sched && /permission/.test(e?.code || '')) return;
@@ -4123,7 +4190,7 @@ function pushLocalScores(){
   if (caughtUp || !ui.admin || !teamRecs.api || !allGames.list) return;
   caughtUp = true;
   const have = new Set(allGames.list.map(x => x.id));
-  const mine = Object.values(qsLib()).filter(x => x && !x.deleted && x.teams && x.teams.A && x.teams.H && !have.has(x.id));
+  const mine = Object.values(qsLib()).filter(x => x && !x.deleted && x.share !== false && x.teams && x.teams.A && x.teams.H && !have.has(x.id));
   if (!mine.length) return;
   mine.forEach(x => pushScore(x));
   toast(`Put ${plural2(mine.length, 'game')} up for everyone`);
@@ -4162,7 +4229,8 @@ function dlgScore(id){
 `;
   // On a school's page the admin is signed in beside the records, not through the tracker's sync.
   const upThere = !!sync.user || (ui.admin && !!teamRecs.api);
-  const note = upThere ? 'Shows on everyone’s scoreboard as soon as you save.'
+  const quiet = quietNow() && (!x || x.share === false);   // between seasons a new score is private unless marked public
+  const note = quiet ? 'Private scores show only to you.' : upThere ? 'Shows on everyone’s scoreboard as soon as you save.'
     : sync.state === 'unavailable' ? 'Saved on this device. From your own site, signed in, scores go on everyone’s scoreboard.'
     : `Saved on this device. Sign in to put it on everyone’s scoreboard.${sync.api ? ' <button type="button" class="linkbtn" data-signin>Sign in</button>' : ''}`;
   // The bigger jobs first, where they're seen: a box score or keeping stats; then the plain score.
@@ -4175,7 +4243,7 @@ function dlgScore(id){
     <div class="fld"${inQuarter(per) ? '' : ' hidden'}><label class="eyebrow" for="qs-clk">Time left, optional</label><input class="inp" id="qs-clk" inputmode="numeric" placeholder="4:12" value="${esc(x && x.clk || '')}"></div>
     <p class="hint" id="qs-ff"${per === 'ff' ? '' : ' hidden'}>A forfeit goes down as ${FORFEIT}-0. Put the ${FORFEIT} beside the team that was awarded the win.</p>
     <div class="fld"><label class="eyebrow" for="qs-date">Game date</label><input class="inp" type="date" id="qs-date" value="${date}"></div>
-    <p class="hint">${note}</p>
+    ${quiet ? publicBox(false) : ''}<p class="hint">${note}</p>
     </div>
     <div class="dlg-ft">${x ? `<button type="button" class="btn danger" data-qs-del="${esc(x.id)}" style="margin-right:auto">Delete</button>` : ''}
       <button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn primary" data-qs-save="${esc(x ? x.id : '')}">Save</button></div>`;
@@ -4197,9 +4265,10 @@ function saveScore(id){
     if (a === h) return toast(`Which team won it? Put ${FORFEIT} beside them and 0 beside the other`);
     [a, h] = a > h ? [FORFEIT, 0] : [0, FORFEIT];
   }
-  const x = Object.assign(old || {id:'s' + Date.now().toString(36), kind:'score', created:Date.now()}, {
+  const x = Object.assign(old || {id:'s' + Date.now().toString(36), kind:'score', created:Date.now(), ...(quietNow() ? {share:false} : {})}, {
     teams:{A:team('A', A, old && old.teams.A), H:team('H', H, old && old.teams.H)}, A:a, H:h,
     per, clk:inQuarter(per) && c != null ? mmss(c) : '', date, updated:Date.now()});
+  if (markedPublic()) delete x.share;
   lib[x.id] = x; persist(); pushScore(x); ui.qsPrefill = null; closeDialog();
   renderTeamPage();   // a school's page shows the new game straight away
   // Show the week it went into, in case that isn't the week on screen.
@@ -4303,10 +4372,10 @@ function weekGames(key, withHidden, withOpp){
   if (scores.ready === key) Object.entries(scores.docs).forEach(([id, x]) => { if (x && x.teams) out[id] = Object.assign(x, {id}); });
   else (allGames.list || []).forEach(x => { if (x && x.teams && gameWeek(x) === key) out[x.id] = x; });
   if (!ui.viewer){
-    Object.values(db.games).forEach(x => { if (x && x.teams && x.teams.A && x.teams.H && !x.sample && gameWeek(x) === key) out[x.id] = x; });
+    Object.values(db.games).forEach(x => { if (x && x.teams && x.teams.A && x.teams.H && !x.sample && gameWeek(x) === key && (x.share || !quietGame(x))) out[x.id] = x; });   // a private one made between seasons takes no real game's place
     Object.values(qsLib()).forEach(x => { if (x.deleted) delete out[x.id]; else if (x.teams && gameWeek(x) === key) out[x.id] = x; });
   }
-  if (g && !g.sample && gameWeek(g) === key) out[g.id] = g;
+  if (g && !g.sample && gameWeek(g) === key && (ui.viewer || g.share || !quietGame(g))) out[g.id] = g;
   schedMissing(Object.values(out), key).forEach(x => { out[x.id] = x; });   // the rest of the week, from the schedule file
   // A game someone is keeping stats on takes the place of its schedule entry or quick score.
   Object.entries(out).forEach(([id, x]) => { const f = kpFill(x); if (f !== x) out[id] = f; });
@@ -6205,7 +6274,7 @@ function boxPreview(p){
   const prior = ui.boxGame ? null : boxPrior(p, (from && from.date) || dateNow);
   const where = w => `${esc(w.teams.A.name)} at ${esc(w.teams.H.name)}, ${esc(weekLabel(gameWeek(w)))}`;
   const goes = ui.boxGame || (ui.boxFrom && !prior) ? '' : `<div class="muted">${prior ? `Updates your earlier box score for ${where(prior)}.`
-    : from ? `Replaces ${where(from)} on the scoreboard.` : 'Goes on the scoreboard as a new game.'}</div>`;
+    : from ? `Replaces ${where(from)} on the scoreboard.` : quietNow() ? 'Saved as a new game.' : 'Goes on the scoreboard as a new game.'}</div>`;
   const when = p.stage ? (p.stage === 2 ? 'Halftime' : `End of ${ord(p.stage)}`) : 'Final';
   return `<div class="bx-sum"><b>${esc(p.names[0])} ${p.total.A}, ${esc(p.names[1])} ${p.total.H}</b> · ${when}
       <div class="muted">${p.scoring.length} scoring plays · ${players} players with stats</div>${goes}</div>
@@ -6219,7 +6288,7 @@ function dlgBox(){
     <div class="fld"><label class="eyebrow" for="bx-txt">Box score · line score, scoring plays, then RUSHING, PASSING, RECEIVING</label>
       <textarea class="inp bx-txt" id="bx-txt" rows="12" spellcheck="false" placeholder="Andover 7 7 8 10 — 32&#10;Hutchinson 0 7 0 14 — 21&#10;And – Will Quinn 79 run (Pete Vega kick)&#10;…&#10;RUSHING: Andover — Vega 14-94; …&#10;PASSING (cmp-att-yds-td-int): Andover — Quinn 6-8-87-1-0; …&#10;RECEIVING: Andover — Goentzel 2-80, TD; …">${esc(src)}</textarea></div>
     <div class="bx-prev" id="bx-prev">${boxPreview(parseBox(src))}</div>
-    <div class="fld"><label class="eyebrow" for="bx-date">Game date</label><input class="inp" type="date" id="bx-date" value="${date}"></div></div>
+    <div class="fld"><label class="eyebrow" for="bx-date">Game date</label><input class="inp" type="date" id="bx-date" value="${date}"></div>${!old && quietNow() ? publicBox(!!from && from.share !== false) : ''}</div>
     <div class="dlg-ft"><button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn primary" data-box-save>Save box score</button></div>`;
 }
 // From the window, or handed the text by an import (a Hudl link): {txt, date, extra}.
@@ -6253,7 +6322,8 @@ function saveBox(given){
   const date = ui.boxGame || ui.boxFrom || touched ? typed : (from && from.date) || (old && old.date) || typed;
   const box = {lines:p.lines, total:p.total, scoring:p.scoring.map(({side, how, pts, desc, q}) => ({side, how, pts, desc, q})), pl:p.pl, team:p.team, src:txt, ...(p.stage ? {stage:p.stage} : {})};
   // A new one goes on everyone's scoreboard, where its Box Score opens.
-  const x = old || {id:'g' + Date.now().toString(36), created:Date.now(), set:{qtr:12, men:11, firstKick:'H'}, plays:[], clk:{s:0, run:false, at:0}, share:true};
+  const x = old || {id:'g' + Date.now().toString(36), created:Date.now(), set:{qtr:12, men:11, firstKick:'H'}, plays:[], clk:{s:0, run:false, at:0},
+    share:!quietNow() || (given ? !!from && from.share !== false : markedPublic())};   // between seasons, private unless marked public
   Object.assign(x, {teams:{A:team('A'), H:team('H')}, date, box, updated:Date.now()}, given && given.extra || {});
   db.games[x.id] = x; persist(); syncPush(x, 0);
   closeDialog();
@@ -7440,7 +7510,8 @@ function renderHome(){
           <li><b>Sign in.</b> Open the <a href="?tracker">Game Tracker</a> and tap <b>Sign in to sync</b>, so your games follow you to every device and can go live.</li>
           <li><b>Start the game.</b> Open <b>Games</b> and choose <b>New game</b>, or tap a scheduled game in the scores strip and choose <b>Keep stats on this game</b>. Enter both schools, 11-man, 8-man or 6-man, and the rosters if you have them (a number and a name on each line, or pasted straight from a spreadsheet). A player who wears one number at home and another on the road goes in once, home number first: <b>7/82 Brett Lemonds</b>.</li>
           <li><b>Type the school’s full name, not initials.</b> “Free State”, not “FS”. The name box suggests schools as you type — take the suggestion, and the school’s helmet or logo and any roster already saved for it fill in on their own. Initials leave the game with a plain monogram and no roster. Use the same spelling when you paste a box score, so its stat lines land on the right team.</li>
-          <li><b>It goes live on its own.</b> Once you're signed in, a new game is on the scoreboard, with a link fans can follow. To keep one to yourself, check <b>Keep this game private</b> when you set it up, or tap <b>Live</b> → <b>Make private</b> later.</li>
+          ${quietNow() ? '<li><b>It starts private.</b> Until the season starts in August, a new game is only yours: off the scoreboard, and out of the stats and records. For a real game, check <b>Make this game public</b> when you set it up, or tap <b>Private</b> → <b>Go live</b> later.</li>'
+            : `<li><b>It goes live on its own.</b> Once you're signed in, a new game is on the scoreboard, with a link fans can follow. To keep one to yourself, check <b>Keep this game private</b> when you set it up, or tap <b>Live</b> → <b>Make private</b> later.</li>`}
           <li><b>Log every play by both teams</b>, typing shorthand or tapping buttons — whoever has the ball. The tracker follows possession for you, so you just record what happened. The Gamecast, box score, drives and stats build themselves as you go, for both schools.</li>
           <li><b>Finish.</b> End each quarter as it happens (<code>eoq</code> in shorthand, or the button under the play). When the fourth quarter ends, the game goes Final on every scoreboard.</li>
         </ol>
@@ -9067,6 +9138,7 @@ const scorerName = uid => `scorer ${String(uid || '').slice(0, 6)}`;
 // load and froze the browser (Chuck, 2026-10-30). Now: once a day per device, games saved in the last ten days only,
 // and a breath between games so the page can still draw and scroll.
 async function pushPrivateFinals(){
+  if (quietNow()) return;   // between seasons a private game stays private (0-site.js)
   if (!sync.api || !sync.user || sync.user.uid !== ADMIN_UID) return;
   const day = new Date().toDateString();
   try { if (localStorage.getItem('pressbox.finalsCheck' + stTag) === day) return; localStorage.setItem('pressbox.finalsCheck' + stTag, day); } catch (e) { return; }
@@ -9079,7 +9151,7 @@ async function pushPrivateFinals(){
       if (v.deleted || !v.json || otherSt(v) || v.finalLive || v.owner === ADMIN_UID || v.kind || (v.updated || 0) < since) continue;
       await new Promise(r => setTimeout(r, 30));
       let x; try { x = Object.assign(JSON.parse(v.json), {id:d.id}); } catch (e) { continue; }
-      if (!x.teams || !x.teams.A || !x.teams.H || x.sample || x.finalLive) continue;
+      if (!x.teams || !x.teams.A || !x.teams.H || x.sample || x.finalLive || quietGame(x)) continue;
       let fin = false; try { fin = !!summary(Object.assign({plays:[]}, x)).fin; } catch (e) {}
       if (!fin) continue;
       await patchDoc(fsM, fsM.doc(fsdb, 'pressbox', d.id), {public:true, finalLive:true, week:gameWeek(x)});
@@ -9117,7 +9189,7 @@ async function pushOthersLive(id){
   const on = !o.shared;
   try {
     const {fsM, fsdb} = sync.api;
-    await patchDoc(fsM, fsM.doc(fsdb, 'pressbox', id), {public:on, week:gameWeek(o.x)});
+    await patchDoc(fsM, fsM.doc(fsdb, 'pressbox', id), {public:on, week:gameWeek(o.x), ...(on ? {finalLive:true} : {})});
     // A game taken off the scoreboards by hand shouldn't come back as hidden as well.
     if (on && hideList.ids.has(id)) toggleHide(id);
     toast(on ? `${o.x.teams.A.name} at ${o.x.teams.H.name} is live on the scoreboards` : 'Taken off the scoreboards');

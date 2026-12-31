@@ -1869,7 +1869,7 @@ document.addEventListener('DOMContentLoaded', nameLook);
       </div>
     </div>
     <button type="button" class="lookbtn" id="lookbtn" aria-label="Dark or light"><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.900v2.6M2.500 12h2.600M18.900 12h2.600M5.300 5.300l1.800 1.800M16.900 16.900l1.800 1.800M18.700 5.300l-1.800 1.800M7.100 16.900l-1.800 1.800"/></svg><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.300A8.300 8.300 0 0 1 9.700 4a8.300 8.300 0 1 0 10.300 10.300z"/></svg></button>
-    <details class="allst" id="allst"><summary>States<svg viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></summary><nav class="allst-m" aria-label="States"><a href="?home" class="on" aria-current="page">Kansas</a><a href="/mo/?home">Missouri</a></nav></details>
+    <details class="allst" id="allst"><summary>States<svg viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></summary><nav class="allst-m" aria-label="States"><a href="?home" class="on" aria-current="page">Kansas</a><a href="/mo/?home">Missouri</a><a href="/ut/?home">Utah</a></nav></details>
   </div>
 </div></div>
 <nav class="navbar" aria-label="Press Row Live pages">
@@ -1980,8 +1980,10 @@ const patchDoc = (fsM, ref, o) => { o = cleanRec(o); return fsM.updateDoc(ref, o
 const dataFetch = (u, o) => ST ? Promise.resolve({ok:false, status:404, json:() => Promise.resolve(null)}) : fetch(u, o);
 const stClass = c => ST.classes.find(x => x[0] === c);
 const stClsTxt = n => n.replace(/^Class /, '<span class="st-w">Class </span>');   // a phone shows just the number
-const stGroup = s => `${ST.group} ${s.d}`;
-const stGroupSlug = (c, d) => `${stClass(c)[1]} ${ST.group} ${d}`.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+// A group is a number (District 5, Region 12) or a name of its own (Utah's 3A North, its 8-Player).
+const stGrp = d => typeof d === 'number' ? `${ST.group} ${d}` : d;
+const stGroup = s => stGrp(s.d);
+const stGroupSlug = (c, d) => `${stClass(c)[1]} ${stGrp(d)}`.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 // The scorer's tools (shorthand, voice, imports, the spreadsheet) are a file of their own, named by build.py.
 const TRACKER_JS = (ST ? '/' : '') + 'tracker-60d752fc04.js';
 const SITE_NAME = SITE_AV ? 'Ark Valley Chisholm Trail League statistics and leaders' : 'Press Row Live';
@@ -5362,8 +5364,8 @@ document.addEventListener('scroll', e => {
      ?league=<slug>&lgstats=team    team stats
    ================================================================ */
 // A state's groups are its districts, class by class.
-const LEAGUES = ST ? ST.classes.flatMap(([c, name]) => [...new Set(ST.schools.filter(s => s.c === c).map(s => s.d))].sort((a, b) => a - b)
-  .map(d => ({slug:stGroupSlug(c, d), name:`${name} ${ST.group} ${d}`, short:`${ST.group} ${d}`, cls:name, teams:ST.schools.filter(s => s.c === c && s.d === d).map(s => s.n)}))) : [
+const LEAGUES = ST ? ST.classes.flatMap(([c, name]) => [...new Set(ST.schools.filter(s => s.c === c).map(s => s.d))].sort((a, b) => typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b)))
+  .map(d => ({slug:stGroupSlug(c, d), name:d === name ? name : `${name} ${stGrp(d)}`, short:typeof d === 'number' || d === name ? stGrp(d) : `${name} ${d}`, cls:name, teams:ST.schools.filter(s => s.c === c && s.d === d).map(s => s.n)}))) : [
   {slug:'big-east-league', name:"Big East League", teams:["Hiawatha", "Holton", "Jefferson West", "Nemaha Central", "Perry-Lecompton", "Riley County", "Rossville", "Royal Valley", "Sabetha", "Silver Lake", "St Marys"]},
   {slug:'cnc-league', name:"CNC League", teams:["Baxter Springs", "Columbus", "Frontenac", "Galena", "Girard", "Riverton", "St Mary's Colgan"]},
   {slug:'centennial-league', name:"Centennial League", teams:["Emporia", "Hayden", "Junction City", "Manhattan", "Topeka High", "Washburn Rural"]},
